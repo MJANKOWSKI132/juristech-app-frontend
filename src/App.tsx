@@ -1,26 +1,47 @@
-import React from 'react';
-import logo from './logo.svg';
-import './App.css';
+import React, { useState } from 'react';
+import { BrowserRouter as Router, Route, Switch } from 'react-router-dom';
+import { createMuiTheme, CssBaseline, ThemeProvider } from '@material-ui/core';
 
-function App() {
+import Navbar from './components/Navbar';
+import Sidebar from './components/Sidebar';
+import Upload from './components/Upload';
+
+const App = () => {
+  const [darkMode, setDarkMode] = useState(true);
+
+  const toggleDarkMode = () => {
+    setDarkMode(!darkMode);
+  };
+
+  const theme = createMuiTheme({
+    palette: {
+      type: darkMode ? 'dark' : 'light',
+    },
+  });
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.tsx</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Router>
+        <Navbar darkMode={darkMode} toggleDarkMode={toggleDarkMode} />
+        <div style={{ display: 'flex' }}>
+          <Sidebar darkMode={darkMode} />
+          <Switch>
+            {/* Define your routes here */}
+            <Route path="/" exact>
+              <Upload />
+            </Route>
+            <Route path="/about">
+              <h1>About</h1>
+            </Route>
+            <Route path="/contact">
+              <h1>Contact</h1>
+            </Route>
+          </Switch>
+        </div>
+      </Router>
+    </ThemeProvider>
   );
-}
+};
 
 export default App;
