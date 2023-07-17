@@ -8,12 +8,6 @@ interface SidebarProps {
     darkMode: boolean;
 }
 
-// const useStyles = makeStyles((theme) => ({
-//     drawer: {
-//       background: (props: SidebarProps) => (props.darkMode ? 'rgb(66, 66, 66)' : 'rgb(63, 81, 181)'),
-//     },
-// }));
-
 const useStyles = makeStyles((theme) => ({
     drawer: {
       background: (props: SidebarProps) => (props.darkMode ? 'rgb(66, 66, 66)' : '#16e9e0'),
