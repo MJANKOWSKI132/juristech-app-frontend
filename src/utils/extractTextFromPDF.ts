@@ -1,8 +1,6 @@
 import * as pdfjs from 'pdfjs-dist';
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
-
-let extractTextFromPDF: (file: File) => void
+let extractTextFromPDF: (file: File) => Promise<string[]>;
 
 extractTextFromPDF = async pdfFile => {
     const arrayBuffer = await pdfFile.arrayBuffer();
@@ -10,6 +8,8 @@ extractTextFromPDF = async pdfFile => {
 
     const pdf = await pdfjs.getDocument(uint8Array).promise;
     const pageCount = pdf.numPages;
+
+    let res = [] as string[];
 
     for (let i = 1; i <= pageCount; ++i) {
         const page = await pdf.getPage(i);
@@ -23,9 +23,10 @@ extractTextFromPDF = async pdfFile => {
                 return '';
             })
             .join(' ');
-        console.log(pageText);
-        // TODO: send text to OpenAI chatGPT API
+        res.push(pageText);
+        break; // TODO: remove
     }
+    return res;
 }
 
 export default extractTextFromPDF;

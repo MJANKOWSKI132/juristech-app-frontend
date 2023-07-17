@@ -13,6 +13,7 @@
     "@types/react": "^18.2.15",
     "@types/react-dom": "^18.2.7",
     "material-ui-dropzone": "^3.5.0",
+    "openai": "^3.3.0",
     "pdfjs-dist": "^3.8.162",
     "react": "^16.14.0",
     "react-dom": "^16.14.0",

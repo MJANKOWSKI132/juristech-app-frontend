@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { BrowserRouter as Router, Route, Switch } from 'react-router-dom';
 import { createMuiTheme, CssBaseline, ThemeProvider } from '@material-ui/core';
-
+import * as pdfjs from 'pdfjs-dist';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import Upload from './components/Upload';
+
+pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
 const App = () => {
   const [darkMode, setDarkMode] = useState(true);
