@@ -24,7 +24,6 @@ extractTextFromPDF = async pdfFile => {
             })
             .join(' ');
         res.push(pageText);
-        break; // TODO: remove
     }
     return res;
 }

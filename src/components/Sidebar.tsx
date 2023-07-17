@@ -11,6 +11,7 @@ interface SidebarProps {
 const useStyles = makeStyles((theme) => ({
     drawer: {
       background: (props: SidebarProps) => (props.darkMode ? 'rgb(66, 66, 66)' : '#16e9e0'),
+      width: '200px'
     },
     listItemText: {
         color: (props: SidebarProps) => (props.darkMode ? 'white' : 'black')
