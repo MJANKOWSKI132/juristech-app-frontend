@@ -11,7 +11,7 @@ interface SidebarProps {
 const useStyles = makeStyles((theme) => ({
     drawer: {
       background: (props: SidebarProps) => (props.darkMode ? 'rgb(66, 66, 66)' : '#16e9e0'),
-      width: '200px'
+      width: '230px'
     },
     listItemText: {
         color: (props: SidebarProps) => (props.darkMode ? 'white' : 'black')
@@ -33,7 +33,7 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode }) => {
         <ListItemIcon classes={{root: classes.listItemText}}>
             <Gavel />
           </ListItemIcon>
-          <ListItemText classes={{primary: classes.listItemText}} primary="Case prompts" />
+          <ListItemText classes={{primary: classes.listItemText}} primary="Add case prompts" />
         </ListItem>
         <ListItem button component={Link} to="/app/about">
         <ListItemIcon classes={{root: classes.listItemText}}>

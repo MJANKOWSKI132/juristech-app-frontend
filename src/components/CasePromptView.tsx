@@ -4,6 +4,7 @@ import Tabs from '@material-ui/core/Tabs';
 import Tab from '@material-ui/core/Tab';
 import Typography from '@material-ui/core/Typography';
 import Box from '@material-ui/core/Box';
+import { Button } from '@material-ui/core';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -70,33 +71,51 @@ const CasePromptsView = () => {
   };
 
   return (
-    <div style={{marginLeft: '200px', width: 'calc(100% - 200px)', display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
+    <div style={{marginLeft: '200px', marginTop: '20px', width: 'calc(100% - 200px)', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center'}}>
         <div className={classes.root}>
-        <Tabs
-            orientation="vertical"
-            variant="scrollable"
-            value={value}
-            onChange={handleChange}
-            aria-label="Vertical tabs example"
-            className={classes.tabs}
-        >
+            <Tabs
+                orientation="vertical"
+                variant="scrollable"
+                value={value}
+                onChange={handleChange}
+                aria-label="Vertical tabs example"
+                className={classes.tabs}
+            >
+                {
+                    prompts.map((_, index) => {
+                        return (
+                            <Tab style={{width: '20%'}} key={index} label={`Default prompt ${index + 1}`} {...a11yProps(0)} />
+                        )
+                    })
+                }
+            </Tabs>
             {
-                prompts.map((_, index) => {
+                prompts.map((content, index) => {
                     return (
-                        <Tab key={index} label={`Prompt ${index + 1}`} {...a11yProps(0)} />
+                        <TabPanel value={value} index={index}>
+                            {content}
+                        </TabPanel>
                     )
                 })
             }
-        </Tabs>
-        {
-            prompts.map((content, index) => {
-                return (
-                    <TabPanel value={value} index={index}>
-                        {content}
-                    </TabPanel>
-                )
-            })
-        }
+        </div>
+        <div style={{width: '50%', display: 'flex', justifyContent: 'center', marginTop: '10px'}}>
+            <Button 
+                variant="contained" 
+                style={{marginRight: '5px' }} 
+                onClick={() => {}}
+            >
+                Add custom
+            </Button>
+            <Button 
+                disabled={true} 
+                variant="contained" 
+                color="primary" 
+                style={{marginLeft: '5px' }}
+                onClick={() => {}}
+            >
+                Remove custom
+            </Button>
         </div>
     </div>
   );
