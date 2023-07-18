@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { BrowserRouter as Router, Route, Switch } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Switch, Redirect } from 'react-router-dom';
 import { createMuiTheme, CssBaseline, ThemeProvider } from '@material-ui/core';
 import * as pdfjs from 'pdfjs-dist';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import Upload from './components/Upload';
+import LoginScreen from './components/LoginScreen';
+import RegisterScreen from './components/RegisterScreen';
+import { AuthProvider } from './AuthProvider';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -22,27 +25,43 @@ const App = () => {
   });
 
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <Router>
-        <Navbar darkMode={darkMode} toggleDarkMode={toggleDarkMode} />
-        <div style={{ display: 'flex' }}>
-          <Sidebar darkMode={darkMode} />
+    <AuthProvider>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <Router>
           <Switch>
-            {/* Define your routes here */}
-            <Route path="/" exact>
-              <Upload />
+            <Route path="/login">
+              <LoginScreen />
             </Route>
-            <Route path="/about">
-              <h1>About</h1>
+            <Route path="/register">
+              <RegisterScreen />
             </Route>
-            <Route path="/contact">
-              <h1>Contact</h1>
+            <Route path="/app">
+                <Router>
+                  <Navbar darkMode={darkMode} toggleDarkMode={toggleDarkMode} />
+                  <div style={{ display: 'flex' }}>
+                    <Sidebar darkMode={darkMode} />
+                    <Switch>
+                      {/* Define your routes here */}
+                      <Route path="/app/upload" exact>
+                        <Upload />
+                      </Route>
+                      <Route path="/app/about">
+                        <h1>About</h1>
+                      </Route>
+                      <Route path="/app/contact">
+                        <h1>Contact</h1>
+                      </Route>
+                      <Redirect to="/app/upload" />
+                    </Switch>
+                  </div>
+                </Router>
             </Route>
+            <Redirect to="/register" />
           </Switch>
-        </div>
-      </Router>
-    </ThemeProvider>
+        </Router>
+      </ThemeProvider>
+    </AuthProvider>
   );
 };
 
