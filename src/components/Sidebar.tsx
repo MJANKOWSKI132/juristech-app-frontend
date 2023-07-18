@@ -29,13 +29,13 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode }) => {
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="Home" />
         </ListItem>
-        <ListItem button component={Link} to="/about">
+        <ListItem button component={Link} to="/app/about">
         <ListItemIcon classes={{root: classes.listItemText}}>
             <Info />
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="About" />
         </ListItem>
-        <ListItem button component={Link} to="/contact">
+        <ListItem button component={Link} to="/app/contact">
         <ListItemIcon classes={{root: classes.listItemText}}>
             <ContactMail />
           </ListItemIcon>

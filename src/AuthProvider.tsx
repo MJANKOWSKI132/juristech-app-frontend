@@ -14,6 +14,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
+  signOut
 } from 'firebase/auth'
 
 export interface AuthProviderProps {
@@ -35,6 +36,7 @@ export interface AuthContextModel {
   signIn: (email: string, password: string) => Promise<UserCredential>
   signUp: (email: string, password: string) => Promise<UserCredential>
   sendPasswordResetEmail?: (email: string) => Promise<void>
+  signOutUser: () => Promise<void>
 }
 
 export const AuthContext = React.createContext<AuthContextModel>(
@@ -59,12 +61,17 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   function resetPassword(email: string): Promise<void> {
     return sendPasswordResetEmail(auth, email)
   }
+  function signOutUser(): Promise<void> {
+    return signOut(auth);
+  }
+
   useEffect(() => {
     //function that firebase notifies you if a user is set
-    const unsubsrcibe = auth.onAuthStateChanged((user) => {
+    const unsubscribe = auth.onAuthStateChanged((user) => {
+      console.log(user);
       setUser(user)
     })
-    return unsubsrcibe
+    return unsubscribe
   }, [])
 
   const values = {
@@ -73,6 +80,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     signIn,
     resetPassword,
     auth,
+    signOutUser
   }
   return (
       <AuthContext.Provider 

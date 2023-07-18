@@ -23,7 +23,7 @@ const App = () => {
       type: darkMode ? 'dark' : 'light',
     },
   });
-
+  
   return (
     <AuthProvider>
       <ThemeProvider theme={theme}>
