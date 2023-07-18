@@ -2,13 +2,20 @@ import React, { useState } from 'react';
 import {
   Box,
   Button,
+  CircularProgress,
   Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  LinearProgress,
   TextField,
   Typography,
   makeStyles,
 } from '@material-ui/core';
 import { useAuth } from '../AuthProvider';
 import { Link, useHistory } from 'react-router-dom';
+import CustomDialog from './CustomDialog';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -39,31 +46,56 @@ const LoginScreen: React.FC = () => {
   const [password, setPassword] = useState('');
   const { signIn } = useAuth();
   const history = useHistory();
+  const [error, setError] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalContent, setModalContent] = useState('');
+  const [modalTitle, setModalTitle] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setError(false);
     setUsername(event.target.value);
   };
 
   const handlePasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setError(false);
     setPassword(event.target.value);
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (username.trim() === '') {
-        window.alert("Error, username must not be empty!"); // TODO: replace with MUI modal
+        setModalOpen(true);
+        setModalTitle('Error');
+        setModalContent("Error, username must not be empty!");
+        setError(true);
         return;
     }
     if (password.trim() === '') {
-        window.alert("Error, password must not be empty!"); // TODO: replace with MUI modal
+        setModalOpen(true);
+        setModalTitle('Error');
+        setModalContent("Error, password must not be empty!");
+        setError(true);
         return;
     }
+    setLoading(true);
     try {
         await signIn(username, password);
         history.push("/app/upload");
-    } catch (error) {
-        console.error(error); // TODO: replace with MUI modal informing user of registration error
+    } catch (error: any) {
+        let errorStr = "Failed to login given the credentials provided";
+        if ('code' in error) {
+          const errorCode = error.code;
+          if (errorCode === 'auth/user-not-found' || errorCode === 'auth/wrong-password') {
+            errorStr = "Invalid credentials provided";
+          } 
+        }
+        setModalOpen(true);
+        setModalContent(errorStr);
+        setModalTitle('Error');
+        setError(true);
     }
+    setLoading(false);
   };
 
   return (
@@ -80,6 +112,7 @@ const LoginScreen: React.FC = () => {
             value={username}
             onChange={handleUsernameChange}
             fullWidth
+            error={!!error}
           />
           <TextField
             label="Password"
@@ -89,7 +122,9 @@ const LoginScreen: React.FC = () => {
             value={password}
             onChange={handlePasswordChange}
             fullWidth
+            error={!!error}
           />
+          {loading && <LinearProgress style={{width: '100%'}} />}
           <Button
             type="submit"
             variant="contained"
@@ -105,6 +140,7 @@ const LoginScreen: React.FC = () => {
             </Link>
           </Typography>
         </form>
+        <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} />
       </Box>
     </Container>
   );

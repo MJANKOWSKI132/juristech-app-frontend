@@ -68,7 +68,6 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   useEffect(() => {
     //function that firebase notifies you if a user is set
     const unsubscribe = auth.onAuthStateChanged((user) => {
-      console.log(user);
       setUser(user)
     })
     return unsubscribe

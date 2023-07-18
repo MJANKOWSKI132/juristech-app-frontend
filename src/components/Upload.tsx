@@ -20,7 +20,7 @@ const Upload = () => {
     }
     for (const file of files) {
         const pages = await extractTextFromPDF(file);
-        pages.forEach(page => console.log(page));
+        // TODO: something with pages
     }
   };
 
@@ -39,7 +39,7 @@ const Upload = () => {
                 isDropZoneMounted &&
                 <DropzoneArea
                     onChange={setFiles}
-                    dropzoneText='Drag and drop case studies here'
+                    dropzoneText='Drag and drop cases'
                     showFileNames
                     clearOnUnmount={true}
                 />
