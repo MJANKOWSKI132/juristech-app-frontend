@@ -5,4 +5,5 @@ export interface SummaryJob {
     content: string;
     result: string | null;
     status: JobStatus;
+    numberOfParts: number;
 }

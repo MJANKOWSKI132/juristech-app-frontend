@@ -3,7 +3,6 @@ import { DropzoneArea } from 'material-ui-dropzone';
 import extractTextFromPDF from '../utils/extractTextFromPDF';
 import Button from '@material-ui/core/Button';
 import { SummaryJob } from '../models/summary-job';
-import { JobStatus } from '../models/job-status';
 import { firestore } from '../firebase';
 import { collection, doc, setDoc } from 'firebase/firestore';
 import { SUMMARY_JOBS_COLLECTION_NAME } from '../utils/constants';
@@ -25,17 +24,19 @@ const Upload = () => {
     for (const file of files) {
         const pdfText = await extractTextFromPDF(file);
         const summaryJobCollectionRef = collection(firestore, SUMMARY_JOBS_COLLECTION_NAME);
-        const newDocRef = doc(summaryJobCollectionRef);
         for (const summaryChunk of pdfText) {
             const summaryJob = {
                 timeCreated: new Date(),
                 content: summaryChunk,
                 result: null,
-                status: 'PENDING'
+                status: 'PENDING',
+                numberOfParts: pdfText.length
             } as SummaryJob;
             
+            console.log(summaryJob);
+
+            const newDocRef = doc(summaryJobCollectionRef);
             await setDoc(newDocRef, summaryJob);
-            break;
         }
     }
   };

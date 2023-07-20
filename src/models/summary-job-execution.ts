@@ -4,6 +4,7 @@ export interface SummaryJobExecution {
     jobId: string;
     timeStarted: Date;
     timeFinished: Date;
-    status: JobStatus;
     failureReason?: string;
+    jobExecutionCount: number;
+    status: JobStatus;
 }
