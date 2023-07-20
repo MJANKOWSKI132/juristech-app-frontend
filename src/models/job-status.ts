@@ -1,0 +1,1 @@
+export type JobStatus = 'PENDING' | 'IN_PROGRESS' | 'FAILED' | 'COMPLETED';

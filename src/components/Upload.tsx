@@ -2,7 +2,11 @@ import React, { useState, useEffect } from 'react'
 import { DropzoneArea } from 'material-ui-dropzone';
 import extractTextFromPDF from '../utils/extractTextFromPDF';
 import Button from '@material-ui/core/Button';
-
+import { SummaryJob } from '../models/summary-job';
+import { JobStatus } from '../models/job-status';
+import { firestore } from '../firebase';
+import { collection, doc, setDoc } from 'firebase/firestore';
+import { SUMMARY_JOBS_COLLECTION_NAME } from '../utils/constants';
 
 const Upload = () => {
   const [files, setFiles] = useState<File[]>([]);
@@ -19,8 +23,20 @@ const Upload = () => {
         return;
     }
     for (const file of files) {
-        const pages = await extractTextFromPDF(file);
-        // TODO: something with pages
+        const pdfText = await extractTextFromPDF(file);
+        const summaryJobCollectionRef = collection(firestore, SUMMARY_JOBS_COLLECTION_NAME);
+        const newDocRef = doc(summaryJobCollectionRef);
+        for (const summaryChunk of pdfText) {
+            const summaryJob = {
+                timeCreated: new Date(),
+                content: summaryChunk,
+                result: null,
+                status: 'PENDING'
+            } as SummaryJob;
+            
+            await setDoc(newDocRef, summaryJob);
+            break;
+        }
     }
   };
 

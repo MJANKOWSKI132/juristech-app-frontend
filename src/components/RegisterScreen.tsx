@@ -134,7 +134,7 @@ const RegisterScreen: React.FC = () => {
           </Button>
           <Typography variant="body2" align="center" style={{marginTop: '5px'}}>
             Already registered?{' '}
-            <Link to="/register" className={classes.link}>
+            <Link to="/login" className={classes.link}>
               Login here
             </Link>
           </Typography>
