@@ -24,7 +24,6 @@ const Upload = () => {
     for (const file of files) {
         const pdfText = await extractTextFromPDF(file);
         const startCaseStudyAnalysis = await httpsCallable(functions, 'startCaseStudyAnalysis')({
-            userId: auth.currentUser?.uid,
             content: pdfText
         })
         console.log(startCaseStudyAnalysis);
