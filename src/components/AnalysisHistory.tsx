@@ -11,19 +11,7 @@ import { collection, query, where, getDocs } from 'firebase/firestore';
 import { auth, firestore } from '../firebase'
 import { User } from 'firebase/auth';
 import { Backdrop, CircularProgress } from '@material-ui/core';
-
-type JobStatus = 'PENDING' | 'FAILED' | 'IN_PROGRESS' | 'COMPLETED'
-
-interface AnalysisJobHistory {
-    id: string;
-    userId: string;
-    result: string;
-    timeStarted: Date;
-    timeFinished: Date;
-    failureReason: string;
-    status: JobStatus;
-    caseIdentifier: string;
-}
+import { IAnalysisJobHistory } from '../models/analysis-job-history';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -35,7 +23,7 @@ const useStyles = makeStyles((theme: Theme) =>
 );
 
 const AnalysisHistory = () => {
-    const [history, setHistory] = useState<AnalysisJobHistory[]>([]);
+    const [history, setHistory] = useState<IAnalysisJobHistory[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentUser, setCurrentUser] = useState<User | null>(null);
 
@@ -49,7 +37,7 @@ const AnalysisHistory = () => {
             const q = query(collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), where('userId', '==', user.uid), where('status', '==', 'COMPLETED'));
             const querySnapshot = await getDocs(q);
 
-            setHistory(querySnapshot.docs.map(doc => ({id: doc.id, ...doc.data()})) as AnalysisJobHistory[])
+            setHistory(querySnapshot.docs.map(doc => ({id: doc.id, ...doc.data()})) as IAnalysisJobHistory[])
         } catch (error) {
             console.error(error);
         } finally {
