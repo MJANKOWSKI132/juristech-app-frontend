@@ -23,10 +23,10 @@ const Upload = () => {
     
     for (const file of files) {
         const pdfText = await extractTextFromPDF(file);
-        const startCaseStudyAnalysis = await httpsCallable(functions, 'startCaseStudyAnalysis')({
-            content: pdfText
+        await httpsCallable(functions, 'startCaseStudyAnalysis')({
+            content: pdfText,
+            caseIdentifier: file.name
         })
-        console.log(startCaseStudyAnalysis);
         break;
     }
   };
@@ -40,8 +40,8 @@ const Upload = () => {
   }
 
   return (
-    <div style={{marginLeft: '200px', width: 'calc(100% - 230px)', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
-        <div style={{width: '50%'}}>
+    <div style={{marginLeft: '230px', width: 'calc(100% - 230px)', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
+        <div style={{width: '100%', paddingLeft: '30px', paddingRight: '30px'}}>
             {
                 isDropZoneMounted &&
                 <DropzoneArea

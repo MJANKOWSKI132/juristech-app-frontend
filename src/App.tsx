@@ -9,6 +9,7 @@ import LoginScreen from './components/LoginScreen';
 import RegisterScreen from './components/RegisterScreen';
 import { AuthProvider } from './AuthProvider';
 import CasePromptsView from './components/CasePromptView';
+import AnalysisHistory from './components/AnalysisHistory';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -55,6 +56,9 @@ const App = () => {
                       </Route>
                       <Route path="/app/prompts">
                         <CasePromptsView />
+                      </Route>
+                      <Route path="/app/history">
+                        <AnalysisHistory />
                       </Route>
                       <Redirect to="/app/upload" />
                     </Switch>
