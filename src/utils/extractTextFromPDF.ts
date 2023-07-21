@@ -1,7 +1,6 @@
 import * as pdfjs from 'pdfjs-dist';
-import { SUMMARY_WORD_SIZE } from './constants';
 
-let extractTextFromPDF: (file: File) => Promise<string[]>;
+let extractTextFromPDF: (file: File) => Promise<string>;
 
 extractTextFromPDF = async pdfFile => {
     const arrayBuffer = await pdfFile.arrayBuffer();
@@ -11,7 +10,6 @@ extractTextFromPDF = async pdfFile => {
     const pageCount = pdf.numPages;
 
     let strRes = "";
-    let res = [] as string[];
 
     for (let i = 1; i <= pageCount; ++i) {
         const page = await pdf.getPage(i);
@@ -34,19 +32,7 @@ extractTextFromPDF = async pdfFile => {
             }
         }
     }
-    let curr = [];
-    let split = strRes.split(" ");
-    for (const word of split) {
-        if (curr.length < SUMMARY_WORD_SIZE) {
-            curr.push(word);
-        } else {
-            res.push(curr.join(' '));
-            curr = [];
-        }
-    }
-    if (curr.length > 0)
-        res.push(curr.join(' '));
-    return res;
+    return strRes;
 }
 
 export default extractTextFromPDF;

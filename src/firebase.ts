@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore';
+import { getFunctions } from 'firebase/functions';
 
 const FIREBASE_CONFIG = {
   apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
@@ -15,5 +16,6 @@ const firebaseApp = initializeApp(FIREBASE_CONFIG)
 
 const auth = getAuth(firebaseApp)
 const firestore = getFirestore(firebaseApp);
+const functions = getFunctions(firebaseApp);
 
-export { auth, firestore }; 
+export { auth, firestore, functions }; 
