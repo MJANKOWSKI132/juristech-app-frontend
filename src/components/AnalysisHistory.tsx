@@ -129,12 +129,36 @@ const AnalysisHistory = () => {
                                     </AccordionSummary>
                                     <AccordionDetails>
                                         <Typography color="textSecondary">
-                                            {job.result.split('\n').map((line, index) => (
-                                                <React.Fragment key={index}>
-                                                {line}
-                                                <br />
-                                                </React.Fragment>
-                                            ))}
+                                            {job.result.split("\n").map((line, index) => {
+                                                const lineSplit = line.split(':');
+                                                if (lineSplit.length === 0) {
+                                                    return (
+                                                        <React.Fragment key={index}>
+                                                            
+                                                        </React.Fragment>
+                                                    )
+                                                }
+                                                if (lineSplit.length === 1) {
+                                                    return (
+                                                        <React.Fragment key={index}>
+                                                            {lineSplit[0]}
+                                                            <br />
+                                                        </React.Fragment>
+                                                    );
+                                                }
+                                                return (
+                                                    <React.Fragment key={index}>
+                                                        <strong>{lineSplit[0]}</strong>: {lineSplit[1].split("\n").map((text, indentIdx) => {
+                                                            return (
+                                                                <React.Fragment key={indentIdx}>
+                                                                    {text}
+                                                                    <br />
+                                                                </React.Fragment> 
+                                                            )
+                                                        })}
+                                                    </React.Fragment>
+                                                );
+                                            })}
                                         </Typography>
                                     </AccordionDetails>
                                 </Accordion>
