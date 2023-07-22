@@ -129,7 +129,7 @@ const AnalysisHistory = () => {
                                     </AccordionSummary>
                                     <AccordionDetails>
                                         <Typography color="textSecondary">
-                                            {job.result.split("\n").map((line, index) => {
+                                            {job.result.split("\n\n").map((line, index) => {
                                                 const lineSplit = line.split(':');
                                                 if (lineSplit.length === 0) {
                                                     return (
@@ -148,7 +148,7 @@ const AnalysisHistory = () => {
                                                 }
                                                 return (
                                                     <React.Fragment key={index}>
-                                                        <strong>{lineSplit[0]}</strong>: {lineSplit[1].split("\n").map((text, indentIdx) => {
+                                                        <strong style={{fontSize: '18px'}}>{lineSplit[0]}</strong>: {lineSplit[1].split("\n").map((text, indentIdx) => {
                                                             return (
                                                                 <React.Fragment key={indentIdx}>
                                                                     {text}
@@ -156,6 +156,9 @@ const AnalysisHistory = () => {
                                                                 </React.Fragment> 
                                                             )
                                                         })}
+                                                        <br />
+                                                        <hr />
+                                                        <br />
                                                     </React.Fragment>
                                                 );
                                             })}
