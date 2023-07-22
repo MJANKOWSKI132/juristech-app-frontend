@@ -4,10 +4,7 @@ export interface IAnalysisJobHistory {
     id: string;
     userId: string;
     result: string;
-    timeStarted: Date;
-    timeFinished: Date;
-    failureReason: string;
-    status: JobStatus;
+    timeFinishedStr: string;
     caseIdentifier: string;
-    summaryChunks: string[];
+    timeStarted: Date;
 }

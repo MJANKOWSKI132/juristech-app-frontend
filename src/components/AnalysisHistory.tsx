@@ -7,10 +7,10 @@ import Checkbox from '@material-ui/core/Checkbox';
 import FormControlLabel from '@material-ui/core/FormControlLabel';
 import Typography from '@material-ui/core/Typography';
 import ExpandMoreIcon from '@material-ui/icons/ExpandMore';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs, Timestamp, orderBy } from 'firebase/firestore';
 import { auth, firestore } from '../firebase'
 import { User } from 'firebase/auth';
-import { Backdrop, CircularProgress } from '@material-ui/core';
+import { Backdrop, CircularProgress, Grid } from '@material-ui/core';
 import { IAnalysisJobHistory } from '../models/analysis-job-history';
 
 const useStyles = makeStyles((theme: Theme) =>
@@ -18,6 +18,9 @@ const useStyles = makeStyles((theme: Theme) =>
     backdrop: {
       zIndex: theme.zIndex.drawer + 1,
       color: '#fff',
+    },
+    smallText: {
+        fontSize: '0.7rem', // Adjust the font size as per your requirement
     },
   }),
 );
@@ -34,10 +37,41 @@ const AnalysisHistory = () => {
             return;
         setLoading(true);
         try {
-            const q = query(collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), where('userId', '==', user.uid), where('status', '==', 'COMPLETED'));
+            const q = query(
+                collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), 
+                where('userId', '==', user.uid), 
+                where('status', '==', 'COMPLETED'),
+                orderBy('timeStarted', 'desc')
+            );
             const querySnapshot = await getDocs(q);
 
-            setHistory(querySnapshot.docs.map(doc => ({id: doc.id, ...doc.data()})) as IAnalysisJobHistory[])
+            setHistory(querySnapshot.docs.map(doc => {
+                const data = doc.data();
+                
+                const date = (data.timeFinished as Timestamp).toDate();
+                const timeString = date.toLocaleString('en-US', {
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    hour12: true,
+                });
+
+                const dateString: string = date.toLocaleString('en-US', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                });
+
+                const niceLookingDate: string = `${timeString} ${dateString}`;
+
+                return {
+                    id: doc.id, 
+                    userId: data.userId,
+                    result: data.result,
+                    timeFinishedStr: niceLookingDate,
+                    timeStarted: data.timeStarted,
+                    caseIdentifier: data.caseIdentifier
+                } as IAnalysisJobHistory
+            }))
         } catch (error) {
             console.error(error);
         } finally {
@@ -74,13 +108,24 @@ const AnalysisHistory = () => {
                                         aria-controls="additional-actions1-content"
                                         id="additional-actions1-header"
                                     >
-                                        <FormControlLabel
-                                            aria-label="Acknowledge"
-                                            onClick={(event) => event.stopPropagation()}
-                                            onFocus={(event) => event.stopPropagation()}
-                                            control={<Checkbox />}
-                                            label={job.caseIdentifier}
-                                        />
+                                        <Grid container alignItems="center">
+                                            <Grid item>
+                                                <FormControlLabel
+                                                    aria-label="Acknowledge"
+                                                    onClick={(event) => event.stopPropagation()}
+                                                    onFocus={(event) => event.stopPropagation()}
+                                                    control={<Checkbox />}
+                                                    label={job.caseIdentifier}
+                                                />
+                                            </Grid>
+                                            <Grid item style={{ marginLeft: 'auto' }}>
+                                                <FormControlLabel
+                                                    aria-label="Acknowledge"
+                                                    control={<Typography className={classes.smallText}>{job.timeFinishedStr}</Typography>}
+                                                    label=''
+                                                />
+                                            </Grid>
+                                        </Grid>  
                                     </AccordionSummary>
                                     <AccordionDetails>
                                         <Typography color="textSecondary">
