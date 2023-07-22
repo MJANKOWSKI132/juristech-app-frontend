@@ -55,7 +55,7 @@ const Upload = () => {
 
   return (
     <div style={{marginLeft: '230px', width: 'calc(100% - 230px)', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
-        <div style={{width: '100%', paddingLeft: '30px', paddingRight: '30px'}}>
+        <div style={{width: '100%', paddingLeft: '20vw', paddingRight: '20vw'}}>
             {
                 isDropZoneMounted &&
                 <DropzoneArea

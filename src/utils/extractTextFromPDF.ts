@@ -23,14 +23,7 @@ extractTextFromPDF = async pdfFile => {
                 return '';
             })
         
-        for (const word of words) {
-            if (word.length === 1) {
-                strRes += word;
-            } else {
-                strRes += word;
-                strRes += " ";
-            }
-        }
+        strRes += words.join(' ');
     }
     return strRes;
 }

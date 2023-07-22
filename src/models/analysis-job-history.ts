@@ -1,5 +1,3 @@
-import { JobStatus } from "./job-status";
-
 export interface IAnalysisJobHistory {
     id: string;
     userId: string;
