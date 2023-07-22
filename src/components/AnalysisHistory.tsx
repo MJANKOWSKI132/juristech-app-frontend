@@ -12,6 +12,7 @@ import { auth, firestore } from '../firebase'
 import { User } from 'firebase/auth';
 import { Backdrop, CircularProgress, Grid } from '@material-ui/core';
 import { IAnalysisJobHistory } from '../models/analysis-job-history';
+import "../index.css";
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -141,23 +142,25 @@ const AnalysisHistory = () => {
                                                 }
                                                 if (lineSplit.length === 1) {
                                                     return (
-                                                        <React.Fragment key={index}>
+                                                        <div className="question-answer" key={index}>
                                                             {lineSplit[0]}
                                                             <br />
-                                                        </React.Fragment>
+                                                        </div>
                                                     );
                                                 }
                                                 const secondLineSplit = lineSplit[1].split("\n");
                                                 return (
                                                     <React.Fragment key={index}>
-                                                        <strong style={{fontSize: '18px'}}>{lineSplit[0]}</strong>: {secondLineSplit.map((text, indentIdx) => {
-                                                            return (
-                                                                <React.Fragment key={indentIdx}>
-                                                                    {text}
-                                                                    <br />
-                                                                </React.Fragment> 
-                                                            )
-                                                        })}
+                                                        <div className="question-answer">
+                                                            <strong style={{fontSize: '18px'}}>{lineSplit[0]}</strong>: {secondLineSplit.map((text, indentIdx) => {
+                                                                return (
+                                                                    <React.Fragment key={indentIdx}>
+                                                                        {text}
+                                                                        <br />
+                                                                    </React.Fragment> 
+                                                                )
+                                                            })}
+                                                        </div>
                                                         {
                                                             index !== jobSplit.length - 1 &&
                                                             <>
