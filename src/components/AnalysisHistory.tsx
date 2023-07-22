@@ -129,7 +129,12 @@ const AnalysisHistory = () => {
                                     </AccordionSummary>
                                     <AccordionDetails>
                                         <Typography color="textSecondary">
-                                            {job.result}
+                                            {job.result.split('\n').map((line, index) => (
+                                                <React.Fragment key={index}>
+                                                {line}
+                                                <br />
+                                                </React.Fragment>
+                                            ))}
                                         </Typography>
                                     </AccordionDetails>
                                 </Accordion>
