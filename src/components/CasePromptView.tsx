@@ -71,7 +71,7 @@ const CasePromptsView = () => {
   };
 
   return (
-    <div style={{marginLeft: '200px', marginTop: '20px', width: 'calc(100% - 230px)', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center'}}>
+    <div style={{marginTop: '20px', width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center'}}>
         <div className={classes.root}>
             <Tabs
                 orientation="vertical"

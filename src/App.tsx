@@ -15,6 +15,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/$
 
 const App = () => {
   const [darkMode, setDarkMode] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode);
@@ -40,9 +41,14 @@ const App = () => {
             </Route>
             <Route path="/app">
                 <Router>
-                  <Navbar darkMode={darkMode} toggleDarkMode={toggleDarkMode} />
+                  <Navbar 
+                    setSidebarOpen={setSidebarOpen} 
+                    sidebarOpen={sidebarOpen} 
+                    darkMode={darkMode} 
+                    toggleDarkMode={toggleDarkMode} 
+                  />
                   <div style={{ display: 'flex' }}>
-                    <Sidebar darkMode={darkMode} />
+                    <Sidebar setSidebarOpen={setSidebarOpen} sidebarOpen={sidebarOpen} darkMode={darkMode} />
                     <Switch>
                       {/* Define your routes here */}
                       <Route path="/app/upload" exact>
