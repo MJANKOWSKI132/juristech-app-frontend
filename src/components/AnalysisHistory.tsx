@@ -62,7 +62,7 @@ const AnalysisHistory = () => {
 
     return (
         <>
-            <div style={{marginLeft: '230px', width: 'calc(100% - 230px)', height: '100vh', display: 'flex', justifyContent: 'center', marginTop: '10px'}}>
+            <div style={{marginLeft: '230px', width: 'calc(100% - 230px)', height: '100vh', overflowY: 'auto', display: 'flex', justifyContent: 'center', marginTop: '10px'}}>
                 <div style={{width: '100%', paddingLeft: '10px', paddingRight: '10px'}}>
                     {
                         history.map(job => {

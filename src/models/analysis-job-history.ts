@@ -9,4 +9,5 @@ export interface IAnalysisJobHistory {
     failureReason: string;
     status: JobStatus;
     caseIdentifier: string;
+    summaryChunks: string[];
 }
