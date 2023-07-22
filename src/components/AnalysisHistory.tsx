@@ -100,6 +100,7 @@ const AnalysisHistory = () => {
                 <div style={{width: '100%', paddingLeft: '10px', paddingRight: '10px'}}>
                     {
                         history.map(job => {
+                            const jobSplit =job.result.split("\n\n");
                             return (
                                 <Accordion key={job.id}>
                                     <AccordionSummary
@@ -129,7 +130,7 @@ const AnalysisHistory = () => {
                                     </AccordionSummary>
                                     <AccordionDetails>
                                         <Typography color="textSecondary">
-                                            {job.result.split("\n\n").map((line, index) => {
+                                            {jobSplit.map((line, index) => {
                                                 const lineSplit = line.split(':');
                                                 if (lineSplit.length === 0) {
                                                     return (
@@ -146,9 +147,10 @@ const AnalysisHistory = () => {
                                                         </React.Fragment>
                                                     );
                                                 }
+                                                const secondLineSplit = lineSplit[1].split("\n");
                                                 return (
                                                     <React.Fragment key={index}>
-                                                        <strong style={{fontSize: '18px'}}>{lineSplit[0]}</strong>: {lineSplit[1].split("\n").map((text, indentIdx) => {
+                                                        <strong style={{fontSize: '18px'}}>{lineSplit[0]}</strong>: {secondLineSplit.map((text, indentIdx) => {
                                                             return (
                                                                 <React.Fragment key={indentIdx}>
                                                                     {text}
@@ -156,9 +158,14 @@ const AnalysisHistory = () => {
                                                                 </React.Fragment> 
                                                             )
                                                         })}
-                                                        <br />
-                                                        <hr />
-                                                        <br />
+                                                        {
+                                                            index !== jobSplit.length - 1 &&
+                                                            <>
+                                                                <br />
+                                                                <hr />
+                                                                <br />
+                                                            </>
+                                                        }
                                                     </React.Fragment>
                                                 );
                                             })}
