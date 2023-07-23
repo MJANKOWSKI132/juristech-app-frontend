@@ -8,9 +8,8 @@ import Upload from './components/Upload';
 import LoginScreen from './components/LoginScreen';
 import RegisterScreen from './components/RegisterScreen';
 import { AuthProvider } from './AuthProvider';
-import CasePromptsView from './components/CasePromptView';
 import AnalysisHistory from './components/AnalysisHistory';
-import CustomPromptsView from './components/DraggableList';
+import CustomPromptsView from './components/CustomPromptsView';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 

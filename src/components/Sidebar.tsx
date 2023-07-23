@@ -1,6 +1,6 @@
 import React from 'react';
 import { Drawer, List, ListItem, ListItemIcon, ListItemText } from '@material-ui/core';
-import { Home, Info, ContactMail, Gavel, History  } from '@material-ui/icons';
+import { Home, Info, ContactMail, Add, History  } from '@material-ui/icons';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import {  makeStyles } from '@material-ui/core/styles';
@@ -108,9 +108,9 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
         </ListItem>
         <ListItem button component={Link} to="/app/prompts">
         <ListItemIcon classes={{root: classes.listItemText}}>
-            <Gavel />
+            <Add/>
           </ListItemIcon>
-          <ListItemText classes={{primary: classes.listItemText}} primary="Add case prompts" />
+          <ListItemText classes={{primary: classes.listItemText}} primary="Add" />
         </ListItem>
         <ListItem button component={Link} to="/app/about">
         <ListItemIcon classes={{root: classes.listItemText}}>

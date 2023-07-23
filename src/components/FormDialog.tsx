@@ -16,6 +16,7 @@ interface FormDialogProps {
     handleCancel: () => void;
     proceedText: string;
     cancelText: string;
+    contentPlaceholder: string;
 }
 
 const FormDialog: React.FC<FormDialogProps> = ({ 
@@ -26,12 +27,18 @@ const FormDialog: React.FC<FormDialogProps> = ({
     handleProceed, 
     handleCancel, 
     proceedText, 
-    cancelText 
+    cancelText,
+    contentPlaceholder
 }) => {
   const [value, setValue] = useState('');
 
+  const proceed = () => {
+    handleProceed(value);
+    setValue('');
+  }
+
   return (
-      <Dialog open={open} onClose={() => handleCancel()} aria-labelledby="form-dialog-title">
+      <Dialog open={open} onClose={handleCancel} aria-labelledby="form-dialog-title">
         <DialogTitle id="form-dialog-title">{title}</DialogTitle>
         <DialogContent>
           <DialogContentText>
@@ -41,19 +48,19 @@ const FormDialog: React.FC<FormDialogProps> = ({
             autoFocus
             margin="dense"
             id="name"
-            label="Email Address"
-            type="email"
+            label={contentPlaceholder}
+            type="text"
             fullWidth
             value={value}
             onChange={e => setValue(e.target.value)}
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => handleCancel()} color="primary">
-            {cancelText}
-          </Button>
-          <Button onClick={() => handleProceed(value)} color="primary">
+          <Button onClick={proceed} color="primary">
             {proceedText}
+          </Button>
+          <Button onClick={handleCancel} color="primary">
+            {cancelText}
           </Button>
         </DialogActions>
       </Dialog>
