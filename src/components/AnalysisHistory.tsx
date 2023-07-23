@@ -13,6 +13,7 @@ import { User } from 'firebase/auth';
 import { Backdrop, CircularProgress, Grid } from '@material-ui/core';
 import { IAnalysisJobHistory } from '../models/analysis-job-history';
 import "../index.css";
+import { generateRandomKey } from '../utils/generate-random-key';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -135,27 +136,27 @@ const AnalysisHistory = () => {
                                                 const lineSplit = line.split(':');
                                                 if (lineSplit.length === 0) {
                                                     return (
-                                                        <React.Fragment key={index}>
+                                                        <React.Fragment key={generateRandomKey()}>
                                                             
                                                         </React.Fragment>
                                                     )
                                                 }
                                                 if (lineSplit.length === 1) {
                                                     return (
-                                                        <div className="question-answer" key={index}>
+                                                        <div className="question-answer" key={generateRandomKey()}>
                                                             {lineSplit[0]}
                                                             <br />
                                                         </div>
                                                     );
                                                 }
                                                 return (
-                                                    <React.Fragment key={index}>
+                                                    <React.Fragment key={generateRandomKey()}>
                                                         <div className="question-answer">
                                                             <strong style={{fontSize: '18px'}}>{lineSplit[0]}</strong>: {lineSplit.slice(1).map((text, indentIdx) => {
                                                                 return (
                                                                     text.split('\n').map(txt => {
                                                                         return (
-                                                                            <React.Fragment key={indentIdx}>
+                                                                            <React.Fragment key={generateRandomKey()}>
                                                                                 {txt}
                                                                                 <br />
                                                                             </React.Fragment> 

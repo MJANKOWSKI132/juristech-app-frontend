@@ -13,12 +13,6 @@ const Upload = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalContent, setModalContent] = useState('');
   const [modalTitle, setModalTitle] = useState('');
-  
-  useEffect(() => {
-    if (files.length > 0) {
-        extractTextFromPDF(files[0]);
-    }
-  }, [files]);
 
   const onSubmit = async () => {
     if (files.length === 0) {
@@ -70,13 +64,14 @@ const Upload = () => {
                     variant="contained" 
                     style={{marginRight: '5px' }} 
                     onClick={onSubmit}
+                    color="primary"
                 >
                     Submit
                 </Button>
                 <Button 
                     disabled={files.length === 0} 
                     variant="contained" 
-                    color="primary" 
+                    color="secondary"
                     style={{marginLeft: '5px' }}
                     onClick={onClear}
                 >

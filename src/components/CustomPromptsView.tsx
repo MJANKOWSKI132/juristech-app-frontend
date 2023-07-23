@@ -353,13 +353,13 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                         variant="contained" 
                         style={{marginRight: '5px' }} 
                         onClick={() => setAddPromptModalOpen(true)}
+                        color="primary"
                     >
                         Add
                     </Button>
                     <Button 
                         disabled={!promptsModified} 
                         variant="contained" 
-                        color="primary" 
                         style={{marginLeft: '5px', marginRight: '5px' }}
                         onClick={saveModifiedPrompts}
                     >
@@ -368,7 +368,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                     <Button 
                         disabled={!promptsModified} 
                         variant="contained" 
-                        color="primary" 
+                        color="secondary" 
                         style={{marginLeft: '5px' }}
                         onClick={resetPrompts}
                     >
