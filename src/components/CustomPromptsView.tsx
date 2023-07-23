@@ -3,7 +3,7 @@ import { DragDropContext, Draggable, Droppable, DropResult } from 'react-beautif
 import List from '@material-ui/core/List';
 import ListItem from '@material-ui/core/ListItem';
 import ListItemText from '@material-ui/core/ListItemText';
-import { Avatar, Button, ListItemAvatar, Typography, makeStyles } from '@material-ui/core';
+import { Avatar, Backdrop, Button, CircularProgress, ListItemAvatar, Theme, Typography, createStyles, makeStyles } from '@material-ui/core';
 import { Help } from '@material-ui/icons';
 import '../index.css';
 import FormDialog from './FormDialog';
@@ -13,20 +13,15 @@ import Lottie from 'react-lottie';
 import lawScalesAnimationData from '../lottie/law-scales.json';
 import { defaultOptions } from '../utils/default-lottie-options';
 import { User } from 'firebase/auth';
-import { Timestamp, collection, getDocs, orderBy, query, where } from 'firebase/firestore';
+import { Timestamp, addDoc, collection, getDocs, orderBy, query, where } from 'firebase/firestore';
 import { auth, firestore } from '../firebase';
 import { IPrompt } from '../models/prompt';
-interface ListItemData {
-  id: string;
-  primary: string;
-  secondary: string;
-}
 
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
 }
 
-const useStyles = makeStyles({
+const useStyles = makeStyles((theme: Theme) => createStyles({
     draggingListItem: {
         opacity: 0.6
     },
@@ -47,8 +42,12 @@ const useStyles = makeStyles({
         marginTop: '10px',
         marginBottom: '10px',
         width: '100%'
-    }
-});
+    },
+    backdrop: {
+        zIndex: theme.zIndex.drawer + 1,
+        color: '#fff',
+    },
+}))
 
 const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
   const [prompts, setPrompts] = useState<IPrompt[]>([]);
@@ -60,17 +59,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
   const [snackbarUndo, setSnackbarUndo] = useState<() => void>(() => {});
   const [loading, setLoading] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-//   useEffect(() => {
-//     let newItems = [] as ListItemData[];
-//     for (let i = 1; i <= 20; ++i) {
-//         newItems.push({
-//             id: `${i}`,
-//             primary: `primaryprimaryprimaryprimaryprimaryprimaryprimaryprimary${i}`,
-//             secondary: `secondarysecondarysecondarysecondarysecondarysecondarysecondarysecondarysecondary${i}`
-//         })
-//     }
-//     setItems([])
-//   }, []);
+  const [mostRecentDocRefAddedId, setMostRecentDocRefAddedId] = useState<string | null>(null);
 
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination) return; // Not dropped in a valid location
@@ -83,13 +72,15 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     // onReorder(reorderedItems);
   };
 
-  const addPrompt = (prompt: string) => {
+  const addInputtedPrompt = async (prompt: string) => {
+    await addPrompt(prompt);
+    await retrieveCustomPrompts(currentUser);
     setSnackbarOpen(true);
     setShowSnackbarUndo(true);
     setSnackbarUndo(() => {
         console.log("Undo clicked!");
     })
-    setSnackbarMessage("Snackbar messsage here 1");
+    setSnackbarMessage("Successfully added new prompt");
     setSnackbarSeverity('success');
     setAddPromptModalOpen(false);
   }
@@ -126,9 +117,31 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             return {
                 id: doc.id,
                 timeAddedStr: niceLookingDate,
-                prompt: data.prompt
+                prompt: data.prompt,
+                order: data.order
             }
         }))
+    } catch (error) {
+        console.error(error);
+    } finally {
+        setLoading(false);
+    }
+  }
+
+  const addPrompt = async (prompt: string) => {
+    if (!currentUser)
+        return;
+    setLoading(true);
+    try {
+        const newPrompt = {
+            prompt,
+            default: false,
+            isolated: false,
+            timeAdded: new Date(),
+            userId: currentUser.uid,
+            order: prompts.length
+        } as Partial<IPrompt>;
+        const docRef = await addDoc(collection(firestore, 'PROMPTS'), newPrompt);
     } catch (error) {
         console.error(error);
     } finally {
@@ -177,8 +190,8 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                             {(provided) => (
                                 <div ref={provided.innerRef} {...provided.droppableProps}>
                                     <List>
-                                        {prompts.map((item, index) => (
-                                            <Draggable key={item.id} draggableId={item.id} index={index}>
+                                        {prompts.map((prompt, index) => (
+                                            <Draggable key={prompt.id} draggableId={prompt.id} index={index}>
                                                 {(provided, snapshot) => (
                                                     <ListItem
                                                         ref={provided.innerRef}
@@ -191,7 +204,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                                 <Help/>
                                                             </Avatar>
                                                         </ListItemAvatar>
-                                                        <ListItemText primary={item.prompt} secondary={item.timeAddedStr} />
+                                                        <ListItemText primary={prompt.prompt} secondary={`Added: ${prompt.timeAddedStr}`} />
                                                     </ListItem>
                                                 )}
                                             </Draggable>
@@ -236,7 +249,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             setOpen={setAddPromptModalOpen}
             title='Add custom prompt'
             content='Enter your custom prompt below'
-            handleProceed={addPrompt}
+            handleProceed={addInputtedPrompt}
             handleCancel={() => setAddPromptModalOpen(false)}
             proceedText='Add'
             cancelText='Cancel'
@@ -250,6 +263,9 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             message={snackbarMessage}
             severity={snackbarSeverity}
         />
+        <Backdrop className={classes.backdrop} open={loading}>
+            <CircularProgress color="inherit" />
+        </Backdrop>
     </>
   );
 };
