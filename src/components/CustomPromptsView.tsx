@@ -50,137 +50,147 @@ const useStyles = makeStyles((theme: Theme) => createStyles({
 }))
 
 const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
-  const [prompts, setPrompts] = useState<IPrompt[]>([]);
-  const [addPromptModalOpen, setAddPromptModalOpen] = useState(false);
-  const [snackbarOpen, setSnackbarOpen] = useState(false);
-  const [snackbarMessage, setSnackbarMessage] = useState('');
-  const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
-  const [showSnackbarUndo, setShowSnackbarUndo] = useState(false);
-  const [snackbarUndo, setSnackbarUndo] = useState<(() => Promise<any>) | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [mostRecentDocRefAddedId, setMostRecentDocRefAddedId] = useState<string | null>(null);
+    const [prompts, setPrompts] = useState<IPrompt[]>([]);
+    const [originalLoaded, setOriginalLoaded] = useState(false);
+    const [originalLoadedPrompts, setOriginalLoadedPrompts] = useState<IPrompt[]>([]);
+    const [promptsModified, setPromptsModified] = useState(false);
 
-  const handleDragEnd = (result: DropResult) => {
-    if (!result.destination) return; // Not dropped in a valid location
+    const [addPromptModalOpen, setAddPromptModalOpen] = useState(false);
+    const [snackbarOpen, setSnackbarOpen] = useState(false);
+    const [snackbarMessage, setSnackbarMessage] = useState('');
+    const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
+    const [showSnackbarUndo, setShowSnackbarUndo] = useState(false);
+    const [snackbarUndo, setSnackbarUndo] = useState<(() => Promise<any>) | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
+    const [mostRecentDocRefAddedId, setMostRecentDocRefAddedId] = useState<string | null>(null);
 
-    const reorderedPrompts = Array.from(prompts);
-    const [reorderedPrompt] = reorderedPrompts.splice(result.source.index, 1);
-    reorderedPrompts.splice(result.destination.index, 0, reorderedPrompt);
+    const handleDragEnd = (result: DropResult) => {
+        if (!result.destination) return; // Not dropped in a valid location
 
-    setPrompts(reorderedPrompts);
-    // onReorder(reorderedItems);
-  };
+        const reorderedPrompts = Array.from(prompts);
+        const [reorderedPrompt] = reorderedPrompts.splice(result.source.index, 1);
+        reorderedPrompts.splice(result.destination.index, 0, reorderedPrompt);
 
-  const addInputtedPrompt = async (prompt: string) => {
-    await addPrompt(prompt);
-    setAddPromptModalOpen(false);
-    await retrieveCustomPrompts(currentUser);
-  }
+        setPrompts(reorderedPrompts);
+        setPromptsModified(true);
+        // onReorder(reorderedItems);
+    };
 
-  useEffect(() => {
-    if (!mostRecentDocRefAddedId)
-        return;
-    setSnackbarOpen(true);
-    setShowSnackbarUndo(true);
-    setSnackbarUndo(() => {
-        return async () => {
-            if (!mostRecentDocRefAddedId)
-                return;
-            setLoading(false);
-            await deletePrompt(mostRecentDocRefAddedId);
-            await retrieveCustomPrompts(currentUser);
-            setMostRecentDocRefAddedId(null);
-        };
-    })
-    setSnackbarMessage("Successfully added new prompt");
-    setSnackbarSeverity('success');
-  }, [mostRecentDocRefAddedId])
+    const addInputtedPrompt = async (prompt: string) => {
+        await addPrompt(prompt);
+        setAddPromptModalOpen(false);
+        await retrieveCustomPrompts(currentUser);
+    }
 
-  const retrieveCustomPrompts = async (user: User | null) => {
-    if (!user)
-        return;
-    setLoading(true);
-    try {
-        const q = query(
-            collection(firestore, 'PROMPTS'),
-            where('userId', '==', user.uid),
-            orderBy('order', 'asc')
-        )
-        const querySnapshot = await getDocs(q);
-        setPrompts(querySnapshot.docs.map(doc => {
-            const data = doc.data();
+    useEffect(() => {
+        if (!mostRecentDocRefAddedId)
+            return;
+        setSnackbarOpen(true);
+        setShowSnackbarUndo(true);
+        setSnackbarUndo(() => {
+            return async () => {
+                if (!mostRecentDocRefAddedId)
+                    return;
+                setLoading(false);
+                await deletePrompt(mostRecentDocRefAddedId);
+                await retrieveCustomPrompts(currentUser);
+                setMostRecentDocRefAddedId(null);
+            };
+        })
+        setSnackbarMessage("Successfully added new prompt");
+        setSnackbarSeverity('success');
+    }, [mostRecentDocRefAddedId])
 
-            const date = (data.timeAdded as Timestamp).toDate();
-            const timeString = date.toLocaleString('en-US', {
-                hour: 'numeric',
-                minute: '2-digit',
-                hour12: true,
+    const retrieveCustomPrompts = async (user: User | null) => {
+        if (!user)
+            return;
+        setLoading(true);
+        try {
+            const q = query(
+                collection(firestore, 'PROMPTS'),
+                where('userId', '==', user.uid),
+                orderBy('order', 'asc')
+            )
+            const querySnapshot = await getDocs(q);
+            const parsedLoadedPrompts = querySnapshot.docs.map(doc => {
+                const data = doc.data();
+
+                const date = (data.timeAdded as Timestamp).toDate();
+                const timeString = date.toLocaleString('en-US', {
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    hour12: true,
+                });
+
+                const dateString: string = date.toLocaleString('en-US', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                });
+
+                const niceLookingDate: string = `${timeString} ${dateString}`;
+
+                return {
+                    id: doc.id,
+                    timeAddedStr: niceLookingDate,
+                    prompt: data.prompt,
+                    order: data.order
+                }
             });
-
-            const dateString: string = date.toLocaleString('en-US', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-            });
-
-            const niceLookingDate: string = `${timeString} ${dateString}`;
-
-            return {
-                id: doc.id,
-                timeAddedStr: niceLookingDate,
-                prompt: data.prompt,
-                order: data.order
+            setPrompts(parsedLoadedPrompts);
+            if (!originalLoaded) {
+                setOriginalLoadedPrompts(parsedLoadedPrompts);
+                setOriginalLoaded(true);
             }
-        }))
-    } catch (error) {
-        console.error(error);
-    } finally {
-        setLoading(false);
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setLoading(false);
+        }
     }
-  }
 
-  const addPrompt = async (prompt: string) => {
-    if (!currentUser)
-        return;
-    setLoading(true);
-    try {
-        const newPrompt = {
-            prompt,
-            default: false,
-            isolated: false,
-            timeAdded: new Date(),
-            userId: currentUser.uid,
-            order: prompts.length
-        } as Partial<IPrompt>;
-        const docRef = await addDoc(collection(firestore, 'PROMPTS'), newPrompt);
-        setMostRecentDocRefAddedId(docRef.id)
-    } catch (error) {
-        console.error(error);
-    } finally {
-        setLoading(false);
+    const addPrompt = async (prompt: string) => {
+        if (!currentUser)
+            return;
+        setLoading(true);
+        try {
+            const newPrompt = {
+                prompt,
+                default: false,
+                isolated: false,
+                timeAdded: new Date(),
+                userId: currentUser.uid,
+                order: prompts.length
+            } as Partial<IPrompt>;
+            const docRef = await addDoc(collection(firestore, 'PROMPTS'), newPrompt);
+            setMostRecentDocRefAddedId(docRef.id)
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setLoading(false);
+        }
     }
-  }
 
-  const deletePrompt = async (promptId: string) => {
-    if (!currentUser)
-        return;
-    setLoading(false);
-    try {
-        const promptRef = doc(firestore, 'PROMPTS', promptId);
-        await deleteDoc(promptRef);
-    } catch (error) {
-        console.error(error);
-    } finally {
+    const deletePrompt = async (promptId: string) => {
+        if (!currentUser)
+            return;
         setLoading(false);
+        try {
+            const promptRef = doc(firestore, 'PROMPTS', promptId);
+            await deleteDoc(promptRef);
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setLoading(false);
+        }
     }
-  }
 
-  useEffect(() => {
-    if (!auth.currentUser?.uid)
-        return;
-    retrieveCustomPrompts(currentUser);
-  }, [currentUser]);
+    useEffect(() => {
+        if (!auth.currentUser?.uid)
+            return;
+        retrieveCustomPrompts(currentUser);
+    }, [currentUser]);
 
     useEffect(() => {
         const unsubscribe = auth.onAuthStateChanged(async user => {
@@ -191,110 +201,121 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         return unsubscribe;
     })
 
-  const classes = useStyles();
-  return (
-    <>
-        <div className={classes.container}>
-            <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginTop: '5px'}}>
-                <Typography variant="h5">
-                    Add your own custom prompts
-                </Typography>
-            </div>
-            {
-                prompts.length === 0 ?
-                <>
-                    <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: lawScalesAnimationData}} width={400} height={400} />
-                    <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginBottom: '20px'}}>
-                        <Typography variant="h6">
-                            No custom prompts added yet
-                        </Typography>
-                    </div>
-                </> 
-                :
-                <div className={classes.listContainer}>
-                    <DragDropContext onDragEnd={handleDragEnd}>
-                        <Droppable droppableId="draggable-list">
-                            {(provided) => (
-                                <div ref={provided.innerRef} {...provided.droppableProps}>
-                                    <List>
-                                        {prompts.map((prompt, index) => (
-                                            <Draggable key={prompt.id} draggableId={prompt.id} index={index}>
-                                                {(provided, snapshot) => (
-                                                    <ListItem
-                                                        ref={provided.innerRef}
-                                                        {...provided.draggableProps}
-                                                        {...provided.dragHandleProps}
-                                                        className={snapshot.isDragging ? classes.draggingListItem : 'prompt-draggable-item'} 
-                                                    >
-                                                        <ListItemAvatar>
-                                                            <Avatar>
-                                                                <Help/>
-                                                            </Avatar>
-                                                        </ListItemAvatar>
-                                                        <ListItemText primary={prompt.prompt} secondary={`Added: ${prompt.timeAddedStr}`} />
-                                                    </ListItem>
-                                                )}
-                                            </Draggable>
-                                        ))}
-                                    </List>
-                                </div>
-                            )}
-                        </Droppable>
-                    </DragDropContext>
+    const resetPrompts = () => {
+        if (!promptsModified)
+            return;
+        setPrompts(originalLoadedPrompts);
+        setPromptsModified(false);
+
+        setSnackbarOpen(true);
+        setShowSnackbarUndo(false);
+        setSnackbarMessage("Prompts reset!");
+        setSnackbarSeverity('success');
+    }
+    const classes = useStyles();
+    return (
+        <>
+            <div className={classes.container}>
+                <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginTop: '5px'}}>
+                    <Typography variant="h5">
+                        Add your own custom prompts
+                    </Typography>
                 </div>
-            }
-            <div className={classes.buttonsContainer}>
-                <Button 
-                    variant="contained" 
-                    style={{marginRight: '5px' }} 
-                    onClick={() => setAddPromptModalOpen(true)}
-                >
-                    Add
-                </Button>
-                <Button 
-                    disabled={true} 
-                    variant="contained" 
-                    color="primary" 
-                    style={{marginLeft: '5px' }}
-                    onClick={() => {}}
-                >
-                    Save
-                </Button>
-                <Button 
-                    disabled={true} 
-                    variant="contained" 
-                    color="primary" 
-                    style={{marginLeft: '5px' }}
-                    onClick={() => {}}
-                >
-                    Reset
-                </Button>
+                {
+                    prompts.length === 0 ?
+                    <>
+                        <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: lawScalesAnimationData}} width={400} height={400} />
+                        <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginBottom: '20px'}}>
+                            <Typography variant="h6">
+                                No custom prompts added yet
+                            </Typography>
+                        </div>
+                    </> 
+                    :
+                    <div className={classes.listContainer}>
+                        <DragDropContext onDragEnd={handleDragEnd}>
+                            <Droppable droppableId="draggable-list">
+                                {(provided) => (
+                                    <div ref={provided.innerRef} {...provided.droppableProps}>
+                                        <List>
+                                            {prompts.map((prompt, index) => (
+                                                <Draggable key={prompt.id} draggableId={prompt.id} index={index}>
+                                                    {(provided, snapshot) => (
+                                                        <ListItem
+                                                            ref={provided.innerRef}
+                                                            {...provided.draggableProps}
+                                                            {...provided.dragHandleProps}
+                                                            className={snapshot.isDragging ? classes.draggingListItem : 'prompt-draggable-item'} 
+                                                        >
+                                                            <ListItemAvatar>
+                                                                <Avatar>
+                                                                    <Help/>
+                                                                </Avatar>
+                                                            </ListItemAvatar>
+                                                            <ListItemText primary={prompt.prompt} secondary={`Added: ${prompt.timeAddedStr}`} />
+                                                        </ListItem>
+                                                    )}
+                                                </Draggable>
+                                            ))}
+                                        </List>
+                                    </div>
+                                )}
+                            </Droppable>
+                        </DragDropContext>
+                    </div>
+                }
+                <div className={classes.buttonsContainer}>
+                    <Button 
+                        variant="contained" 
+                        style={{marginRight: '5px' }} 
+                        onClick={() => setAddPromptModalOpen(true)}
+                    >
+                        Add
+                    </Button>
+                    <Button 
+                        disabled={true} 
+                        variant="contained" 
+                        color="primary" 
+                        style={{marginLeft: '5px' }}
+                        onClick={() => {}}
+                    >
+                        Save
+                    </Button>
+                    <Button 
+                        disabled={!promptsModified} 
+                        variant="contained" 
+                        color="primary" 
+                        style={{marginLeft: '5px' }}
+                        onClick={resetPrompts}
+                    >
+                        Reset
+                    </Button>
+                </div>
             </div>
-        </div>
-        <FormDialog
-            open={addPromptModalOpen}
-            setOpen={setAddPromptModalOpen}
-            title='Add custom prompt'
-            content='Enter your custom prompt below'
-            handleProceed={addInputtedPrompt}
-            handleCancel={() => setAddPromptModalOpen(false)}
-            proceedText='Add'
-            cancelText='Cancel'
-            contentPlaceholder='prompt'
-        />
-        <GenericSnackbar
-            open={snackbarOpen}
-            setOpen={setSnackbarOpen}
-            showUndo={showSnackbarUndo}
-            undo={snackbarUndo}
-            message={snackbarMessage}
-            severity={snackbarSeverity}
-        />
-        <Backdrop className={classes.backdrop} open={loading}>
-            <CircularProgress color="inherit" />
-        </Backdrop>
-    </>
-  );
+            <FormDialog
+                open={addPromptModalOpen}
+                setOpen={setAddPromptModalOpen}
+                title='Add custom prompt'
+                content='Enter your custom prompt below'
+                handleProceed={addInputtedPrompt}
+                handleCancel={() => setAddPromptModalOpen(false)}
+                proceedText='Add'
+                cancelText='Cancel'
+                contentPlaceholder='prompt'
+            />
+            <GenericSnackbar
+                open={snackbarOpen}
+                setOpen={setSnackbarOpen}
+                showUndo={showSnackbarUndo}
+                undo={snackbarUndo}
+                message={snackbarMessage}
+                severity={snackbarSeverity}
+            />
+            <Backdrop className={classes.backdrop} open={loading}>
+                <CircularProgress color="inherit" />
+            </Backdrop>
+        </>
+    );
 };
 
 export default CustomPromptsView;
