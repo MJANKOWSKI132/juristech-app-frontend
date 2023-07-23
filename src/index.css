@@ -14,7 +14,7 @@ html, body {
 .prompt-draggable-item {
     opacity: 1;
     &:hover {
-        opacity: 0.6;
         transition: 0.6s;
+        background-color: rgb(66,66,66);
     }
 }

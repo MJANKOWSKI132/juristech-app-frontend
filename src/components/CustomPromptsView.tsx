@@ -153,6 +153,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             if (setOriginal) {
                 setOriginalLoadedPrompts(parsedLoadedPrompts);
                 setOriginalLoaded(true);
+                setPromptsModified(false)
             }
         } catch (error) {
             console.error(error);
