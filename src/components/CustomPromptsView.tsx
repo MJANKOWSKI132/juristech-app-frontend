@@ -13,7 +13,7 @@ import Lottie from 'react-lottie';
 import lawScalesAnimationData from '../lottie/law-scales.json';
 import { defaultOptions } from '../utils/default-lottie-options';
 import { User } from 'firebase/auth';
-import { Timestamp, addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, where } from 'firebase/firestore';
+import { Timestamp, addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, where, writeBatch } from 'firebase/firestore';
 import { auth, firestore } from '../firebase';
 import { IPrompt } from '../models/prompt';
 
@@ -80,7 +80,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const addInputtedPrompt = async (prompt: string) => {
         await addPrompt(prompt);
         setAddPromptModalOpen(false);
-        await retrieveCustomPrompts(currentUser);
+        await retrieveCustomPrompts(currentUser, true);
     }
 
     useEffect(() => {
@@ -94,7 +94,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                     return;
                 setLoading(false);
                 await deletePrompt(mostRecentDocRefAddedId);
-                await retrieveCustomPrompts(currentUser);
+                await retrieveCustomPrompts(currentUser, true);
                 setMostRecentDocRefAddedId(null);
             };
         })
@@ -102,7 +102,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         setSnackbarSeverity('success');
     }, [mostRecentDocRefAddedId])
 
-    const retrieveCustomPrompts = async (user: User | null) => {
+    const retrieveCustomPrompts = async (user: User | null, setOriginal: boolean) => {
         if (!user)
             return;
         setLoading(true);
@@ -135,11 +135,15 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                     id: doc.id,
                     timeAddedStr: niceLookingDate,
                     prompt: data.prompt,
-                    order: data.order
+                    order: data.order,
+                    default: data.default,
+                    isolated: data.isolated,
+                    timeAdded: data.timeAdded,
+                    userId: data.userId
                 }
             });
             setPrompts(parsedLoadedPrompts);
-            if (!originalLoaded) {
+            if (setOriginal) {
                 setOriginalLoadedPrompts(parsedLoadedPrompts);
                 setOriginalLoaded(true);
             }
@@ -179,8 +183,17 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         try {
             const promptRef = doc(firestore, 'PROMPTS', promptId);
             await deleteDoc(promptRef);
+
+            setSnackbarOpen(true);
+            setShowSnackbarUndo(false);
+            setSnackbarMessage("Successfully deleted prompt!");
+            setSnackbarSeverity('success');
         } catch (error) {
             console.error(error);
+            setSnackbarOpen(true);
+            setShowSnackbarUndo(false);
+            setSnackbarMessage("An error occurred whilst deleting the prompt. Please try again later");
+            setSnackbarSeverity('error');
         } finally {
             setLoading(false);
         }
@@ -189,7 +202,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     useEffect(() => {
         if (!auth.currentUser?.uid)
             return;
-        retrieveCustomPrompts(currentUser);
+        retrieveCustomPrompts(currentUser, !originalLoaded);
     }, [currentUser]);
 
     useEffect(() => {
@@ -212,6 +225,41 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         setSnackbarMessage("Prompts reset!");
         setSnackbarSeverity('success');
     }
+
+    const saveModifiedPrompts = async () => {
+        if (!currentUser || !promptsModified)
+            return;
+        setLoading(true);
+        const batch = writeBatch(firestore);
+        try {
+            prompts.forEach((prompt, index) => {
+                const promptRef = doc(firestore, 'PROMPTS', prompt.id);
+                batch.update(promptRef, {
+                    prompt: prompt.prompt,
+                    default: prompt.default,
+                    isolated: prompt.isolated,
+                    timeAdded: prompt.timeAdded,
+                    userId: prompt.userId,
+                    order: index
+                })
+            })
+            await batch.commit();
+            await retrieveCustomPrompts(currentUser, true);
+            setSnackbarOpen(true);
+            setShowSnackbarUndo(false);
+            setSnackbarMessage("Order of prompts updated!");
+            setSnackbarSeverity('success');
+        } catch (error) {
+            console.error(error);
+            setSnackbarOpen(true);
+            setShowSnackbarUndo(false);
+            setSnackbarMessage("An error occurred whilst re-ordering the prompts. Please try again later");
+            setSnackbarSeverity('error');
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const classes = useStyles();
     return (
         <>
@@ -273,11 +321,11 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                         Add
                     </Button>
                     <Button 
-                        disabled={true} 
+                        disabled={!promptsModified} 
                         variant="contained" 
                         color="primary" 
-                        style={{marginLeft: '5px' }}
-                        onClick={() => {}}
+                        style={{marginLeft: '5px', marginRight: '5px' }}
+                        onClick={saveModifiedPrompts}
                     >
                         Save
                     </Button>
