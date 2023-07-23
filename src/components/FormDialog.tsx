@@ -17,6 +17,10 @@ interface FormDialogProps {
     proceedText: string;
     cancelText: string;
     contentPlaceholder: string;
+    hasError: boolean;
+    helperText: string;
+    setHasError: (err: boolean) => void;
+    setHelperText: (txt: string) => void;
 }
 
 const FormDialog: React.FC<FormDialogProps> = ({ 
@@ -28,7 +32,11 @@ const FormDialog: React.FC<FormDialogProps> = ({
     handleCancel, 
     proceedText, 
     cancelText,
-    contentPlaceholder
+    contentPlaceholder,
+    hasError,
+    helperText,
+    setHasError,
+    setHelperText
 }) => {
   const [value, setValue] = useState('');
 
@@ -36,6 +44,12 @@ const FormDialog: React.FC<FormDialogProps> = ({
     handleProceed(value);
     setValue('');
   }
+
+  const onChange = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
+    setValue(e.target.value)
+    setHasError(false);
+    setHelperText('')
+  };
 
   return (
       <Dialog open={open} onClose={handleCancel} aria-labelledby="form-dialog-title">
@@ -52,7 +66,9 @@ const FormDialog: React.FC<FormDialogProps> = ({
             type="text"
             fullWidth
             value={value}
-            onChange={e => setValue(e.target.value)}
+            onChange={onChange}
+            error={hasError}
+            helperText={helperText}
           />
         </DialogContent>
         <DialogActions>

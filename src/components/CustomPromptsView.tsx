@@ -64,6 +64,8 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const [loading, setLoading] = useState(true);
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [mostRecentDocRefAddedId, setMostRecentDocRefAddedId] = useState<string | null>(null);
+    const [inputtedPromptHasError, setInputtedPromptHasError] = useState(false);
+    const [inputtedPromptHelperText, setInputtedPromptHelperText] = useState('');
 
     const handleDragEnd = (result: DropResult) => {
         if (!result.destination) return; // Not dropped in a valid location
@@ -78,6 +80,11 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     };
 
     const addInputtedPrompt = async (prompt: string) => {
+        if (!prompt || prompt.trim() === "") {
+            setInputtedPromptHasError(true);
+            setInputtedPromptHelperText("Prompt cannot be empty")
+            return;
+        }
         await addPrompt(prompt);
         setAddPromptModalOpen(false);
         await retrieveCustomPrompts(currentUser, true);
@@ -347,6 +354,10 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 content='Enter your custom prompt below'
                 handleProceed={addInputtedPrompt}
                 handleCancel={() => setAddPromptModalOpen(false)}
+                hasError={inputtedPromptHasError}
+                setHasError={setInputtedPromptHasError}
+                helperText={inputtedPromptHelperText}
+                setHelperText={setInputtedPromptHelperText}
                 proceedText='Add'
                 cancelText='Cancel'
                 contentPlaceholder='prompt'
