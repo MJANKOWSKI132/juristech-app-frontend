@@ -13,7 +13,7 @@ import Lottie from 'react-lottie';
 import lawScalesAnimationData from '../lottie/law-scales.json';
 import { defaultOptions } from '../utils/default-lottie-options';
 import { User } from 'firebase/auth';
-import { Timestamp, addDoc, collection, getDocs, orderBy, query, where } from 'firebase/firestore';
+import { Timestamp, addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, where } from 'firebase/firestore';
 import { auth, firestore } from '../firebase';
 import { IPrompt } from '../models/prompt';
 
@@ -56,8 +56,8 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
   const [showSnackbarUndo, setShowSnackbarUndo] = useState(false);
-  const [snackbarUndo, setSnackbarUndo] = useState<() => void>(() => {});
-  const [loading, setLoading] = useState(false);
+  const [snackbarUndo, setSnackbarUndo] = useState<(() => Promise<any>) | null>(null);
+  const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [mostRecentDocRefAddedId, setMostRecentDocRefAddedId] = useState<string | null>(null);
 
@@ -74,16 +74,28 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
 
   const addInputtedPrompt = async (prompt: string) => {
     await addPrompt(prompt);
+    setAddPromptModalOpen(false);
     await retrieveCustomPrompts(currentUser);
+  }
+
+  useEffect(() => {
+    if (!mostRecentDocRefAddedId)
+        return;
     setSnackbarOpen(true);
     setShowSnackbarUndo(true);
     setSnackbarUndo(() => {
-        console.log("Undo clicked!");
+        return async () => {
+            if (!mostRecentDocRefAddedId)
+                return;
+            setLoading(false);
+            await deletePrompt(mostRecentDocRefAddedId);
+            await retrieveCustomPrompts(currentUser);
+            setMostRecentDocRefAddedId(null);
+        };
     })
     setSnackbarMessage("Successfully added new prompt");
     setSnackbarSeverity('success');
-    setAddPromptModalOpen(false);
-  }
+  }, [mostRecentDocRefAddedId])
 
   const retrieveCustomPrompts = async (user: User | null) => {
     if (!user)
@@ -142,6 +154,21 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             order: prompts.length
         } as Partial<IPrompt>;
         const docRef = await addDoc(collection(firestore, 'PROMPTS'), newPrompt);
+        setMostRecentDocRefAddedId(docRef.id)
+    } catch (error) {
+        console.error(error);
+    } finally {
+        setLoading(false);
+    }
+  }
+
+  const deletePrompt = async (promptId: string) => {
+    if (!currentUser)
+        return;
+    setLoading(false);
+    try {
+        const promptRef = doc(firestore, 'PROMPTS', promptId);
+        await deleteDoc(promptRef);
     } catch (error) {
         console.error(error);
     } finally {

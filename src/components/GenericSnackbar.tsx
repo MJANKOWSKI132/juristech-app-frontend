@@ -10,7 +10,7 @@ interface GenericSnackbarProps {
     open: boolean;
     setOpen: (arg: boolean) => void;
     showUndo: boolean;
-    undo: () => void;
+    undo: (() => Promise<void>) | null;
     message: string;
     severity: Color;
 }
@@ -56,7 +56,12 @@ const GenericSnackbar: React.FC<GenericSnackbarProps> = ({
                 {message}
                 {
                     showUndo &&
-                    <Button color="secondary" size="small" onClick={handleClose}>
+                    <Button color="secondary" size="small" onClick={async e => {
+                        if (undo) {
+                            await undo();
+                        }
+                        handleClose(e);
+                    }}>
                         UNDO
                     </Button>
                 }

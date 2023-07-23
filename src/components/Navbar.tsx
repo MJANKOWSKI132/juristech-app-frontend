@@ -41,7 +41,7 @@ const useStyles = makeStyles((theme) => ({
         backgroundColor: alpha(theme.palette.common.white, 0.25),
       },
       marginRight: theme.spacing(2),
-      marginLeft: ({ sidebarOpen }: NavbarProps) => sidebarOpen ? '230px' : '73px',
+      marginLeft: ({ sidebarOpen }: NavbarProps) => sidebarOpen ? '230px' : '50px',
       width: '100%',
       [theme.breakpoints.up('sm')]: {
         marginLeft: theme.spacing(3),
