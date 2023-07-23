@@ -7,6 +7,8 @@ import { Avatar, Button, ListItemAvatar, Typography, makeStyles } from '@materia
 import { Help } from '@material-ui/icons';
 import '../index.css';
 import FormDialog from './FormDialog';
+import { Color } from '@material-ui/lab';
+import GenericSnackbar from './GenericSnackbar';
 
 interface ListItemData {
   id: string;
@@ -56,7 +58,11 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     }
   ])
   const [addPromptModalOpen, setAddPromptModalOpen] = useState(false);
-  
+  const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
+  const [showSnackbarUndo, setShowSnackbarUndo] = useState(false);
+  const [snackbarUndo, setSnackbarUndo] = useState<() => void>(() => {});
 
   useEffect(() => {
     let newItems = [] as ListItemData[];
@@ -82,7 +88,13 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
   };
 
   const addPrompt = (prompt: string) => {
-    console.log(prompt);
+    setSnackbarOpen(true);
+    setShowSnackbarUndo(true);
+    setSnackbarUndo(() => {
+        console.log("Undo clicked!");
+    })
+    setSnackbarMessage("Snackbar messsage here 1");
+    setSnackbarSeverity('success');
     setAddPromptModalOpen(false);
   }
 
@@ -164,6 +176,14 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             proceedText='Add'
             cancelText='Cancel'
             contentPlaceholder='prompt'
+        />
+        <GenericSnackbar
+            open={snackbarOpen}
+            setOpen={setSnackbarOpen}
+            showUndo={showSnackbarUndo}
+            undo={snackbarUndo}
+            message={snackbarMessage}
+            severity={snackbarSeverity}
         />
     </>
   );
