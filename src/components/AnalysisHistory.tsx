@@ -102,8 +102,6 @@ const AnalysisHistory = () => {
                     {
                         history.map((job, jobIdx) => {
                             const jobSplit = job.result.split("\n\n");
-                            if (jobIdx === 0)
-                                console.log(job.result);
                             return (
                                 <Accordion key={job.id}>
                                     <AccordionSummary
@@ -136,8 +134,6 @@ const AnalysisHistory = () => {
                                             {jobSplit.map((line, index) => {
                                                 const lineSplit = line.split(':');
                                                 if (lineSplit.length === 0) {
-                                                    if (jobIdx === 0)
-                                                        console.log(lineSplit);
                                                     return (
                                                         <React.Fragment key={index}>
                                                             
@@ -145,8 +141,6 @@ const AnalysisHistory = () => {
                                                     )
                                                 }
                                                 if (lineSplit.length === 1) {
-                                                    if (jobIdx === 0)
-                                                        console.log(lineSplit);
                                                     return (
                                                         <div className="question-answer" key={index}>
                                                             {lineSplit[0]}

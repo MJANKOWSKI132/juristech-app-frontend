@@ -140,7 +140,7 @@ const LoginScreen: React.FC = () => {
             </Link>
           </Typography>
         </form>
-        <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} />
+        <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} onProceed={() => setModalOpen(false)} />
       </Box>
     </Container>
   );

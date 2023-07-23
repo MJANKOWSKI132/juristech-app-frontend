@@ -13,7 +13,7 @@ const Upload = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalContent, setModalContent] = useState('');
   const [modalTitle, setModalTitle] = useState('');
-
+  
   useEffect(() => {
     if (files.length > 0) {
         extractTextFromPDF(files[0]);
@@ -83,7 +83,13 @@ const Upload = () => {
                     Clear
                 </Button>
             </div>
-            <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} />
+            <CustomDialog 
+                open={modalOpen} 
+                content={modalContent} 
+                title={modalTitle} 
+                setOpen={setModalOpen}
+                onProceed={() => setModalOpen(false)} 
+            />
         </div>
     </div>
   )

@@ -20,18 +20,18 @@ interface CustomDialogProps {
   setOpen: (arg: boolean) => void;
   content: string;
   title: string;
+  onProceed: () => void;
+  proceedText?: string;
+  onCancel?:() => void;
+  cancelText?: string;
 }
 
-const CustomDialog: React.FC<CustomDialogProps> = ({ open, setOpen, content, title }) => {
-  const handleClose = () => {
-    setOpen(false);
-  };
-
+const CustomDialog: React.FC<CustomDialogProps> = ({ open, setOpen, content, title, onProceed, onCancel, proceedText, cancelText }) => {
   return (
       <Dialog
         open={open}
         keepMounted
-        onClose={handleClose}
+        onClose={() => setOpen(false)}
         aria-labelledby="alert-dialog-slide-title"
         aria-describedby="alert-dialog-slide-description"
       >
@@ -42,9 +42,15 @@ const CustomDialog: React.FC<CustomDialogProps> = ({ open, setOpen, content, tit
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleClose} color="primary">
-            OK
+          <Button onClick={onProceed} color="primary">
+            {proceedText || 'OK'}
           </Button>
+          {
+            onCancel &&
+            <Button onClick={onCancel} color="primary">
+              {cancelText || 'CANCEL'}
+            </Button>
+          }
         </DialogActions>
       </Dialog>
   );

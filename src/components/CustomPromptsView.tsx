@@ -3,8 +3,8 @@ import { DragDropContext, Draggable, Droppable, DropResult } from 'react-beautif
 import List from '@material-ui/core/List';
 import ListItem from '@material-ui/core/ListItem';
 import ListItemText from '@material-ui/core/ListItemText';
-import { Avatar, Backdrop, Button, CircularProgress, ListItemAvatar, Theme, Typography, createStyles, makeStyles } from '@material-ui/core';
-import { Help } from '@material-ui/icons';
+import { Avatar, Backdrop, Button, CircularProgress, IconButton, LinearProgress, ListItemAvatar, Theme, Typography, createStyles, makeStyles } from '@material-ui/core';
+import { Clear, Help } from '@material-ui/icons';
 import '../index.css';
 import FormDialog from './FormDialog';
 import { Color } from '@material-ui/lab';
@@ -16,6 +16,7 @@ import { User } from 'firebase/auth';
 import { Timestamp, addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, where, writeBatch } from 'firebase/firestore';
 import { auth, firestore } from '../firebase';
 import { IPrompt } from '../models/prompt';
+import CustomDialog from './CustomDialog';
 
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
@@ -66,6 +67,13 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const [mostRecentDocRefAddedId, setMostRecentDocRefAddedId] = useState<string | null>(null);
     const [inputtedPromptHasError, setInputtedPromptHasError] = useState(false);
     const [inputtedPromptHelperText, setInputtedPromptHelperText] = useState('');
+    const [initialLoading, setInitialLoading] = useState(true);
+
+    const [modalOpen, setModalOpen] = useState(false);
+    const [modalContent, setModalContent] = useState('');
+    const [modalTitle, setModalTitle] = useState('');
+    const [proceedText, setProceedText] = useState('');
+    const [onProceed, setOnProceed] = useState<(() => Promise<void>) | null>(null);
 
     const handleDragEnd = (result: DropResult) => {
         if (!result.destination) return; // Not dropped in a valid location
@@ -143,10 +151,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                     timeAddedStr: niceLookingDate,
                     prompt: data.prompt,
                     order: data.order,
-                    default: data.default,
-                    isolated: data.isolated,
-                    timeAdded: data.timeAdded,
-                    userId: data.userId
                 }
             });
             setPrompts(parsedLoadedPrompts);
@@ -158,6 +162,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         } catch (error) {
             console.error(error);
         } finally {
+            setInitialLoading(false);
             setLoading(false);
         }
     }
@@ -184,7 +189,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         }
     }
 
-    const deletePrompt = async (promptId: string) => {
+    const deletePrompt = async (promptId: string, showConfirmationModal = false) => {
         if (!currentUser)
             return;
         setLoading(false);
@@ -243,11 +248,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             prompts.forEach((prompt, index) => {
                 const promptRef = doc(firestore, 'PROMPTS', prompt.id);
                 batch.update(promptRef, {
-                    prompt: prompt.prompt,
-                    default: prompt.default,
-                    isolated: prompt.isolated,
-                    timeAdded: prompt.timeAdded,
-                    userId: prompt.userId,
                     order: index
                 })
             })
@@ -268,7 +268,32 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         }
     };
 
+    const attemptDelete = async (promptId: string) => {
+        setModalContent("Are you sure you wish to delete this prompt? This operation cannot be reversed");
+        setModalTitle("Confirmation required");
+        setOnProceed(() => {
+            return async () => {
+                await deletePrompt(promptId);
+                await retrieveCustomPrompts(currentUser, true);
+                setModalOpen(false);
+            }
+        });
+        setProceedText("Proceed");
+        setModalOpen(true);
+    }
     const classes = useStyles();
+    if (initialLoading) {
+        return (
+            <div style={{width: '100%', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
+                <div style={{width: '50%'}}>
+                    <Typography style={{textAlign: 'center'}}>
+                        Loading prompts...
+                    </Typography>
+                    <LinearProgress style={{width: '100%'}} />
+                </div>
+            </div>
+        )
+    }
     return (
         <>
             <div className={classes.container}>
@@ -309,6 +334,9 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                                 </Avatar>
                                                             </ListItemAvatar>
                                                             <ListItemText primary={prompt.prompt} secondary={`Added: ${prompt.timeAddedStr}`} />
+                                                            <IconButton edge="end" aria-label="delete" onClick={async () => await attemptDelete(prompt.id)}>
+                                                                <Clear />
+                                                            </IconButton>
                                                         </ListItem>
                                                     )}
                                                 </Draggable>
@@ -370,6 +398,18 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 undo={snackbarUndo}
                 message={snackbarMessage}
                 severity={snackbarSeverity}
+            />
+            <CustomDialog 
+                open={modalOpen} 
+                content={modalContent} 
+                title={modalTitle} 
+                setOpen={setModalOpen}
+                onCancel={() => setModalOpen(false)}
+                proceedText={proceedText}
+                onProceed={async () => {
+                    if (onProceed)
+                        await onProceed();
+                }}
             />
             <Backdrop className={classes.backdrop} open={loading}>
                 <CircularProgress color="inherit" />
