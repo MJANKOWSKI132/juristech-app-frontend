@@ -100,8 +100,10 @@ const AnalysisHistory = () => {
             <div style={{width: '100%', height: '100vh', overflowY: 'auto', display: 'flex', justifyContent: 'center', marginTop: '10px'}}>
                 <div style={{width: '100%', paddingLeft: '10px', paddingRight: '10px'}}>
                     {
-                        history.map(job => {
-                            const jobSplit =job.result.split("\n\n");
+                        history.map((job, jobIdx) => {
+                            const jobSplit = job.result.split("\n\n");
+                            if (jobIdx === 0)
+                                console.log(job.result);
                             return (
                                 <Accordion key={job.id}>
                                     <AccordionSummary
@@ -134,6 +136,8 @@ const AnalysisHistory = () => {
                                             {jobSplit.map((line, index) => {
                                                 const lineSplit = line.split(':');
                                                 if (lineSplit.length === 0) {
+                                                    if (jobIdx === 0)
+                                                        console.log(lineSplit);
                                                     return (
                                                         <React.Fragment key={index}>
                                                             
@@ -141,6 +145,8 @@ const AnalysisHistory = () => {
                                                     )
                                                 }
                                                 if (lineSplit.length === 1) {
+                                                    if (jobIdx === 0)
+                                                        console.log(lineSplit);
                                                     return (
                                                         <div className="question-answer" key={index}>
                                                             {lineSplit[0]}
@@ -148,16 +154,20 @@ const AnalysisHistory = () => {
                                                         </div>
                                                     );
                                                 }
-                                                const secondLineSplit = lineSplit[1].split("\n");
                                                 return (
                                                     <React.Fragment key={index}>
                                                         <div className="question-answer">
-                                                            <strong style={{fontSize: '18px'}}>{lineSplit[0]}</strong>: {secondLineSplit.map((text, indentIdx) => {
+                                                            <strong style={{fontSize: '18px'}}>{lineSplit[0]}</strong>: {lineSplit.slice(1).map((text, indentIdx) => {
                                                                 return (
-                                                                    <React.Fragment key={indentIdx}>
-                                                                        {text}
-                                                                        <br />
-                                                                    </React.Fragment> 
+                                                                    text.split('\n').map(txt => {
+                                                                        return (
+                                                                            <React.Fragment key={indentIdx}>
+                                                                                {txt}
+                                                                                <br />
+                                                                            </React.Fragment> 
+                                                                        )
+                                                                    })
+
                                                                 )
                                                             })}
                                                         </div>
