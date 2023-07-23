@@ -12,6 +12,10 @@ import GenericSnackbar from './GenericSnackbar';
 import Lottie from 'react-lottie';
 import lawScalesAnimationData from '../lottie/law-scales.json';
 import { defaultOptions } from '../utils/default-lottie-options';
+import { User } from 'firebase/auth';
+import { Timestamp, collection, getDocs, orderBy, query, where } from 'firebase/firestore';
+import { auth, firestore } from '../firebase';
+import { IPrompt } from '../models/prompt';
 interface ListItemData {
   id: string;
   primary: string;
@@ -19,7 +23,7 @@ interface ListItemData {
 }
 
 interface CustomPromptsViewProps {
-  onReorder: (items: ListItemData[]) => void;
+  onReorder: (prompts: IPrompt[]) => void;
 }
 
 const useStyles = makeStyles({
@@ -47,46 +51,36 @@ const useStyles = makeStyles({
 });
 
 const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
-  const [items, setItems] = useState<ListItemData[]>([
-    {
-        id: "1",
-        primary: "primary1",
-        secondary: "secondary1"
-    },
-    {
-        id: "2",
-        primary: "primary2",
-        secondary: "secondary2"
-    }
-  ])
+  const [prompts, setPrompts] = useState<IPrompt[]>([]);
   const [addPromptModalOpen, setAddPromptModalOpen] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
   const [showSnackbarUndo, setShowSnackbarUndo] = useState(false);
   const [snackbarUndo, setSnackbarUndo] = useState<() => void>(() => {});
-
-  useEffect(() => {
-    let newItems = [] as ListItemData[];
-    for (let i = 1; i <= 20; ++i) {
-        newItems.push({
-            id: `${i}`,
-            primary: `primaryprimaryprimaryprimaryprimaryprimaryprimaryprimary${i}`,
-            secondary: `secondarysecondarysecondarysecondarysecondarysecondarysecondarysecondarysecondary${i}`
-        })
-    }
-    setItems([])
-  }, []);
+  const [loading, setLoading] = useState(false);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+//   useEffect(() => {
+//     let newItems = [] as ListItemData[];
+//     for (let i = 1; i <= 20; ++i) {
+//         newItems.push({
+//             id: `${i}`,
+//             primary: `primaryprimaryprimaryprimaryprimaryprimaryprimaryprimary${i}`,
+//             secondary: `secondarysecondarysecondarysecondarysecondarysecondarysecondarysecondarysecondary${i}`
+//         })
+//     }
+//     setItems([])
+//   }, []);
 
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination) return; // Not dropped in a valid location
 
-    const reorderedItems = Array.from(items);
-    const [reorderedItem] = reorderedItems.splice(result.source.index, 1);
-    reorderedItems.splice(result.destination.index, 0, reorderedItem);
+    const reorderedPrompts = Array.from(prompts);
+    const [reorderedPrompt] = reorderedPrompts.splice(result.source.index, 1);
+    reorderedPrompts.splice(result.destination.index, 0, reorderedPrompt);
 
-    setItems(reorderedItems);
-    onReorder(reorderedItems);
+    setPrompts(reorderedPrompts);
+    // onReorder(reorderedItems);
   };
 
   const addPrompt = (prompt: string) => {
@@ -100,6 +94,63 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     setAddPromptModalOpen(false);
   }
 
+  const retrieveCustomPrompts = async (user: User | null) => {
+    if (!user)
+        return;
+    setLoading(true);
+    try {
+        const q = query(
+            collection(firestore, 'PROMPTS'),
+            where('userId', '==', user.uid),
+            orderBy('order', 'asc')
+        )
+        const querySnapshot = await getDocs(q);
+        setPrompts(querySnapshot.docs.map(doc => {
+            const data = doc.data();
+
+            const date = (data.timeAdded as Timestamp).toDate();
+            const timeString = date.toLocaleString('en-US', {
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true,
+            });
+
+            const dateString: string = date.toLocaleString('en-US', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+            });
+
+            const niceLookingDate: string = `${timeString} ${dateString}`;
+
+            return {
+                id: doc.id,
+                timeAddedStr: niceLookingDate,
+                prompt: data.prompt
+            }
+        }))
+    } catch (error) {
+        console.error(error);
+    } finally {
+        setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!auth.currentUser?.uid)
+        return;
+    retrieveCustomPrompts(currentUser);
+  }, [currentUser]);
+
+    useEffect(() => {
+        const unsubscribe = auth.onAuthStateChanged(async user => {
+            if (!user)
+                return;
+            setCurrentUser(user);
+        })
+        return unsubscribe;
+    })
+
   const classes = useStyles();
   return (
     <>
@@ -110,7 +161,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 </Typography>
             </div>
             {
-                items.length === 0 ?
+                prompts.length === 0 ?
                 <>
                     <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: lawScalesAnimationData}} width={400} height={400} />
                     <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginBottom: '20px'}}>
@@ -126,7 +177,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                             {(provided) => (
                                 <div ref={provided.innerRef} {...provided.droppableProps}>
                                     <List>
-                                        {items.map((item, index) => (
+                                        {prompts.map((item, index) => (
                                             <Draggable key={item.id} draggableId={item.id} index={index}>
                                                 {(provided, snapshot) => (
                                                     <ListItem
@@ -140,7 +191,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                                 <Help/>
                                                             </Avatar>
                                                         </ListItemAvatar>
-                                                        <ListItemText primary={item.primary} secondary={item.secondary} />
+                                                        <ListItemText primary={item.prompt} secondary={item.timeAddedStr} />
                                                     </ListItem>
                                                 )}
                                             </Draggable>
