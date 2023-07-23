@@ -138,7 +138,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const [notificationsMenuOpen, setNotificationsMenuOpen] = useState(false);
 
   const handleNotificationsMenuOpen = () => {
-    console.log("here 1")
     setNotificationsMenuOpen(!notificationsMenuOpen);
   };
 

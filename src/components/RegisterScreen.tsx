@@ -15,6 +15,8 @@ import {
 import { useAuth } from '../AuthProvider';
 import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
+import { addDoc, collection } from 'firebase/firestore';
+import { firestore } from '../firebase';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -79,7 +81,12 @@ const RegisterScreen: React.FC = () => {
     }
     setLoading(true);
     try {
-        await signUp(username, password);
+        const userCredentials = await signUp(username, password);
+        const newUser = {
+          userId: userCredentials.user.uid,
+          deviceFcmToken: ''
+        }
+        const docRef = await addDoc(collection(firestore, 'USERS'), newUser);
         history.push("/login");
     } catch (error: any) {
         let errorStr = "Failed to register";
