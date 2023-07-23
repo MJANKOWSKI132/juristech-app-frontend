@@ -9,7 +9,9 @@ import '../index.css';
 import FormDialog from './FormDialog';
 import { Color } from '@material-ui/lab';
 import GenericSnackbar from './GenericSnackbar';
-
+import Lottie from 'react-lottie';
+import lawScalesAnimationData from '../lottie/law-scales.json';
+import { defaultOptions } from '../utils/default-lottie-options';
 interface ListItemData {
   id: string;
   primary: string;
@@ -73,7 +75,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             secondary: `secondarysecondarysecondarysecondarysecondarysecondarysecondarysecondarysecondary${i}`
         })
     }
-    setItems(newItems)
+    setItems([])
   }, []);
 
   const handleDragEnd = (result: DropResult) => {
@@ -103,41 +105,53 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     <>
         <div className={classes.container}>
             <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginTop: '5px'}}>
-                <Typography variant="h6">
+                <Typography variant="h5">
                     Add your own custom prompts
                 </Typography>
             </div>
-            <div className={classes.listContainer}>
-                <DragDropContext onDragEnd={handleDragEnd}>
-                    <Droppable droppableId="draggable-list">
-                        {(provided) => (
-                            <div ref={provided.innerRef} {...provided.droppableProps}>
-                                <List>
-                                    {items.map((item, index) => (
-                                        <Draggable key={item.id} draggableId={item.id} index={index}>
-                                            {(provided, snapshot) => (
-                                                <ListItem
-                                                    ref={provided.innerRef}
-                                                    {...provided.draggableProps}
-                                                    {...provided.dragHandleProps}
-                                                    className={snapshot.isDragging ? classes.draggingListItem : 'prompt-draggable-item'} 
-                                                >
-                                                    <ListItemAvatar>
-                                                        <Avatar>
-                                                            <Help/>
-                                                        </Avatar>
-                                                    </ListItemAvatar>
-                                                    <ListItemText primary={item.primary} secondary={item.secondary} />
-                                                </ListItem>
-                                            )}
-                                        </Draggable>
-                                    ))}
-                                </List>
-                            </div>
-                        )}
-                    </Droppable>
-                </DragDropContext>
-            </div>
+            {
+                items.length === 0 ?
+                <>
+                    <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: lawScalesAnimationData}} width={400} height={400} />
+                    <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginBottom: '20px'}}>
+                        <Typography variant="h6">
+                            No custom prompts added yet
+                        </Typography>
+                    </div>
+                </> 
+                :
+                <div className={classes.listContainer}>
+                    <DragDropContext onDragEnd={handleDragEnd}>
+                        <Droppable droppableId="draggable-list">
+                            {(provided) => (
+                                <div ref={provided.innerRef} {...provided.droppableProps}>
+                                    <List>
+                                        {items.map((item, index) => (
+                                            <Draggable key={item.id} draggableId={item.id} index={index}>
+                                                {(provided, snapshot) => (
+                                                    <ListItem
+                                                        ref={provided.innerRef}
+                                                        {...provided.draggableProps}
+                                                        {...provided.dragHandleProps}
+                                                        className={snapshot.isDragging ? classes.draggingListItem : 'prompt-draggable-item'} 
+                                                    >
+                                                        <ListItemAvatar>
+                                                            <Avatar>
+                                                                <Help/>
+                                                            </Avatar>
+                                                        </ListItemAvatar>
+                                                        <ListItemText primary={item.primary} secondary={item.secondary} />
+                                                    </ListItem>
+                                                )}
+                                            </Draggable>
+                                        ))}
+                                    </List>
+                                </div>
+                            )}
+                        </Droppable>
+                    </DragDropContext>
+                </div>
+            }
             <div className={classes.buttonsContainer}>
                 <Button 
                     variant="contained" 
