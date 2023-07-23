@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress } from '@material-ui/core';
+import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Drawer, Divider, ListItem, ListItemIcon, ListItemText, List } from '@material-ui/core';
 import { Brightness4 as Brightness4Icon, Brightness7 as Brightness7Icon } from '@material-ui/icons';
 import { makeStyles, alpha } from '@material-ui/core/styles';
 import { useAuth } from '../AuthProvider';
@@ -129,6 +129,19 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
 
   const { signOutUser } = useAuth();
 
+  const exampleNotifications = [
+    { id: 1, message: 'Notification 1', timestamp: '2 minutes ago' },
+    { id: 2, message: 'Notification 2', timestamp: '5 minutes ago' },
+    { id: 3, message: 'Notification 3', timestamp: '10 minutes ago' },
+  ];
+
+  const [notificationsMenuOpen, setNotificationsMenuOpen] = useState(false);
+
+  const handleNotificationsMenuOpen = () => {
+    console.log("here 1")
+    setNotificationsMenuOpen(!notificationsMenuOpen);
+  };
+
   const menuId = 'primary-search-account-menu';
   const renderMenu = (
     <Menu
@@ -165,7 +178,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         </IconButton>
         <p>Messages</p>
       </MenuItem>
-      <MenuItem>
+      <MenuItem onClick={handleNotificationsMenuOpen}>
         <IconButton aria-label="show 11 new notifications" color="inherit">
           <Badge badgeContent={11} color="secondary">
             <NotificationsIcon />
@@ -173,6 +186,25 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         </IconButton>
         <p>Notifications</p>
       </MenuItem>
+      <Drawer anchor="right" open={notificationsMenuOpen} onClose={handleNotificationsMenuOpen}>
+        <List>
+          <Typography variant="h6" align="center" style={{ padding: '16px' }}>
+            Notifications
+          </Typography>
+          <Divider />
+          {exampleNotifications.map((notification) => (
+            <ListItem key={notification.id}>
+              <ListItemIcon>
+                <NotificationsIcon />
+              </ListItemIcon>
+              <ListItemText
+                primary={notification.message}
+                secondary={notification.timestamp}
+              />
+            </ListItem>
+          ))}
+        </List>
+      </Drawer>
       <MenuItem onClick={handleProfileMenuOpen}>
         <IconButton
           aria-label="account of current user"
@@ -217,11 +249,30 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                   <MailIcon />
                 </Badge>
               </IconButton>
-              <IconButton aria-label="show 17 new notifications" color="inherit">
+              <IconButton aria-label="show 17 new notifications" color="inherit" onClick={handleNotificationsMenuOpen}>
                 <Badge badgeContent={17} color="secondary">
                   <NotificationsIcon />
                 </Badge>
               </IconButton>
+              <Drawer anchor="right" open={notificationsMenuOpen} onClose={handleNotificationsMenuOpen}>
+                <List>
+                  <Typography variant="h6" align="center" style={{ padding: '16px' }}>
+                    Notifications
+                  </Typography>
+                  <Divider />
+                  {exampleNotifications.map((notification) => (
+                    <ListItem key={notification.id}>
+                      <ListItemIcon>
+                        <NotificationsIcon />
+                      </ListItemIcon>
+                      <ListItemText
+                        primary={notification.message}
+                        secondary={notification.timestamp}
+                      />
+                    </ListItem>
+                  ))}
+                </List>
+              </Drawer>
               <IconButton
                 edge="end"
                 aria-label="account of current user"
