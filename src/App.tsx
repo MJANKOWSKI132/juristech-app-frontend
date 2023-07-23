@@ -10,7 +10,7 @@ import RegisterScreen from './components/RegisterScreen';
 import { AuthProvider } from './AuthProvider';
 import CasePromptsView from './components/CasePromptView';
 import AnalysisHistory from './components/AnalysisHistory';
-import DraggableList from './components/DraggableList';
+import CustomPromptsView from './components/DraggableList';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -62,7 +62,7 @@ const App = () => {
                         <h1>Contact</h1>
                       </Route>
                       <Route path="/app/prompts">
-                        <DraggableList onReorder={items => console.log(items)} />
+                        <CustomPromptsView onReorder={items => console.log(items)} />
                       </Route>
                       <Route path="/app/history">
                         <AnalysisHistory />

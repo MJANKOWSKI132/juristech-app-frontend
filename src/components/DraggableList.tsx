@@ -13,7 +13,7 @@ interface ListItemData {
   secondary: string;
 }
 
-interface DraggableListProps {
+interface CustomPromptsViewProps {
   onReorder: (items: ListItemData[]) => void;
 }
 
@@ -41,10 +41,10 @@ const useStyles = makeStyles({
         marginTop: '10px',
         marginBottom: '10px',
         width: '100vw'
-    },
+    }
 });
 
-const DraggableList: FC<DraggableListProps> = ({ onReorder }) => {
+const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
   const [items, setItems] = useState<ListItemData[]>([
     {
         id: "1",
@@ -124,7 +124,7 @@ const DraggableList: FC<DraggableListProps> = ({ onReorder }) => {
                 style={{marginRight: '5px' }} 
                 onClick={() => {}}
             >
-                Add custom
+                Add
             </Button>
             <Button 
                 disabled={true} 
@@ -133,11 +133,20 @@ const DraggableList: FC<DraggableListProps> = ({ onReorder }) => {
                 style={{marginLeft: '5px' }}
                 onClick={() => {}}
             >
-                Remove custom
+                Save
+            </Button>
+            <Button 
+                disabled={true} 
+                variant="contained" 
+                color="primary" 
+                style={{marginLeft: '5px' }}
+                onClick={() => {}}
+            >
+                Reset
             </Button>
         </div>
     </div>
   );
 };
 
-export default DraggableList;
+export default CustomPromptsView;
