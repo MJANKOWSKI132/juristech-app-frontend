@@ -8,7 +8,12 @@ importScripts('https://www.gstatic.com/firebasejs/8.2.0/firebase-messaging.js');
 // Initialize the Firebase app in the service worker by passing in the
 // messagingSenderId.
 firebase.initializeApp({
-
+  apiKey: 'AIzaSyCidIDeoojZ7S55chZTWWVhaAWRbFvApAY',
+  appId: '1:134530888930:web:cccd7c10f254df8c951abb',
+  authDomain: 'case-study-app-7dbed.firebaseapp.com',
+  messagingSenderId: '134530888930',
+  projectId: 'case-study-app-7dbed',
+  storageBucket: 'case-study-app-7dbed.appspot.com',
 });
 
 // Retrieve an instance of Firebase Messaging so that it can handle background
