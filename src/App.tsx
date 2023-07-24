@@ -10,6 +10,7 @@ import RegisterScreen from './components/RegisterScreen';
 import { AuthProvider } from './AuthProvider';
 import AnalysisHistory from './components/AnalysisHistory';
 import CustomPromptsView from './components/CustomPromptsView';
+import { messaging } from './firebase';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -26,6 +27,8 @@ const App = () => {
       type: darkMode ? 'dark' : 'light',
     },
   });
+
+  
   
   return (
     <AuthProvider>
