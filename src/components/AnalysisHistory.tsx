@@ -102,7 +102,9 @@ const AnalysisHistory = () => {
                 <div style={{width: '100%', paddingLeft: '10px', paddingRight: '10px'}}>
                     {
                         history.map((job, jobIdx) => {
-                            const jobSplit = job.result.split("\n\n");
+                            // const jobSplit = job.result.split("\n");
+                            if (jobIdx === 0)
+                                console.log(job.result);
                             return (
                                 <Accordion key={job.id}>
                                     <AccordionSummary
@@ -132,7 +134,7 @@ const AnalysisHistory = () => {
                                     </AccordionSummary>
                                     <AccordionDetails>
                                         <Typography color="textSecondary">
-                                            {jobSplit.map((line, index) => {
+                                            {/* {jobSplit.map((line, index) => {
                                                 const lineSplit = line.split(':');
                                                 if (lineSplit.length === 0) {
                                                     return (
@@ -176,6 +178,31 @@ const AnalysisHistory = () => {
                                                         }
                                                     </React.Fragment>
                                                 );
+                                            })} */}
+                                            {job.result.split('\n').map((txt, txtIdx) => {
+                                                return (
+                                                    <>
+                                                        {txt}
+                                                        <br />
+                                                        {/* {txt.split('\n').map((txt2, txt2Idx) => {
+                                                            // if (txt2Idx === 0) {
+                                                            //     return (
+                                                            //         <>
+                                                            //             <strong>{txt2}</strong>
+                                                            //             <br />
+                                                            //         </>
+                                                            //     )
+                                                            // }
+                                                            return (
+                                                                <>
+                                                                    {txt2}
+                                                                    <br />
+                                                                    <br />
+                                                                </>
+                                                            )
+                                                        })} */}
+                                                    </>
+                                                )
                                             })}
                                         </Typography>
                                     </AccordionDetails>

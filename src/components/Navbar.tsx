@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Drawer, Divider, ListItem, ListItemIcon, ListItemText, List } from '@material-ui/core';
 import { Brightness4 as Brightness4Icon, Brightness7 as Brightness7Icon } from '@material-ui/icons';
 import { makeStyles, alpha } from '@material-ui/core/styles';
@@ -12,6 +12,9 @@ import AccountCircle from '@material-ui/icons/AccountCircle';
 import MailIcon from '@material-ui/icons/Mail';
 import NotificationsIcon from '@material-ui/icons/Notifications';
 import MoreIcon from '@material-ui/icons/MoreVert';
+import { onMessage } from 'firebase/messaging';
+import { auth, messaging } from '../firebase';
+import GenericSnackbar from './GenericSnackbar';
 
 type NavbarProps = {
   darkMode: boolean;
@@ -93,7 +96,9 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [mobileMoreAnchorEl, setMobileMoreAnchorEl] = React.useState<null | HTMLElement>(null);
   const [loading, setLoading] = useState(false);
-  
+  const [notificationsSnackbarOpen, setNotificationsSnackbarOpen] = useState(false);
+  const [notificationsContent, setNotificationsContent] = useState('');
+
   const isMenuOpen = Boolean(anchorEl);
   const isMobileMenuOpen = Boolean(mobileMoreAnchorEl);
 
@@ -141,6 +146,16 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     setNotificationsMenuOpen(!notificationsMenuOpen);
   };
 
+  useEffect(() => {
+    const unsubscribe = onMessage(messaging, payload => {
+      console.log('Payload received: ', payload);
+      if (payload.data?.content) {
+        setNotificationsSnackbarOpen(true);
+        setNotificationsContent(payload.data.content);
+      }
+    })
+    return unsubscribe;
+  }, []);
   const menuId = 'primary-search-account-menu';
   const renderMenu = (
     <Menu
@@ -220,7 +235,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
 
   return (
     <>
-      <AppBar position="static" style={{background: darkMode ? 'rgb(66,66,66)' : '#16e9e0'}}>
+      <AppBar position="static" style={{background: darkMode ? 'rgb(66,66,66)' : 'rgb(66,66,66)'}}>
         <Toolbar>
           <Typography className={classes.title} variant="h6" noWrap>
 
@@ -304,6 +319,14 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       <Backdrop className={classes.backdrop} open={loading}>
           <CircularProgress color="inherit" />
       </Backdrop>
+      <GenericSnackbar
+          open={notificationsSnackbarOpen}
+          setOpen={setNotificationsSnackbarOpen}
+          showUndo={false}
+          undo={null}
+          message={notificationsContent}
+          severity='info'
+      />
     </>
   );
 };

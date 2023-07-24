@@ -18,7 +18,7 @@ import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import { addDoc, collection, doc, getDocs, limit, query, updateDoc, where } from 'firebase/firestore';
 import { firestore, messaging } from '../firebase';
-import { getToken, onMessage } from 'firebase/messaging';
+import { getToken } from 'firebase/messaging';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -94,8 +94,6 @@ const LoginScreen: React.FC = () => {
           const deviceFcmToken = await getToken(messaging, {
             vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
           })
-          console.log(deviceFcmToken);
-          onMessage(messaging, payload => console.log(payload));
           const newUser = {
             userId: userCredentials.user.uid,
             deviceFcmToken
@@ -108,15 +106,13 @@ const LoginScreen: React.FC = () => {
           const deviceFcmToken = await getToken(messaging, {
             vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
           })
-          console.log(deviceFcmToken);
-          onMessage(messaging, payload => console.log(payload));
           await updateDoc(docRef, {
             deviceFcmToken
           })
           history.push("/app/upload");
         }
     } catch (error: any) {
-
+        console.error(error);
         let errorStr = "Failed to login given the credentials provided";
         if ('code' in error) {
           const errorCode = error.code;

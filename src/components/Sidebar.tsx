@@ -19,7 +19,7 @@ interface SidebarProps {
 
 const useStyles = makeStyles((theme) => ({
     drawer: {
-      background: (props: SidebarProps) => (props.darkMode ? 'rgb(66, 66, 66)' : '#16e9e0'),
+      background: (props: SidebarProps) => (props.darkMode ? 'rgb(66, 66, 66)' : 'rgb(66,66,66)'),
       width: drawerWidth,
       flexShrink: 0,
       whiteSpace: 'nowrap',
