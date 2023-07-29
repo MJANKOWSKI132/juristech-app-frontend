@@ -248,16 +248,17 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const classes = useStyles();
     if (initialLoading) {
         return (
-            <div style={{width: '100%', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
-                <div style={{width: '50%'}}>
-                    <Typography style={{textAlign: 'center'}}>
-                        Loading prompts...
-                    </Typography>
-                    <LinearProgress style={{width: '100%'}} />
-                </div>
+          <div style={{ width: '100%', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <Typography variant="h4" style={{ textAlign: 'center' }}>
+                Loading custom prompts...
+              </Typography>
+              <LinearProgress style={{ width: '100%', minWidth: '200px' }} />
             </div>
-        )
+          </div>
+        );
     }
+
     return (
         <>
             <div className={classes.container}>

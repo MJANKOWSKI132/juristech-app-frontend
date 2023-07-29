@@ -14,12 +14,10 @@ import NotificationsIcon from '@material-ui/icons/Notifications';
 import MoreIcon from '@material-ui/icons/MoreVert';
 import { MessagePayload, getToken, onMessage } from 'firebase/messaging';
 import { auth, firestore, messaging } from '../firebase';
-import GenericSnackbar from './GenericSnackbar';
 import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import PopoutNotifications from './PopoutNotifications';
 import { IInAppNotification } from '../models/in-app-notification';
-import { Color } from '@material-ui/lab';
 import showSnackbar from '../utils/show-snackbar';
 
 type NavbarProps = {
@@ -393,14 +391,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       <Backdrop className={classes.backdrop} open={loading}>
           <CircularProgress color="inherit" />
       </Backdrop>
-      {/* <GenericSnackbar
-          open={snackbarOpen}
-          setOpen={setSnackbarOpen}
-          showUndo={false}
-          undo={null}
-          message={snackbarMessage}
-          severity={snackbarSeverity}
-      /> */}
     </>
   );
 };

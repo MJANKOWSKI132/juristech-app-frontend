@@ -10,7 +10,7 @@ import ExpandMoreIcon from '@material-ui/icons/ExpandMore';
 import { collection, query, where, getDocs, Timestamp, orderBy } from 'firebase/firestore';
 import { auth, firestore } from '../firebase'
 import { User } from 'firebase/auth';
-import { Backdrop, CircularProgress, Grid } from '@material-ui/core';
+import { Backdrop, CircularProgress, Grid, LinearProgress } from '@material-ui/core';
 import { IAnalysisJobHistory } from '../models/analysis-job-history';
 import "../index.css";
 import { generateRandomKey } from '../utils/generate-random-key';
@@ -30,6 +30,7 @@ const useStyles = makeStyles((theme: Theme) =>
 
 const AnalysisHistory = () => {
     const [history, setHistory] = useState<IAnalysisJobHistory[]>([]);
+    const [initialLoading, setInitialLoading] = useState(true);
     const [loading, setLoading] = useState(true);
     const [currentUser, setCurrentUser] = useState<User | null>(null);
 
@@ -64,6 +65,7 @@ const AnalysisHistory = () => {
             console.error(error);
         } finally {
             setLoading(false);
+            setInitialLoading(false);
         }
     }
 
@@ -81,6 +83,19 @@ const AnalysisHistory = () => {
         })
         return unsubscribe;
     })
+
+    if (initialLoading) {
+        return (
+          <div style={{ width: '100%', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <Typography variant="h4" style={{ textAlign: 'center' }}>
+                Loading case analysis history...
+              </Typography>
+              <LinearProgress style={{ width: '100%', minWidth: '200px' }} />
+            </div>
+          </div>
+        );
+    }
 
     return (
         <>
