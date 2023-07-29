@@ -51,7 +51,9 @@ const PopoutNotifications: React.FC<PopoutNotificationsProps> = ({ notifications
                     <Typography variant="h6" align="center" style={{ padding: '16px' }}>
                         Notifications
                     </Typography>
-                    <CloseIcon className={classes.closeIcon} onClick={() => setNotificationsMenuOpen(false)} />
+                    <Tooltip title="Close">
+                        <CloseIcon className={classes.closeIcon} onClick={() => setNotificationsMenuOpen(false)} />
+                    </Tooltip>
                 </Box>
                 <Divider />
                 {notifications.map(notification => {

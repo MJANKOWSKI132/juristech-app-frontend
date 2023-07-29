@@ -14,6 +14,7 @@ import { eventBus } from './utils/event-bus';
 import { Color } from '@material-ui/lab';
 import GenericSnackbar from './components/GenericSnackbar';
 import { SnackbarOpenEventType } from './utils/event-types';
+import InitialStepper from './components/InitialStepper';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -71,7 +72,7 @@ const App = () => {
                     <Switch>
                       {/* Define your routes here */}
                       <Route path="/app/upload" exact>
-                        <Upload />
+                        <InitialStepper />
                       </Route>
                       <Route path="/app/about">
                         <h1>About</h1>

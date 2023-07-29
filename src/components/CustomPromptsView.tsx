@@ -3,7 +3,7 @@ import { DragDropContext, Draggable, Droppable, DropResult } from 'react-beautif
 import List from '@material-ui/core/List';
 import ListItem from '@material-ui/core/ListItem';
 import ListItemText from '@material-ui/core/ListItemText';
-import { Avatar, Backdrop, Button, CircularProgress, IconButton, LinearProgress, ListItemAvatar, Theme, Typography, createStyles, makeStyles } from '@material-ui/core';
+import { Avatar, Backdrop, Box, Button, CircularProgress, IconButton, LinearProgress, ListItemAvatar, Theme, Tooltip, Typography, createStyles, makeStyles } from '@material-ui/core';
 import { Clear, Help } from '@material-ui/icons';
 import '../index.css';
 import FormDialog from './FormDialog';
@@ -269,14 +269,14 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 </div>
                 {
                     prompts.length === 0 ?
-                    <>
-                        <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: lawScalesAnimationData}} width={400} height={400} />
+                    <Box className={classes.listContainer}>
+                        <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: lawScalesAnimationData}} width={800} height={800} />
                         <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginBottom: '20px'}}>
                             <Typography variant="h6">
                                 No custom prompts added yet
                             </Typography>
                         </div>
-                    </> 
+                    </Box> 
                     :
                     <div className={classes.listContainer}>
                         <DragDropContext onDragEnd={handleDragEnd}>
@@ -300,7 +300,9 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                             </ListItemAvatar>
                                                             <ListItemText primary={prompt.prompt} secondary={`Added: ${prompt.timeAddedStr}`} />
                                                             <IconButton edge="end" aria-label="delete" onClick={async () => await attemptDelete(prompt.id)}>
-                                                                <Clear />
+                                                                <Tooltip title="Remove">
+                                                                    <Clear />
+                                                                </Tooltip>
                                                             </IconButton>
                                                         </ListItem>
                                                     )}
