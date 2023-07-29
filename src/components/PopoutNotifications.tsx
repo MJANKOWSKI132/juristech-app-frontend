@@ -5,6 +5,7 @@ import { IInAppNotification } from '../models/in-app-notification';
 import formatDate from '../utils/format-date';
 import CloseIcon from '@material-ui/icons/Close';
 import DeleteIcon from '@material-ui/icons/Delete';
+import { Timestamp } from 'firebase/firestore';
 
 interface PopoutNotificationsProps {
     notificationsMenuOpen: boolean;
@@ -54,7 +55,7 @@ const PopoutNotifications: React.FC<PopoutNotificationsProps> = ({ notifications
                 </Box>
                 <Divider />
                 {notifications.map(notification => {
-                    const date = notification.timeDispatched.toDate();
+                    const date = notification.timeDispatched instanceof Timestamp ? notification.timeDispatched.toDate() : notification.timeDispatched;
                     return (
                         <ListItem key={notification.id} className={classes.notificationItem}>
                             <ListItemIcon>

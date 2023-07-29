@@ -12,7 +12,7 @@ import AccountCircle from '@material-ui/icons/AccountCircle';
 import MailIcon from '@material-ui/icons/Mail';
 import NotificationsIcon from '@material-ui/icons/Notifications';
 import MoreIcon from '@material-ui/icons/MoreVert';
-import { getToken, onMessage } from 'firebase/messaging';
+import { MessagePayload, getToken, onMessage } from 'firebase/messaging';
 import { auth, firestore, messaging } from '../firebase';
 import GenericSnackbar from './GenericSnackbar';
 import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy } from 'firebase/firestore';
@@ -219,15 +219,27 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     }
   }
 
+  const listenForMessage = (payload: MessagePayload) => {
+    if (!payload?.data)
+    return;
+    const newNotification = {
+      id: payload.data.id,
+      archived: payload.data.archived === 'true',
+      read: payload.data.read ===  'true',
+      caseIdentifier: payload.data.caseIdentifier,
+      status: payload.data.status,
+      timeDispatched: new Date(payload.data.timeDispatched),
+      userId: payload.data.userId,
+      content: payload.data.content
+    } as IInAppNotification;
+    setNotifications(prevState => [newNotification, ...prevState]);
+    setSnackbarOpen(true);
+    setSnackbarMessage(payload.data.content);
+    setSnackbarSeverity('info')
+  }
+
   useEffect(() => {
-    const notificationSubscription = onMessage(messaging, payload => {
-      console.log(payload.data);
-      if (payload.data?.content) {
-        setSnackbarOpen(true);
-        setSnackbarMessage(payload.data.content);
-        setSnackbarSeverity('info')
-      }
-    })
+    const notificationSubscription = onMessage(messaging, listenForMessage)
     const authSubscription = auth.onAuthStateChanged(user => {
       setCurrentUser(user)
     })
