@@ -20,6 +20,7 @@ import { User } from 'firebase/auth';
 import PopoutNotifications from './PopoutNotifications';
 import { IInAppNotification } from '../models/in-app-notification';
 import { Color } from '@material-ui/lab';
+import showSnackbar from '../utils/show-snackbar';
 
 type NavbarProps = {
   darkMode: boolean;
@@ -101,9 +102,9 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [mobileMoreAnchorEl, setMobileMoreAnchorEl] = React.useState<null | HTMLElement>(null);
   const [loading, setLoading] = useState(false);
-  const [snackbarOpen, setSnackbarOpen] = useState(false);
-  const [snackbarMessage, setSnackbarMessage] = useState('');
-  const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
+  // const [snackbarOpen, setSnackbarOpen] = useState(false);
+  // const [snackbarMessage, setSnackbarMessage] = useState('');
+  // const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [notifications, setNotifications] = useState<IInAppNotification[]>([]);
 
@@ -195,9 +196,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       } as IInAppNotification)));
     } catch (error: any) {
       const errorMessage = 'message' in error ? (error.message as string) : "An error occurred whilst retrieving notifications";
-      setSnackbarOpen(true);
-      setSnackbarMessage(errorMessage);
-      setSnackbarSeverity('error')
+      showSnackbar(errorMessage, 'error', false);
     }
   }
 
@@ -208,14 +207,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         read: true
       })
       setNotifications(notifications.filter(notification => notification.id !== notificationId));
-      setSnackbarOpen(true);
-      setSnackbarMessage("Notification marked as read!");
-      setSnackbarSeverity('success')
+      showSnackbar("Notification marked as read!", 'success', false);
     } catch (error: any) {
       const errorMessage = 'message' in error ? (error.message as string) : "An error occurred whilst setting the notification selected to read";
-      setSnackbarOpen(true);
-      setSnackbarMessage(errorMessage);
-      setSnackbarSeverity('error')
+      showSnackbar(errorMessage, 'error', false);
     }
   }
 
@@ -233,9 +228,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       content: payload.data.content
     } as IInAppNotification;
     setNotifications(prevState => [newNotification, ...prevState]);
-    setSnackbarOpen(true);
-    setSnackbarMessage(payload.data.content);
-    setSnackbarSeverity('info')
+    showSnackbar(payload.data.content, 'info', false);
   }
 
   useEffect(() => {
@@ -400,14 +393,14 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       <Backdrop className={classes.backdrop} open={loading}>
           <CircularProgress color="inherit" />
       </Backdrop>
-      <GenericSnackbar
+      {/* <GenericSnackbar
           open={snackbarOpen}
           setOpen={setSnackbarOpen}
           showUndo={false}
           undo={null}
           message={snackbarMessage}
           severity={snackbarSeverity}
-      />
+      /> */}
     </>
   );
 };

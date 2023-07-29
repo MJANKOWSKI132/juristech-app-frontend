@@ -18,6 +18,8 @@ import { IPrompt } from '../models/prompt';
 import CustomDialog from './CustomDialog';
 import formatDate from '../utils/format-date';
 import { eventBus } from '../utils/event-bus';
+import { SnackbarOpenEventType } from '../utils/event-types';
+import showSnackbar from '../utils/show-snackbar';
 
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
@@ -82,10 +84,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         setPromptsModified(true);
         // onReorder(reorderedItems);
     };
-
-    const showSnackbar = (message: string, severity: Color, showUndo: boolean, undoFunction?: () => () => Promise<any>) => {
-        eventBus.emit('snackbarOpenEvent', message, severity, showUndo, undoFunction)
-    }
 
     const addInputtedPrompt = async (prompt: string) => {
         if (!prompt || prompt.trim() === "") {

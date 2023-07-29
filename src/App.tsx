@@ -13,6 +13,7 @@ import CustomPromptsView from './components/CustomPromptsView';
 import { eventBus } from './utils/event-bus';
 import { Color } from '@material-ui/lab';
 import GenericSnackbar from './components/GenericSnackbar';
+import { SnackbarOpenEventType } from './utils/event-types';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -36,7 +37,7 @@ const App = () => {
   });
 
   useEffect(() => {
-    eventBus.subscribe('snackbarOpenEvent', (message: string, severity: Color, showUndo: boolean, undoFunction?: () => () => Promise<any>) => {
+    eventBus.subscribe(SnackbarOpenEventType, (message: string, severity: Color, showUndo: boolean, undoFunction?: () => () => Promise<any>) => {
       setSnackbarOpen(true);
       setSnackbarMessage(message);
       setSnackbarSeverity(severity);
@@ -79,7 +80,7 @@ const App = () => {
                         <h1>Contact</h1>
                       </Route>
                       <Route path="/app/prompts">
-                        <CustomPromptsView onReorder={items => console.log(items)} />
+                        <CustomPromptsView onReorder={items => {}} />
                       </Route>
                       <Route path="/app/history">
                         <AnalysisHistory />

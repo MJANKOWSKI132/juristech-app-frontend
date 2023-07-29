@@ -21,17 +21,3 @@ const functions = getFunctions(firebaseApp);
 const messaging = getMessaging(firebaseApp);
 
 export { auth, firestore, functions, messaging }; 
-
-// getToken(messaging, {
-//   vapidKey: process.env.REACT_APP_PUBLIC_FCM_KEY
-// }).then(currentToken => {
-//   if (currentToken)
-//     console.log(currentToken);
-//   else
-//     console.error("Current token is null")
-//   onMessage(messaging, payload => {
-//     console.log(payload);
-//   })
-// }).catch(err => {
-//   console.error("Error occurred whilst retrieving current token!")
-// })
