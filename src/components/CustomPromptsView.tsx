@@ -8,7 +8,6 @@ import { Clear, Help } from '@material-ui/icons';
 import '../index.css';
 import FormDialog from './FormDialog';
 import { Color } from '@material-ui/lab';
-import GenericSnackbar from './GenericSnackbar';
 import Lottie from 'react-lottie';
 import lawScalesAnimationData from '../lottie/law-scales.json';
 import { defaultOptions } from '../utils/default-lottie-options';
@@ -18,6 +17,7 @@ import { auth, firestore } from '../firebase';
 import { IPrompt } from '../models/prompt';
 import CustomDialog from './CustomDialog';
 import formatDate from '../utils/format-date';
+import { eventBus } from '../utils/event-bus';
 
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
@@ -58,11 +58,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const [promptsModified, setPromptsModified] = useState(false);
 
     const [addPromptModalOpen, setAddPromptModalOpen] = useState(false);
-    const [snackbarOpen, setSnackbarOpen] = useState(false);
-    const [snackbarMessage, setSnackbarMessage] = useState('');
-    const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
-    const [showSnackbarUndo, setShowSnackbarUndo] = useState(false);
-    const [snackbarUndo, setSnackbarUndo] = useState<(() => Promise<any>) | null>(null);
     const [loading, setLoading] = useState(true);
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [mostRecentDocRefAddedId, setMostRecentDocRefAddedId] = useState<string | null>(null);
@@ -88,6 +83,10 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         // onReorder(reorderedItems);
     };
 
+    const showSnackbar = (message: string, severity: Color, showUndo: boolean, undoFunction?: () => () => Promise<any>) => {
+        eventBus.emit('snackbarOpenEvent', message, severity, showUndo, undoFunction)
+    }
+
     const addInputtedPrompt = async (prompt: string) => {
         if (!prompt || prompt.trim() === "") {
             setInputtedPromptHasError(true);
@@ -102,9 +101,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     useEffect(() => {
         if (!mostRecentDocRefAddedId)
             return;
-        setSnackbarOpen(true);
-        setShowSnackbarUndo(true);
-        setSnackbarUndo(() => {
+        showSnackbar("Successfully added new prompt", 'success', true, () => {
             return async () => {
                 if (!mostRecentDocRefAddedId)
                     return;
@@ -114,8 +111,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 setMostRecentDocRefAddedId(null);
             };
         })
-        setSnackbarMessage("Successfully added new prompt");
-        setSnackbarSeverity('success');
     }, [mostRecentDocRefAddedId])
 
     const retrieveCustomPrompts = async (user: User | null, setOriginal: boolean) => {
@@ -183,16 +178,10 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             const promptRef = doc(firestore, 'PROMPTS', promptId);
             await deleteDoc(promptRef);
 
-            setSnackbarOpen(true);
-            setShowSnackbarUndo(false);
-            setSnackbarMessage("Successfully deleted prompt!");
-            setSnackbarSeverity('success');
+            showSnackbar("Successfully deleted prompt!", 'success', false);
         } catch (error) {
             console.error(error);
-            setSnackbarOpen(true);
-            setShowSnackbarUndo(false);
-            setSnackbarMessage("An error occurred whilst deleting the prompt. Please try again later");
-            setSnackbarSeverity('error');
+            showSnackbar("An error occurred whilst deleting the prompt. Please try again later", 'error', false);
         } finally {
             setLoading(false);
         }
@@ -219,10 +208,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         setPrompts(originalLoadedPrompts);
         setPromptsModified(false);
 
-        setSnackbarOpen(true);
-        setShowSnackbarUndo(false);
-        setSnackbarMessage("Prompts reset!");
-        setSnackbarSeverity('success');
+        showSnackbar("Prompts reset!", 'success', false);
     }
 
     const saveModifiedPrompts = async () => {
@@ -239,16 +225,10 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             })
             await batch.commit();
             await retrieveCustomPrompts(currentUser, true);
-            setSnackbarOpen(true);
-            setShowSnackbarUndo(false);
-            setSnackbarMessage("Order of prompts updated!");
-            setSnackbarSeverity('success');
+            showSnackbar("Order of prompts updated!", 'success', false);
         } catch (error) {
             console.error(error);
-            setSnackbarOpen(true);
-            setShowSnackbarUndo(false);
-            setSnackbarMessage("An error occurred whilst re-ordering the prompts. Please try again later");
-            setSnackbarSeverity('error');
+            showSnackbar("An error occurred whilst re-ordering the prompts. Please try again later", 'error', false);
         } finally {
             setLoading(false);
         }
@@ -376,14 +356,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 proceedText='Add'
                 cancelText='Cancel'
                 contentPlaceholder='prompt'
-            />
-            <GenericSnackbar
-                open={snackbarOpen}
-                setOpen={setSnackbarOpen}
-                showUndo={showSnackbarUndo}
-                undo={snackbarUndo}
-                message={snackbarMessage}
-                severity={snackbarSeverity}
             />
             <CustomDialog 
                 open={modalOpen} 

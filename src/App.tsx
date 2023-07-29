@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Route, Switch, Redirect } from 'react-router-dom';
 import { createMuiTheme, CssBaseline, ThemeProvider } from '@material-ui/core';
 import * as pdfjs from 'pdfjs-dist';
@@ -10,11 +10,20 @@ import RegisterScreen from './components/RegisterScreen';
 import { AuthProvider } from './AuthProvider';
 import AnalysisHistory from './components/AnalysisHistory';
 import CustomPromptsView from './components/CustomPromptsView';
+import { eventBus } from './utils/event-bus';
+import { Color } from '@material-ui/lab';
+import GenericSnackbar from './components/GenericSnackbar';
+
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
 const App = () => {
   const [darkMode, setDarkMode] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
+  const [showSnackbarUndo, setShowSnackbarUndo] = useState(false);
+  const [snackbarUndo, setSnackbarUndo] = useState<(() => Promise<any>) | null>(null);
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode);
@@ -25,6 +34,16 @@ const App = () => {
       type: darkMode ? 'dark' : 'light',
     },
   });
+
+  useEffect(() => {
+    eventBus.subscribe('snackbarOpenEvent', (message: string, severity: Color, showUndo: boolean, undoFunction?: () => () => Promise<any>) => {
+      setSnackbarOpen(true);
+      setSnackbarMessage(message);
+      setSnackbarSeverity(severity);
+      setShowSnackbarUndo(showUndo);
+      setSnackbarUndo(undoFunction || null);
+    })
+  }, [])
 
   return (
     <AuthProvider>
@@ -73,6 +92,14 @@ const App = () => {
             <Redirect to="/register" />
           </Switch>
         </Router>
+        <GenericSnackbar
+          open={snackbarOpen}
+          setOpen={setSnackbarOpen}
+          showUndo={showSnackbarUndo}
+          undo={snackbarUndo}
+          message={snackbarMessage}
+          severity={snackbarSeverity}
+        />
       </ThemeProvider>
     </AuthProvider>
   );

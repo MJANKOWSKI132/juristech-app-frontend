@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Drawer, Divider, ListItem, ListItemIcon, ListItemText, List } from '@material-ui/core';
+import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Drawer, Divider, ListItem, ListItemIcon, ListItemText, List, Tooltip } from '@material-ui/core';
 import { Brightness4 as Brightness4Icon, Brightness7 as Brightness7Icon } from '@material-ui/icons';
 import { makeStyles, alpha } from '@material-ui/core/styles';
 import { useAuth } from '../AuthProvider';
@@ -342,36 +342,42 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
             />
           </div>
           <div className={classes.grow} />
-          <IconButton classes={{root: classes.listItemText}} color="inherit" onClick={toggleDarkMode}>
-            {darkMode ? <Brightness7Icon /> : <Brightness4Icon />}
-          </IconButton>
+          <Tooltip title={darkMode ? "Light mode" : "Dark mode"}>
+            <IconButton classes={{root: classes.listItemText}} color="inherit" onClick={toggleDarkMode}>
+              {darkMode ? <Brightness7Icon /> : <Brightness4Icon />}
+            </IconButton>
+          </Tooltip>
           <div className={classes.sectionDesktop}>
-              <IconButton aria-label="show 4 new mails" color="inherit">
+              {/* <IconButton aria-label="show 4 new mails" color="inherit">
                 <Badge badgeContent={4} color="secondary">
                   <MailIcon />
                 </Badge>
-              </IconButton>
-              <IconButton aria-label="show 17 new notifications" color="inherit" onClick={handleNotificationsMenuOpen}>
-                <Badge badgeContent={17} color="secondary">
-                  <NotificationsIcon />
-                </Badge>
-              </IconButton>
+              </IconButton> */}
+              <Tooltip title="Notifications">
+                <IconButton color="inherit" onClick={handleNotificationsMenuOpen}>
+                  <Badge badgeContent={notifications.length} color="secondary">
+                    <NotificationsIcon />
+                  </Badge>
+                </IconButton>
+              </Tooltip>
               <PopoutNotifications 
                 notificationsMenuOpen={notificationsMenuOpen} 
                 setNotificationsMenuOpen={setNotificationsMenuOpen}
                 notifications={notifications}
                 setNotificationToRead={setNotificationToRead}
               />
-              <IconButton
-                edge="end"
-                aria-label="account of current user"
-                aria-controls={menuId}
-                aria-haspopup="true"
-                onClick={handleProfileMenuOpen}
-                color="inherit"
-              >
-                <AccountCircle />
-              </IconButton>
+              <Tooltip title="Profile">
+                <IconButton
+                  edge="end"
+                  aria-label="account of current user"
+                  aria-controls={menuId}
+                  aria-haspopup="true"
+                  onClick={handleProfileMenuOpen}
+                  color="inherit"
+                >
+                  <AccountCircle />
+                </IconButton>
+              </Tooltip>
             </div>
             <div className={classes.sectionMobile}>
               <IconButton
