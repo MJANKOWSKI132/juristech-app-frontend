@@ -6,7 +6,7 @@ export interface IInAppNotification {
     caseIdentifier: string;
     content: string;
     read: boolean;
-    timeDispatched: Timestamp | Date;
+    timeDispatched: Timestamp;
     userId: string;
     status: 'COMPLETED' | 'FAILED'
 }

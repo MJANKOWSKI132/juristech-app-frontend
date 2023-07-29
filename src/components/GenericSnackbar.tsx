@@ -48,7 +48,7 @@ const GenericSnackbar: React.FC<GenericSnackbarProps> = ({
           horizontal: 'left',
         }}
         open={open}
-        autoHideDuration={6000}
+        autoHideDuration={30000}
         onClose={handleClose}
       >
         <Alert severity={severity}>

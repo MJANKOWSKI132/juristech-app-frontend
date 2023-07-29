@@ -17,6 +17,7 @@ import { Timestamp, addDoc, collection, deleteDoc, doc, getDocs, orderBy, query,
 import { auth, firestore } from '../firebase';
 import { IPrompt } from '../models/prompt';
 import CustomDialog from './CustomDialog';
+import formatDate from '../utils/format-date';
 
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
@@ -130,25 +131,10 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             const querySnapshot = await getDocs(q);
             const parsedLoadedPrompts = querySnapshot.docs.map(doc => {
                 const data = doc.data();
-
                 const date = (data.timeAdded as Timestamp).toDate();
-                const timeString = date.toLocaleString('en-US', {
-                    hour: 'numeric',
-                    minute: '2-digit',
-                    hour12: true,
-                });
-
-                const dateString: string = date.toLocaleString('en-US', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                });
-
-                const niceLookingDate: string = `${timeString} ${dateString}`;
-
                 return {
                     id: doc.id,
-                    timeAddedStr: niceLookingDate,
+                    timeAddedStr: formatDate(date),
                     prompt: data.prompt,
                     order: data.order,
                 }

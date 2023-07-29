@@ -14,6 +14,7 @@ import { Backdrop, CircularProgress, Grid } from '@material-ui/core';
 import { IAnalysisJobHistory } from '../models/analysis-job-history';
 import "../index.css";
 import { generateRandomKey } from '../utils/generate-random-key';
+import formatDate from '../utils/format-date';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -48,28 +49,13 @@ const AnalysisHistory = () => {
             const querySnapshot = await getDocs(q);
 
             setHistory(querySnapshot.docs.map(doc => {
-                const data = doc.data();
-                
+                const data = doc.data();   
                 const date = (data.timeFinished as Timestamp).toDate();
-                const timeString = date.toLocaleString('en-US', {
-                    hour: 'numeric',
-                    minute: '2-digit',
-                    hour12: true,
-                });
-
-                const dateString: string = date.toLocaleString('en-US', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                });
-
-                const niceLookingDate: string = `${timeString} ${dateString}`;
-
                 return {
                     id: doc.id, 
                     userId: data.userId,
                     result: data.result,
-                    timeFinishedStr: niceLookingDate,
+                    timeFinishedStr: formatDate(date),
                     timeStarted: data.timeStarted,
                     caseIdentifier: data.caseIdentifier
                 } as IAnalysisJobHistory

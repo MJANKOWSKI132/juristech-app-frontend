@@ -15,8 +15,11 @@ import MoreIcon from '@material-ui/icons/MoreVert';
 import { getToken, onMessage } from 'firebase/messaging';
 import { auth, firestore, messaging } from '../firebase';
 import GenericSnackbar from './GenericSnackbar';
-import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection } from 'firebase/firestore';
+import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy } from 'firebase/firestore';
 import { User } from 'firebase/auth';
+import PopoutNotifications from './PopoutNotifications';
+import { IInAppNotification } from '../models/in-app-notification';
+import { Color } from '@material-ui/lab';
 
 type NavbarProps = {
   darkMode: boolean;
@@ -98,9 +101,11 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [mobileMoreAnchorEl, setMobileMoreAnchorEl] = React.useState<null | HTMLElement>(null);
   const [loading, setLoading] = useState(false);
-  const [notificationsSnackbarOpen, setNotificationsSnackbarOpen] = useState(false);
-  const [notificationsContent, setNotificationsContent] = useState('');
+  const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [notifications, setNotifications] = useState<IInAppNotification[]>([]);
 
   const isMenuOpen = Boolean(anchorEl);
   const isMobileMenuOpen = Boolean(mobileMoreAnchorEl);
@@ -136,12 +141,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   };
 
   const { signOutUser } = useAuth();
-
-  const exampleNotifications = [
-    { id: 1, message: 'Notification 1', timestamp: '2 minutes ago' },
-    { id: 2, message: 'Notification 2', timestamp: '5 minutes ago' },
-    { id: 3, message: 'Notification 3', timestamp: '10 minutes ago' },
-  ];
 
   const [notificationsMenuOpen, setNotificationsMenuOpen] = useState(false);
 
@@ -179,11 +178,54 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     }
   }
 
+  const retrieveNotifications = async (user: User | null) => {
+    if (!user)
+      return;
+    try {
+      const q = query(
+        collection(firestore, 'IN_APP_NOTIFICATIONS'),
+        where('userId', '==', user.uid),
+        where('read', '==', false),
+        orderBy('timeDispatched', 'desc')
+      );
+      const querySnapshot = await getDocs(q);
+      setNotifications(querySnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      } as IInAppNotification)));
+    } catch (error: any) {
+      const errorMessage = 'message' in error ? (error.message as string) : "An error occurred whilst retrieving notifications";
+      setSnackbarOpen(true);
+      setSnackbarMessage(errorMessage);
+      setSnackbarSeverity('error')
+    }
+  }
+
+  const setNotificationToRead = async (notificationId: string) => {
+    try {
+      const docRef = doc(firestore, 'IN_APP_NOTIFICATIONS', notificationId);
+      await updateDoc(docRef, {
+        read: true
+      })
+      setNotifications(notifications.filter(notification => notification.id !== notificationId));
+      setSnackbarOpen(true);
+      setSnackbarMessage("Notification marked as read!");
+      setSnackbarSeverity('success')
+    } catch (error: any) {
+      const errorMessage = 'message' in error ? (error.message as string) : "An error occurred whilst setting the notification selected to read";
+      setSnackbarOpen(true);
+      setSnackbarMessage(errorMessage);
+      setSnackbarSeverity('error')
+    }
+  }
+
   useEffect(() => {
     const notificationSubscription = onMessage(messaging, payload => {
+      console.log(payload.data);
       if (payload.data?.content) {
-        setNotificationsSnackbarOpen(true);
-        setNotificationsContent(payload.data.content);
+        setSnackbarOpen(true);
+        setSnackbarMessage(payload.data.content);
+        setSnackbarSeverity('info')
       }
     })
     const authSubscription = auth.onAuthStateChanged(user => {
@@ -199,6 +241,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     if (!currentUser)
       return;
     updateFcmToken(currentUser);
+    retrieveNotifications(currentUser);
   }, [currentUser])
 
   
@@ -246,25 +289,12 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         </IconButton>
         <p>Notifications</p>
       </MenuItem>
-      <Drawer anchor="right" open={notificationsMenuOpen} onClose={handleNotificationsMenuOpen}>
-        <List>
-          <Typography variant="h6" align="center" style={{ padding: '16px' }}>
-            Notifications
-          </Typography>
-          <Divider />
-          {exampleNotifications.map((notification) => (
-            <ListItem key={notification.id}>
-              <ListItemIcon>
-                <NotificationsIcon />
-              </ListItemIcon>
-              <ListItemText
-                primary={notification.message}
-                secondary={notification.timestamp}
-              />
-            </ListItem>
-          ))}
-        </List>
-      </Drawer>
+      <PopoutNotifications 
+          notificationsMenuOpen={notificationsMenuOpen} 
+          setNotificationsMenuOpen={setNotificationsMenuOpen}
+          notifications={notifications}
+          setNotificationToRead={setNotificationToRead}
+      />
       <MenuItem onClick={handleProfileMenuOpen}>
         <IconButton
           aria-label="account of current user"
@@ -314,25 +344,12 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                   <NotificationsIcon />
                 </Badge>
               </IconButton>
-              <Drawer anchor="right" open={notificationsMenuOpen} onClose={handleNotificationsMenuOpen}>
-                <List>
-                  <Typography variant="h6" align="center" style={{ padding: '16px' }}>
-                    Notifications
-                  </Typography>
-                  <Divider />
-                  {exampleNotifications.map((notification) => (
-                    <ListItem key={notification.id}>
-                      <ListItemIcon>
-                        <NotificationsIcon />
-                      </ListItemIcon>
-                      <ListItemText
-                        primary={notification.message}
-                        secondary={notification.timestamp}
-                      />
-                    </ListItem>
-                  ))}
-                </List>
-              </Drawer>
+              <PopoutNotifications 
+                notificationsMenuOpen={notificationsMenuOpen} 
+                setNotificationsMenuOpen={setNotificationsMenuOpen}
+                notifications={notifications}
+                setNotificationToRead={setNotificationToRead}
+              />
               <IconButton
                 edge="end"
                 aria-label="account of current user"
@@ -366,12 +383,12 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           <CircularProgress color="inherit" />
       </Backdrop>
       <GenericSnackbar
-          open={notificationsSnackbarOpen}
-          setOpen={setNotificationsSnackbarOpen}
+          open={snackbarOpen}
+          setOpen={setSnackbarOpen}
           showUndo={false}
           undo={null}
-          message={notificationsContent}
-          severity='info'
+          message={snackbarMessage}
+          severity={snackbarSeverity}
       />
     </>
   );
