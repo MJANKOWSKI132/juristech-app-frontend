@@ -16,7 +16,7 @@ import GenericSnackbar from './components/GenericSnackbar';
 import { SnackbarOpenEventType } from './utils/event-types';
 import InitialStepper from './components/InitialStepper';
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
+// pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
 const App = () => {
   const [darkMode, setDarkMode] = useState(true);

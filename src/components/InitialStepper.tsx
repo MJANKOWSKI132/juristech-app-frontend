@@ -5,7 +5,7 @@ import Step from '@material-ui/core/Step';
 import StepLabel from '@material-ui/core/StepLabel';
 import Upload from './Upload';
 import { Box } from '@material-ui/core';
-import { Document, Page, pdfjs } from 'react-pdf';
+// import { Document, Page, pdfjs } from 'react-pdf';
 import PdfViewer from './PdfViewer';
 
 const useStyles = makeStyles((theme: Theme) =>
