@@ -103,8 +103,6 @@ const AnalysisHistory = () => {
                     {
                         history.map((job, jobIdx) => {
                             // const jobSplit = job.result.split("\n");
-                            if (jobIdx === 0)
-                                console.log(job.result);
                             return (
                                 <Accordion key={job.id}>
                                     <AccordionSummary

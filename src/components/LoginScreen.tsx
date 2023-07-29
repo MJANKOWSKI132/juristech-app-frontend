@@ -2,12 +2,7 @@ import React, { useState } from 'react';
 import {
   Box,
   Button,
-  CircularProgress,
   Container,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   LinearProgress,
   TextField,
   Typography,
@@ -16,9 +11,6 @@ import {
 import { useAuth } from '../AuthProvider';
 import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
-import { addDoc, collection, doc, getDocs, limit, query, updateDoc, where } from 'firebase/firestore';
-import { firestore, messaging } from '../firebase';
-import { getToken } from 'firebase/messaging';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -83,34 +75,8 @@ const LoginScreen: React.FC = () => {
     }
     setLoading(true);
     try {
-        const userCredentials = await signIn(username, password);
-        const q = query(
-          collection(firestore, 'USERS'),
-          where('userId', '==', userCredentials.user.uid),
-          limit(1)
-        )
-        const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) {
-          const deviceFcmToken = await getToken(messaging, {
-            vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
-          })
-          const newUser = {
-            userId: userCredentials.user.uid,
-            deviceFcmToken
-          };
-          await addDoc(collection(firestore, 'USERS'), newUser)
-          history.push("/app/upload");
-        } else {
-          const docId = querySnapshot.docs[0].id;
-          const docRef = doc(firestore, 'USERS', docId);
-          const deviceFcmToken = await getToken(messaging, {
-            vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
-          })
-          await updateDoc(docRef, {
-            deviceFcmToken
-          })
-          history.push("/app/upload");
-        }
+        await signIn(username, password);
+        history.push("/app/upload");
     } catch (error: any) {
         console.error(error);
         let errorStr = "Failed to login given the credentials provided";

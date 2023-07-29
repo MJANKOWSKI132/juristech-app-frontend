@@ -12,9 +12,11 @@ import AccountCircle from '@material-ui/icons/AccountCircle';
 import MailIcon from '@material-ui/icons/Mail';
 import NotificationsIcon from '@material-ui/icons/Notifications';
 import MoreIcon from '@material-ui/icons/MoreVert';
-import { onMessage } from 'firebase/messaging';
-import { auth, messaging } from '../firebase';
+import { getToken, onMessage } from 'firebase/messaging';
+import { auth, firestore, messaging } from '../firebase';
 import GenericSnackbar from './GenericSnackbar';
+import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection } from 'firebase/firestore';
+import { User } from 'firebase/auth';
 
 type NavbarProps = {
   darkMode: boolean;
@@ -98,6 +100,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const [loading, setLoading] = useState(false);
   const [notificationsSnackbarOpen, setNotificationsSnackbarOpen] = useState(false);
   const [notificationsContent, setNotificationsContent] = useState('');
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
 
   const isMenuOpen = Boolean(anchorEl);
   const isMobileMenuOpen = Boolean(mobileMoreAnchorEl);
@@ -146,16 +149,59 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     setNotificationsMenuOpen(!notificationsMenuOpen);
   };
 
+  const updateFcmToken = async (user: User) => {
+    if (!user)
+      return;
+    const q = query(
+      collection(firestore, 'USERS'),
+      where('userId', '==', user.uid),
+      limit(1)
+    )
+    const querySnapshot = await getDocs(q);
+    if (querySnapshot.empty) {
+      const deviceFcmToken = await getToken(messaging, {
+        vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
+      })
+      const newUser = {
+        userId: user.uid,
+        deviceFcmToken
+      };
+      await addDoc(collection(firestore, 'USERS'), newUser)
+    } else {
+      const docId = querySnapshot.docs[0].id;
+      const docRef = doc(firestore, 'USERS', docId);
+      const deviceFcmToken = await getToken(messaging, {
+        vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
+      })
+      await updateDoc(docRef, {
+        deviceFcmToken
+      })
+    }
+  }
+
   useEffect(() => {
-    const unsubscribe = onMessage(messaging, payload => {
-      console.log('Payload received: ', payload);
+    const notificationSubscription = onMessage(messaging, payload => {
       if (payload.data?.content) {
         setNotificationsSnackbarOpen(true);
         setNotificationsContent(payload.data.content);
       }
     })
-    return unsubscribe;
+    const authSubscription = auth.onAuthStateChanged(user => {
+      setCurrentUser(user)
+    })
+    return () => {
+      notificationSubscription();
+      authSubscription();
+    }
   }, []);
+
+  useEffect(() => {
+    if (!currentUser)
+      return;
+    updateFcmToken(currentUser);
+  }, [currentUser])
+
+  
   const menuId = 'primary-search-account-menu';
   const renderMenu = (
     <Menu
