@@ -49,7 +49,7 @@ function getSteps() {
 
 const InitialStepper = () => {
   const classes = useStyles();
-  const [activeStep, setActiveStep] = useState(2);
+  const [activeStep, setActiveStep] = useState(0);
   const [skipped, setSkipped] = useState(new Set<number>());
   const steps = getSteps();
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
