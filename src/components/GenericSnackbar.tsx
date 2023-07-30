@@ -10,6 +10,7 @@ interface GenericSnackbarProps {
     open: boolean;
     setOpen: (arg: boolean) => void;
     showUndo: boolean;
+    autoHideDuration?: number;
     undo: (() => Promise<void>) | null;
     message: string;
     severity: Color;
@@ -26,7 +27,8 @@ const GenericSnackbar: React.FC<GenericSnackbarProps> = ({
     showUndo,
     undo,
     message,
-    severity
+    severity,
+    autoHideDuration
 }) => {
 
   const handleClick = () => {
@@ -48,7 +50,7 @@ const GenericSnackbar: React.FC<GenericSnackbarProps> = ({
           horizontal: 'left',
         }}
         open={open}
-        autoHideDuration={30000}
+        autoHideDuration={autoHideDuration || 4000}
         onClose={handleClose}
       >
         <Alert severity={severity}>

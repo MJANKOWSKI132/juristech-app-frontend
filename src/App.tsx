@@ -26,6 +26,7 @@ const App = () => {
   const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
   const [showSnackbarUndo, setShowSnackbarUndo] = useState(false);
   const [snackbarUndo, setSnackbarUndo] = useState<(() => Promise<any>) | null>(null);
+  const [autoHideDuration, setAutoHideDuration] = useState(4000);
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode);
@@ -38,12 +39,13 @@ const App = () => {
   });
 
   useEffect(() => {
-    eventBus.subscribe(SnackbarOpenEventType, (message: string, severity: Color, showUndo: boolean, undoFunction?: () => () => Promise<any>) => {
+    eventBus.subscribe(SnackbarOpenEventType, (message: string, severity: Color, showUndo: boolean, autoHideDuration?: number, undoFunction?: () => () => Promise<any>) => {
       setSnackbarOpen(true);
       setSnackbarMessage(message);
       setSnackbarSeverity(severity);
       setShowSnackbarUndo(showUndo);
       setSnackbarUndo(undoFunction || null);
+      setAutoHideDuration(autoHideDuration || 4000)
     })
   }, [])
 
@@ -101,6 +103,7 @@ const App = () => {
           undo={snackbarUndo}
           message={snackbarMessage}
           severity={snackbarSeverity}
+          autoHideDuration={autoHideDuration}
         />
       </ThemeProvider>
     </AuthProvider>

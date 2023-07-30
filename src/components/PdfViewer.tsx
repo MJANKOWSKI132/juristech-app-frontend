@@ -1,4 +1,4 @@
-import { Button, Checkbox, FormControlLabel,  makeStyles } from '@material-ui/core';
+import { Button, Checkbox, FormControlLabel,  Typography,  makeStyles } from '@material-ui/core';
 import React, { useState, useEffect, ReactElement } from 'react'
 import { PdfJs, RenderPage, RenderPageProps, Viewer, Worker } from '@react-pdf-viewer/core';
 import { ToolbarProps, defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
@@ -70,7 +70,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
     }, [file]);
 
     const handlePageSelection = (pageIndex: number) => {
-        if (numTokensSelected >= 3500 && !selectedPages.includes(pageIndex)) {
+        if (numTokensSelected >= 13500 && !selectedPages.includes(pageIndex)) {
             showSnackbar("You have reached the token limit, Please deselect a selected page to select this page", 'error', false);
             return;
         }
@@ -106,43 +106,6 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
         }
         setAnalysisContent(contentToBeAnalysed, file.name);
     }
-
-    const renderPage: RenderPage = (props: RenderPageProps) => (
-        <>
-            <div
-                style={{
-                    padding: '0.25rem',
-                    position: 'absolute',
-                    right: 0,
-                    top: 0,
-                    transform: 'translate(100%, 0)',
-                    zIndex: 1,
-                }}
-            >
-                <FormControlLabel
-                    control={
-                        <Checkbox 
-                            disabled={numTokensSelected >= 13500 && !selectedPages.includes(props.pageIndex + 1)}
-                            checked={selectedPages.includes(props.pageIndex + 1)} 
-                            onChange={() => handlePageSelection(props.pageIndex + 1)} 
-                            name="selectedPage" 
-                            classes={{
-                                root: classes.blackCheckbox,
-                                checked: classes.checked,
-                            }}
-                        />}
-                    label={<span className={classes.blackLabelText}>Analyse</span>}
-                />
-            </div>
-            {props.canvasLayer.children}
-            {props.annotationLayer.children}
-            {props.textLayer.children}
-        </>
-    );
-
-    const handleChoosePage = (e: React.ChangeEvent<HTMLInputElement>, pageIndex: number) => {
-        handlePageSelection(pageIndex);
-    };
     
     const renderThumbnailItem = (props: RenderThumbnailItemProps) => (
         <div
@@ -225,20 +188,9 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
             >
                 <ReadingIndicator />
             </div>
-            <div
-                style={{
-                    color: 'black',
-                    display: 'flex',
-                    width: '20vw',
-                    textAlign: 'center',
-                    justifyContent: 'space-between'
-                }}
-            >
-                {`${numTokensSelected} tokens`}
-                <Button onClick={submitForAnalysis} color="primary" variant="contained" style={{padding: 0, fontSize: '12px', marginRight: '5px', backgroundColor: 'rgb(66,66,66)'}}>
-                   Submit
-                </Button>
-            </div>
+            <Button onClick={submitForAnalysis} color="primary" variant="contained" style={{padding: 0, fontSize: '12px', marginRight: '5px', backgroundColor: 'rgb(66,66,66)'}}>
+                Submit
+            </Button>
         </>
     ), []);
 
@@ -270,6 +222,14 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
                                 color: 'black'
                             }}
                         >
+                            <Typography
+                                style={{
+                                    color: '#fff',
+                                    textAlign: 'center'
+                                }}
+                            >
+                                {`${numTokensSelected} tokens selected`}
+                            </Typography>
                             <Thumbnails renderThumbnailItem={renderThumbnailItem} />
                         </div>
                         <div

@@ -226,7 +226,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       content: payload.data.content
     } as IInAppNotification;
     setNotifications(prevState => [newNotification, ...prevState]);
-    showSnackbar(payload.data.content, 'info', false);
+    showSnackbar(payload.data.content, 'info', false, 10000);
   }
 
   useEffect(() => {

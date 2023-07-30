@@ -99,7 +99,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     useEffect(() => {
         if (!mostRecentDocRefAddedId)
             return;
-        showSnackbar("Successfully added new prompt", 'success', true, () => {
+        showSnackbar("Successfully added new prompt", 'success', true, 4000, () => {
             return async () => {
                 if (!mostRecentDocRefAddedId)
                     return;

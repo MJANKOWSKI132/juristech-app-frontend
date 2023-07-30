@@ -6,7 +6,8 @@ const showSnackbar = (
     message: string, 
     severity: Color, 
     showUndo: boolean, 
+    autoHideDuration?: number,
     undoFunction?: () => () => Promise<any>
-) => eventBus.emit(SnackbarOpenEventType, message, severity, showUndo, undoFunction)
+) => eventBus.emit(SnackbarOpenEventType, message, severity, showUndo, autoHideDuration, undoFunction)
 
 export default showSnackbar;
