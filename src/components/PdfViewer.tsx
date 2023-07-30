@@ -11,6 +11,10 @@ import type { ToolbarSlot, TransformToolbarSlot } from '@react-pdf-viewer/toolba
 import type { RenderThumbnailItemProps } from '@react-pdf-viewer/thumbnail';
 import { thumbnailPlugin } from '@react-pdf-viewer/thumbnail';
 import '../index.css';
+import ConditionalTooltip from './ConditionalTooltip';
+import { eventBus } from '../utils/event-bus';
+import showSnackbar from '../utils/show-snackbar';
+import useReadingIndicatorPlugin from './readingIndicatorPlugin';
 
 interface PdfViewerProps {
     file: File;
@@ -66,6 +70,10 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
     }, [file]);
 
     const handlePageSelection = (pageIndex: number) => {
+        if (numTokensSelected >= 3500 && !selectedPages.includes(pageIndex)) {
+            showSnackbar("You have reached the token limit, Please deselect a selected page to select this page", 'error', false);
+            return;
+        }
         setSelectedPages(prevSelectedPages => {
             if (prevSelectedPages.includes(pageIndex)) {
                 setNumWordsSelected(prevNumWordsSelected => {
@@ -157,14 +165,28 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
                     display: 'flex',
                     justifyContent: 'center',
                     margin: '0 auto',
-                    width: '100px',
+                    width: '200px',
                 }}
             >
-                <div style={{ marginRight: 'auto' }}>Page {props.renderPageLabel}</div>
-                <input
-                    type="checkbox"
-                    checked={selectedPages.includes(props.pageIndex + 1)}
-                    onChange={(e) => handleChoosePage(e, props.pageIndex + 1)}
+                <FormControlLabel
+                    control={
+                        <ConditionalTooltip 
+                            key={props.pageIndex}
+                            condition={numTokensSelected >= 13500 && !selectedPages.includes(props.pageIndex + 1)}
+                            title="You have reached the word limit"
+                        >
+                            <Checkbox 
+                                checked={selectedPages.includes(props.pageIndex + 1)} 
+                                onChange={() => handlePageSelection(props.pageIndex + 1)} 
+                                name="selectedPage" 
+                                classes={{
+                                    root: classes.blackCheckbox,
+                                    checked: classes.checked,
+                                }}
+                            />
+                        </ConditionalTooltip>
+                    }
+                    label={<span className={classes.blackLabelText}>Analyse Page {props.renderPageLabel}?</span>}
                 />
             </div>
         </div>
@@ -184,12 +206,25 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
         Print: () => <></>
     });
 
-
-    const renderToolbar = (Toolbar: (props: ToolbarProps) => ReactElement) => (
+    const readingIndicatorPluginInstance = useReadingIndicatorPlugin();
+    const { ReadingIndicator } = readingIndicatorPluginInstance;
+    
+    const renderToolbar = React.useCallback((Toolbar: (props: ToolbarProps) => ReactElement) => (
         <>
             <Toolbar>
                 {renderDefaultToolbar(transform)}
             </Toolbar>
+            <div
+                style={{
+                    bottom: '-0.25rem',
+                    position: 'absolute',
+                    left: 0,
+                    // Take the full width of toolbar
+                    width: '100%',
+                }}
+            >
+                <ReadingIndicator />
+            </div>
             <div
                 style={{
                     color: 'black',
@@ -205,7 +240,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
                 </Button>
             </div>
         </>
-    );
+    ), []);
 
     const defaultLayoutPluginInstance = defaultLayoutPlugin({
         renderToolbar,
@@ -245,7 +280,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
                         >
                             <Viewer
                                 fileUrl={fileArray}
-                                plugins={[thumbnailPluginInstance, defaultLayoutPluginInstance]}
+                                plugins={[thumbnailPluginInstance, defaultLayoutPluginInstance, readingIndicatorPluginInstance]}
                                 defaultScale={1}
                             />
                         </div>
