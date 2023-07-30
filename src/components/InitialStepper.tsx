@@ -4,12 +4,14 @@ import Stepper from '@material-ui/core/Stepper';
 import Step from '@material-ui/core/Step';
 import StepLabel from '@material-ui/core/StepLabel';
 import Upload from './Upload';
-import { Box, Typography } from '@material-ui/core';
+import { Backdrop, Box, CircularProgress, LinearProgress, Typography } from '@material-ui/core';
 // import { Document, Page, pdfjs } from 'react-pdf';
 import PdfViewer from './PdfViewer';
 import Lottie from 'react-lottie';
 import { defaultOptions } from '../utils/default-lottie-options';
 import aiBasedIntelligenceLottie from '../lottie/ai-based-intelligence.json';
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '../firebase';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -29,11 +31,14 @@ const useStyles = makeStyles((theme: Theme) =>
       marginBottom: theme.spacing(1),
     },
     lottieContainer: {
-      width: '80%',
       display: 'flex',
       justifyContent: 'center',
       alignItems: 'center',
       overflow: 'hidden', // Add overflow: hidden to prevent animation cutoff
+    },
+    backdrop: {
+      zIndex: theme.zIndex.drawer + 1,
+      color: '#fff',
     },
   }),
 );
@@ -48,6 +53,7 @@ const InitialStepper = () => {
   const [skipped, setSkipped] = useState(new Set<number>());
   const steps = getSteps();
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const handleNext = () => {
     let newSkipped = skipped;
@@ -63,9 +69,19 @@ const InitialStepper = () => {
     handleNext();
   }
 
-  const setAnalysisContent = async (content: string) => {
-    console.log(content);
-    handleNext();
+  const setAnalysisContent = async (content: string, caseIdentifier: string) => {
+    setLoading(true);
+    try {
+      await httpsCallable(functions, 'startCaseStudyAnalysis')({
+          content,
+          caseIdentifier
+      })
+      handleNext();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
   }
 
   const handleBack = () => {
@@ -76,6 +92,19 @@ const InitialStepper = () => {
     setActiveStep(0);
   };
 
+  // if (loading) {
+  //   return (
+  //     <div style={{ width: '100%', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+  //       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+  //         <Typography variant="h4" style={{ textAlign: 'center' }}>
+  //           Loading...
+  //         </Typography>
+  //         <LinearProgress style={{ width: '100%', minWidth: '200px' }} />
+  //       </div>
+  //     </div>
+  //   );
+  // }
+
   return (
     <div className={classes.root}>
       {
@@ -84,7 +113,7 @@ const InitialStepper = () => {
       }
       {
         activeStep === 1 && droppedFile &&
-        <PdfViewer file={droppedFile} setAnalysisContent={setAnalysisContent} />
+        <PdfViewer setLoading={setLoading} file={droppedFile!} setAnalysisContent={setAnalysisContent} />
       }
       {
         activeStep === 2 &&
@@ -112,45 +141,12 @@ const InitialStepper = () => {
           })}
         </Stepper>
       </Box>
-      {/* <div>
-        {activeStep === steps.length ? (
-          <div>
-            <Typography className={classes.instructions}>
-              All steps completed - you&apos;re finished
-            </Typography>
-            <Button onClick={handleReset} className={classes.button}>
-              Reset
-            </Button>
-          </div>
-        ) : (
-          <div>
-            <Typography className={classes.instructions}>{getStepContent(activeStep)}</Typography>
-            <div>
-              <Button disabled={activeStep === 0} onClick={handleBack} className={classes.button}>
-                Back
-              </Button>
-              {isStepOptional(activeStep) && (
-                <Button
-                  variant="contained"
-                  color="primary"
-                  onClick={handleSkip}
-                  className={classes.button}
-                >
-                  Skip
-                </Button>
-              )}
-              <Button
-                variant="contained"
-                color="primary"
-                onClick={handleNext}
-                className={classes.button}
-              >
-                {activeStep === steps.length - 1 ? 'Finish' : 'Next'}
-              </Button>
-            </div>
-          </div>
-        )}
-      </div> */}
+      {
+        loading &&
+        <Backdrop className={classes.backdrop} open={loading}>
+            <CircularProgress color="inherit" />
+        </Backdrop>
+      }
     </div>
   );
 }

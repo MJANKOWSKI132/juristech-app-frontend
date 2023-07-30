@@ -10,7 +10,8 @@ import { TokenInformation } from '../models/token-information';
 
 interface PdfViewerProps {
     file: File;
-    setAnalysisContent: (content: string) => void;
+    setAnalysisContent: (content: string, caseIdentifier: string) => void;
+    setLoading: (loading: boolean) => void;
 }
 
 const useStyles = makeStyles({
@@ -35,7 +36,7 @@ const useStyles = makeStyles({
     checked: {}, // Required to make the "&$checked" selector work
 });
 
-const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent }) => {
+const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoading }) => {
     const classes = useStyles();
     const [fileArray, setFileArray] = useState<Uint8Array>();
     const [selectedPages, setSelectedPages] = useState<number[]>([]);
@@ -46,11 +47,13 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent }) => {
     useEffect(() => {
         // Load the PDF file and get the number of pages
         const loadPdfFile = async () => {
-          const arrayBuffer = await file.arrayBuffer();
-          const uint8Array = new Uint8Array(arrayBuffer);
-          setFileArray(uint8Array)
-          const map = await extractTextFromPDF(new Uint8Array(await file.arrayBuffer()));
-          setTokenInformationMap(map);
+            setLoading(true);
+            const arrayBuffer = await file.arrayBuffer();
+            const uint8Array = new Uint8Array(arrayBuffer);
+            setFileArray(uint8Array)
+            const map = await extractTextFromPDF(new Uint8Array(await file.arrayBuffer()));
+            setTokenInformationMap(map);
+            setLoading(false);
         //   const pdf = await pdfjs.getDocument(uint8Array).promise;
         //   setNumPages(pdf.numPages);
         };
@@ -89,7 +92,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent }) => {
         for (const selectedPageIndex of selectedPages) {
             contentToBeAnalysed += tokenInformationMap!.get(selectedPageIndex)!.content;
         }
-        setAnalysisContent(contentToBeAnalysed);
+        setAnalysisContent(contentToBeAnalysed, file.name);
     }
     const renderPage: RenderPage = (props: RenderPageProps) => (
         <>
