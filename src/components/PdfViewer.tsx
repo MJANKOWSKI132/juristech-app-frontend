@@ -74,23 +74,26 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
             showSnackbar("You have reached the token limit, Please deselect a selected page to select this page", 'error', false);
             return;
         }
+        const pageIsSelected = selectedPages.includes(pageIndex);
         setSelectedPages(prevSelectedPages => {
-            if (prevSelectedPages.includes(pageIndex)) {
-                setNumWordsSelected(prevNumWordsSelected => {
-                    return prevNumWordsSelected - tokenInformationMap!.get(pageIndex)!.numWords;
-                })
-                setNumTokensSelected(prevNumTokensSelected => {
-                    return prevNumTokensSelected - tokenInformationMap!.get(pageIndex)!.numTokens;
-                })
+            if (pageIsSelected) {
                 return prevSelectedPages.filter(page => page !== pageIndex);
             } else {
-                setNumWordsSelected(prevNumWordsSelected => {
-                    return prevNumWordsSelected + tokenInformationMap!.get(pageIndex)!.numWords;
-                })
-                setNumTokensSelected(prevNumTokensSelected => {
-                    return prevNumTokensSelected + tokenInformationMap!.get(pageIndex)!.numTokens;
-                })
                 return [...prevSelectedPages, pageIndex];
+            }
+        })
+        setNumWordsSelected(prevNumWordsSelected => {
+            if (pageIsSelected) {
+                return prevNumWordsSelected - tokenInformationMap!.get(pageIndex)!.numWords;
+            } else {
+                return prevNumWordsSelected + tokenInformationMap!.get(pageIndex)!.numWords;
+            }
+        })
+        setNumTokensSelected(prevNumTokensSelected => {
+            if (pageIsSelected) {
+                return prevNumTokensSelected - tokenInformationMap!.get(pageIndex)!.numTokens;
+            } else {
+                return prevNumTokensSelected + tokenInformationMap!.get(pageIndex)!.numTokens;
             }
         })
     }
@@ -188,9 +191,6 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
             >
                 <ReadingIndicator />
             </div>
-            <Button onClick={submitForAnalysis} color="primary" variant="contained" style={{padding: 0, fontSize: '12px', marginRight: '5px', backgroundColor: 'rgb(66,66,66)'}}>
-                Submit
-            </Button>
         </>
     ), []);
 
@@ -244,6 +244,20 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
                                 defaultScale={1}
                             />
                         </div>
+                        <Button 
+                            onClick={submitForAnalysis} 
+                            variant="contained" 
+                            style={{
+                                fontSize: '15px', 
+                                position: 'absolute',
+                                bottom: '75px',
+                                right: '35px',
+                                backgroundColor: 'rgb(66,66,66)',
+                                color: '#fff'
+                            }
+                        }>
+                            Submit
+                        </Button>
                     </div>
 
                 </Worker>
