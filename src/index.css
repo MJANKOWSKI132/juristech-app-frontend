@@ -23,3 +23,7 @@ html, body {
     background-color: rgb(178,178,178) !important;
     transition: 0.4s;
 }
+
+.rpv-thumbnail__list-container {
+    height: calc(100vh - 174px) !important;
+}

@@ -17,12 +17,6 @@ import showSnackbar from '../utils/show-snackbar';
 import useReadingIndicatorPlugin from './readingIndicatorPlugin';
 import LinearProgressWithLabel from './LinearProgressWithLabel';
 
-interface PdfViewerProps {
-    file: File;
-    setAnalysisContent: (content: string, caseIdentifier: string) => void;
-    setLoading: (loading: boolean) => void;
-}
-
 const useStyles = makeStyles({
     zoomIcon: {
       cursor: 'pointer',
@@ -42,19 +36,50 @@ const useStyles = makeStyles({
         },
         fontSize: '12px'
     },
-    checked: {}, // Required to make the "&$checked" selector work
+    checked: {},
+    submitButton: {
+        '&:hover': {
+            transition: '0.2s',
+            opacity: 0.8,
+            scale: 1.1
+        }
+    }
 });
 
-const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoading }) => {
+interface PdfViewerProps {
+    file: File;
+    setAnalysisContent: (content: string, caseIdentifier: string) => void;
+    setLoading: (loading: boolean) => void;
+
+    numTokensSelected: number;
+    setNumTokensSelected: React.Dispatch<React.SetStateAction<number>>;
+
+    numWordsSelected: number;
+    setNumWordsSelected: React.Dispatch<React.SetStateAction<number>>;
+
+    selectedPages: number[];
+    setSelectedPages: React.Dispatch<React.SetStateAction<number[]>>;
+
+    prefixWord: string;
+}
+
+const PdfViewer: React.FC<PdfViewerProps> = ({ 
+    file, 
+    setAnalysisContent, 
+    setLoading, 
+    numWordsSelected, 
+    setNumWordsSelected,
+    numTokensSelected,
+    setNumTokensSelected,
+    selectedPages,
+    setSelectedPages,
+    prefixWord
+}) => {
     const classes = useStyles();
     const [fileArray, setFileArray] = useState<Uint8Array>();
-    const [selectedPages, setSelectedPages] = useState<number[]>([]);
     const [tokenInformationMap, setTokenInformationMap] = useState<Map<number, TokenInformation>>()
-    const [numWordsSelected, setNumWordsSelected] = useState(0);
-    const [numTokensSelected, setNumTokensSelected] = useState(0);
 
     useEffect(() => {
-        // Load the PDF file and get the number of pages
         const loadPdfFile = async () => {
             setLoading(true);
             const arrayBuffer = await file.arrayBuffer();
@@ -63,12 +88,10 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
             const map = await extractTextFromPDF(new Uint8Array(await file.arrayBuffer()));
             setTokenInformationMap(map);
             setLoading(false);
-        //   const pdf = await pdfjs.getDocument(uint8Array).promise;
-        //   setNumPages(pdf.numPages);
         };
     
         loadPdfFile();
-    }, [file]);
+    }, []);
 
     const handlePageSelection = (pageIndex: number) => {
         if (numTokensSelected + tokenInformationMap!.get(pageIndex)!.numTokens > 13500 && !selectedPages.includes(pageIndex)) {
@@ -153,7 +176,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
                             />
                         </ConditionalTooltip>
                     }
-                    label={<span className={classes.blackLabelText}>Analyse Page {props.renderPageLabel}?</span>}
+                    label={<span className={classes.blackLabelText}>{prefixWord} Page {props.renderPageLabel}?</span>}
                 />
             </div>
         </div>
@@ -205,7 +228,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
     const { Thumbnails } = thumbnailPluginInstance;
 
     return (
-        <div style={{width: '100%', overflowY: 'hidden'}}>
+        <div style={{width: '100%', height: '100%', overflowY: 'hidden'}}>
             {
                 fileArray &&
                 <Worker workerUrl="https://unpkg.com/pdfjs-dist@3.8.162/build/pdf.worker.min.js">
@@ -213,7 +236,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
                         style={{
                             border: '1px solid rgba(0, 0, 0, 0.1)',
                             display: 'flex',
-                            height: '100vh',
+                            height: 'calc(100vh - 135px)',
                         }}
                     >
                         <div
@@ -252,12 +275,13 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
                             style={{
                                 fontSize: '15px', 
                                 position: 'absolute',
-                                bottom: '75px',
+                                bottom: '85px',
                                 right: '35px',
                                 backgroundColor: 'rgb(66,66,66)',
                                 color: '#fff'
-                            }
-                        }>
+                            }}
+                            className={classes.submitButton}
+                        >
                             Submit
                         </Button>
                     </div>

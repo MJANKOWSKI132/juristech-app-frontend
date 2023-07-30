@@ -6,6 +6,7 @@ import DialogActions from '@material-ui/core/DialogActions';
 import DialogContent from '@material-ui/core/DialogContent';
 import DialogContentText from '@material-ui/core/DialogContentText';
 import DialogTitle from '@material-ui/core/DialogTitle';
+import { makeStyles } from '@material-ui/core';
 
 interface FormDialogProps {
     open: boolean;
@@ -22,6 +23,10 @@ interface FormDialogProps {
     setHasError: (err: boolean) => void;
     setHelperText: (txt: string) => void;
 }
+
+const useStyles = makeStyles(() => ({
+  paper: { minWidth: "50vw" },
+}));
 
 const FormDialog: React.FC<FormDialogProps> = ({ 
     open, 
@@ -40,6 +45,7 @@ const FormDialog: React.FC<FormDialogProps> = ({
 }) => {
   const [value, setValue] = useState('');
 
+  const classes = useStyles();
   const proceed = () => {
     handleProceed(value);
     setValue('');
@@ -52,7 +58,7 @@ const FormDialog: React.FC<FormDialogProps> = ({
   };
 
   return (
-      <Dialog open={open} onClose={handleCancel} aria-labelledby="form-dialog-title">
+      <Dialog open={open} onClose={handleCancel} classes={{paper: classes.paper}} aria-labelledby="form-dialog-title">
         <DialogTitle id="form-dialog-title">{title}</DialogTitle>
         <DialogContent>
           <DialogContentText>
