@@ -61,6 +61,7 @@ interface PdfViewerProps {
     setSelectedPages: React.Dispatch<React.SetStateAction<number[]>>;
 
     prefixWord: string;
+    submitButtonText: string;
 }
 
 const PdfViewer: React.FC<PdfViewerProps> = ({ 
@@ -73,7 +74,8 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
     setNumTokensSelected,
     selectedPages,
     setSelectedPages,
-    prefixWord
+    prefixWord,
+    submitButtonText
 }) => {
     const classes = useStyles();
     const [fileArray, setFileArray] = useState<Uint8Array>();
@@ -282,7 +284,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                             }}
                             className={classes.submitButton}
                         >
-                            Submit
+                            {submitButtonText}
                         </Button>
                     </div>
 

@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { makeStyles, Theme, createStyles } from '@material-ui/core/styles';
 import Stepper from '@material-ui/core/Stepper';
 import Step from '@material-ui/core/Step';
 import StepLabel from '@material-ui/core/StepLabel';
 import Upload from './Upload';
-import { Backdrop, Box, CircularProgress, Grid, LinearProgress, List, ListItem, ListItemText, Typography } from '@material-ui/core';
+import { Backdrop, Box, CircularProgress, Grid, IconButton, LinearProgress, List, ListItem, ListItemText, Typography } from '@material-ui/core';
 // import { Document, Page, pdfjs } from 'react-pdf';
 import PdfViewer from './PdfViewer';
 import Lottie from 'react-lottie';
@@ -16,6 +16,8 @@ import { Timestamp, collection, getDocs, orderBy, query, where } from 'firebase/
 import formatDate from '../utils/format-date';
 import showSnackbar from '../utils/show-snackbar';
 import { IPrompt } from '../models/prompt';
+import CheckIcon from '@material-ui/icons/Check';
+import { IJobRequest } from '../models/job-request';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -64,12 +66,47 @@ const InitialStepper = () => {
   const [numTokensSelected, setNumTokensSelected] = useState(0);
   const [selectedPages, setSelectedPages] = useState<number[]>([]);
   const [prompts, setPrompts] = useState<IPrompt[]>([]);
+  const [currentSelectedPrompt, setCurrentSelectedPrompt] = useState(0);
+  const [defaultPrompts, setDefaultPrompts] = useState<{ question: string, isolated: boolean }[]>([]);
+  const [jobRequests, setJobRequests] = useState<IJobRequest[]>([]);
+
+  useEffect(() => {
+    const retrieveDefaultPrompts = async () => {
+      setLoading(true);
+      try {
+        const q = query(
+          collection(firestore, 'PROMPTS'),
+          where('default', '==', true),
+          orderBy('order', 'asc')
+        )
+        const querySnapshot = await getDocs(q);
+        const parsedLoadedPrompts = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            question: data.prompt as string,
+            isolated: data.isolated as boolean
+          }
+        });
+        console.log(parsedLoadedPrompts)
+        setDefaultPrompts(parsedLoadedPrompts);
+      } catch (error) {
+        showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    retrieveDefaultPrompts();
+  }, []);
 
   const handleNext = async () => {
-    let newSkipped = skipped;
-    newSkipped = new Set(newSkipped.values());
-    newSkipped.delete(activeStep);
+    // let newSkipped = skipped;
+    // newSkipped = new Set(newSkipped.values());
+    // newSkipped.delete(activeStep);
 
+    if (activeStep === 0 || activeStep === 1) {
+      setActiveStep((prevActiveStep) => prevActiveStep + 1);
+    }
     if (activeStep === 1) {
       setLoading(true);
       try {
@@ -89,7 +126,6 @@ const InitialStepper = () => {
                 order: data.order,
             }
         });
-        console.log(parsedLoadedPrompts);
         setPrompts(parsedLoadedPrompts);
       } catch (error) {
         showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
@@ -97,9 +133,16 @@ const InitialStepper = () => {
       } finally {
         setLoading(false);
       }
+    } 
+    if (activeStep === 2) {
+      if (currentSelectedPrompt < prompts.length - 1) {
+        setCurrentSelectedPrompt(prev => prev + 1);
+      } else {
+        setActiveStep((prevActiveStep) => prevActiveStep + 1);
+      }
     }
-    setActiveStep((prevActiveStep) => prevActiveStep + 1);
-    setSkipped(newSkipped);
+    
+    // setSkipped(newSkipped);
 
     setNumTokensSelected(0);
     setNumWordsSelected(0);
@@ -114,13 +157,42 @@ const InitialStepper = () => {
   const setAnalysisContent = async (content: string, caseIdentifier: string) => {
     setLoading(true);
     try {
+      if (activeStep === 1) {
+        setJobRequests(prev => [
+          ...prev,
+          {
+            content,
+            prompts: defaultPrompts.map(defaultPrompt => ({
+              ...defaultPrompt,
+              default: true
+            }))
+          }
+        ])
+      } else if (activeStep === 2) {
+        setJobRequests(prev => {
+          const currentPrompt = prompts[currentSelectedPrompt];
+          return [
+            ...prev,
+            {
+              content,
+              prompts: [
+                {
+                  isolated: true,
+                  default: false,
+                  question: currentPrompt.prompt
+                }
+              ]
+            }
+          ]
+        })
+      }
       setDefaultContentAnalysis(content);
       setCaseIdentifier(caseIdentifier);
       // await httpsCallable(functions, 'startCaseStudyAnalysis')({
       //     content,
       //     caseIdentifier
       // })
-      handleNext();
+      await handleNext();
     } catch (error) {
       console.error(error);
     } finally {
@@ -149,6 +221,12 @@ const InitialStepper = () => {
   //   );
   // }
 
+  const getSubmitButtonText = () => {
+    if (activeStep === 1 || (activeStep === 2 && currentSelectedPrompt !== prompts.length - 1)) {
+      return "Next";
+    }
+    return "Finish";
+  }
   return (
     <div className={classes.root}>
       {
@@ -163,10 +241,14 @@ const InitialStepper = () => {
             <Grid item xs={3}>
               <List>
                   {
-                    prompts.map(prompt => {
+                    prompts.map((prompt, index) => {
                       return (
-                        <ListItem button key={prompt.id}>
+                        <ListItem style={{backgroundColor: index === currentSelectedPrompt ? 'rgb(66,66,66)' : 'rgb(48,48,48)'}} button key={prompt.id}>
                           <ListItemText primary={prompt.prompt} secondary={prompt.timeAddedStr} />
+                          {
+                              index < currentSelectedPrompt &&
+                              <CheckIcon />
+                          }
                         </ListItem>
                       )
                     })
@@ -187,6 +269,7 @@ const InitialStepper = () => {
                 selectedPages={selectedPages}
                 setSelectedPages={setSelectedPages}
                 prefixWord={activeStep === 1 ? 'Analyse' : 'Use'}
+                submitButtonText={getSubmitButtonText()}
               />
           </Grid>
         </Grid>
