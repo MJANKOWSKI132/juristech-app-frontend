@@ -15,6 +15,7 @@ import ConditionalTooltip from './ConditionalTooltip';
 import { eventBus } from '../utils/event-bus';
 import showSnackbar from '../utils/show-snackbar';
 import useReadingIndicatorPlugin from './readingIndicatorPlugin';
+import LinearProgressWithLabel from './LinearProgressWithLabel';
 
 interface PdfViewerProps {
     file: File;
@@ -230,6 +231,15 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
                             >
                                 {`${numTokensSelected} tokens selected`}
                             </Typography>
+                            <Typography
+                                style={{
+                                    color: '#fff',
+                                    textAlign: 'center'
+                                }}
+                            >
+                                {`${13500 - numTokensSelected} tokens remaining`}
+                            </Typography>
+                            <LinearProgressWithLabel value={Math.round(numTokensSelected / 135)} />
                             <Thumbnails renderThumbnailItem={renderThumbnailItem} />
                         </div>
                         <div
