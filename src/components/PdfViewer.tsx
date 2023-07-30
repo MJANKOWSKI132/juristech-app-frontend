@@ -1,12 +1,16 @@
 import { Button, Checkbox, FormControlLabel,  makeStyles } from '@material-ui/core';
 import React, { useState, useEffect, ReactElement } from 'react'
-import { RenderPage, RenderPageProps, Viewer, Worker } from '@react-pdf-viewer/core';
+import { PdfJs, RenderPage, RenderPageProps, Viewer, Worker } from '@react-pdf-viewer/core';
 import { ToolbarProps, defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
 import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
 import { pageNavigationPlugin } from '@react-pdf-viewer/page-navigation';
 import extractTextFromPDF from '../utils/extractTextFromPDF';
 import { TokenInformation } from '../models/token-information';
+import type { ToolbarSlot, TransformToolbarSlot } from '@react-pdf-viewer/toolbar';
+import type { RenderThumbnailItemProps } from '@react-pdf-viewer/thumbnail';
+import { thumbnailPlugin } from '@react-pdf-viewer/thumbnail';
+import '../index.css';
 
 interface PdfViewerProps {
     file: File;
@@ -94,6 +98,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
         }
         setAnalysisContent(contentToBeAnalysed, file.name);
     }
+
     const renderPage: RenderPage = (props: RenderPageProps) => (
         <>
             <div
@@ -126,10 +131,65 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
             {props.textLayer.children}
         </>
     );
+
+    const handleChoosePage = (e: React.ChangeEvent<HTMLInputElement>, pageIndex: number) => {
+        handlePageSelection(pageIndex);
+    };
     
+    const renderThumbnailItem = (props: RenderThumbnailItemProps) => (
+        <div
+            key={props.pageIndex}
+            className="custom-thumbnail-item"
+            data-testid={`thumbnail-${props.pageIndex}`}
+            style={{
+                backgroundColor: props.pageIndex === props.currentPage ? 'rgb(142,142,142)' : '#fff',
+                cursor: 'pointer',
+                padding: '0.5rem',
+                width: '100%',
+            }}
+        >
+            <div style={{ marginBottom: '0.5rem' }} onClick={props.onJumpToPage}>
+                {props.renderPageThumbnail}
+            </div>
+            <div
+                style={{
+                    alignItems: 'center',
+                    display: 'flex',
+                    justifyContent: 'center',
+                    margin: '0 auto',
+                    width: '100px',
+                }}
+            >
+                <div style={{ marginRight: 'auto' }}>Page {props.renderPageLabel}</div>
+                <input
+                    type="checkbox"
+                    checked={selectedPages.includes(props.pageIndex + 1)}
+                    onChange={(e) => handleChoosePage(e, props.pageIndex + 1)}
+                />
+            </div>
+        </div>
+    );
+
+    const transform: TransformToolbarSlot = (slot: ToolbarSlot) => ({
+        ...slot,
+        Download: () => <></>,
+        DownloadMenuItem: () => <></>,
+        EnterFullScreen: () => <></>,
+        EnterFullScreenMenuItem: () => <></>,
+        SwitchTheme: () => <></>,
+        SwitchThemeMenuItem: () => <></>,
+        PrintMenuItem: () => <></>,
+        OpenMenuItem: () => <></>,
+        Open: () => <></>,
+        Print: () => <></>
+    });
+
+
     const renderToolbar = (Toolbar: (props: ToolbarProps) => ReactElement) => (
         <>
-            <Toolbar />
+            <Toolbar>
+                {renderDefaultToolbar(transform)}
+            </Toolbar>
             <div
                 style={{
                     color: 'black',
@@ -140,7 +200,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
                 }}
             >
                 {`${numTokensSelected} tokens`}
-                <Button onClick={submitForAnalysis} color="primary" variant="contained" style={{padding: 0, fontSize: '12px', marginRight: '5px'}}>
+                <Button onClick={submitForAnalysis} color="primary" variant="contained" style={{padding: 0, fontSize: '12px', marginRight: '5px', backgroundColor: 'rgb(66,66,66)'}}>
                    Submit
                 </Button>
             </div>
@@ -148,22 +208,49 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
     );
 
     const defaultLayoutPluginInstance = defaultLayoutPlugin({
-        renderToolbar
+        renderToolbar,
+        sidebarTabs: defaultTabs => []
     });
-    
+
+    const { renderDefaultToolbar } = defaultLayoutPluginInstance.toolbarPluginInstance;
+    const thumbnailPluginInstance = thumbnailPlugin();
+    const { Thumbnails } = thumbnailPluginInstance;
+
     return (
         <div style={{width: '100%', overflowY: 'hidden'}}>
             {
                 fileArray &&
                 <Worker workerUrl="https://unpkg.com/pdfjs-dist@3.8.162/build/pdf.worker.min.js">
-                    <Viewer
-                        fileUrl={fileArray}
-                        plugins={[
-                            defaultLayoutPluginInstance
-                        ]}
-                        renderPage={renderPage}
-                        defaultScale={1}
-                    />
+                    <div
+                        style={{
+                            border: '1px solid rgba(0, 0, 0, 0.1)',
+                            display: 'flex',
+                            height: '100vh',
+                        }}
+                    >
+                        <div
+                            style={{
+                                borderRight: '1px solid rgba(0, 0, 0, 0.1)',
+                                width: '20%',
+                                color: 'black'
+                            }}
+                        >
+                            <Thumbnails renderThumbnailItem={renderThumbnailItem} />
+                        </div>
+                        <div
+                            style={{
+                                flex: 1,
+                                overflow: 'hidden',
+                            }}
+                        >
+                            <Viewer
+                                fileUrl={fileArray}
+                                plugins={[thumbnailPluginInstance, defaultLayoutPluginInstance]}
+                                defaultScale={1}
+                            />
+                        </div>
+                    </div>
+
                 </Worker>
             }
         </div>
