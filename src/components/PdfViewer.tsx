@@ -229,15 +229,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
                                     textAlign: 'center'
                                 }}
                             >
-                                {`${numTokensSelected} tokens selected`}
-                            </Typography>
-                            <Typography
-                                style={{
-                                    color: '#fff',
-                                    textAlign: 'center'
-                                }}
-                            >
-                                {`${13500 - numTokensSelected} tokens remaining`}
+                                {`${numWordsSelected} words selected`}
                             </Typography>
                             <LinearProgressWithLabel value={Math.round(numTokensSelected / 135)} />
                             <Thumbnails renderThumbnailItem={renderThumbnailItem} />

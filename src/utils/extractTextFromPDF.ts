@@ -45,7 +45,6 @@ extractTextFromPDF = async (fileArray: Uint8Array) => {
                 return '';
             })
         let pageText = '';
-        let numWords = 0;
         for (let i = 0; i < words.length - 1; ++i) {
             if (words[i].length === 1 && words[i + 1].length === 1)
                 continue;
@@ -54,13 +53,12 @@ extractTextFromPDF = async (fileArray: Uint8Array) => {
             if (words[i] === ' ' && punctuationSymbols.includes(words[i + 1]))
                 continue;
             pageText += words[i];
-            ++numWords;
         }
         const tokenizer = new GPT3Tokenizer({ type: 'gpt3' }); // or 'codex'
         const encoded: { bpe: number[]; text: string[] } = tokenizer.encode(pageText);
         const tokenInformation = {
             content: pageText,
-            numWords,
+            numWords: pageText.split(' ').length,
             numTokens: encoded.text.length
         } as TokenInformation;
         tokenInformationMap.set(i, tokenInformation);
