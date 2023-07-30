@@ -70,7 +70,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
     }, [file]);
 
     const handlePageSelection = (pageIndex: number) => {
-        if (numTokensSelected >= 13500 && !selectedPages.includes(pageIndex)) {
+        if (numTokensSelected + tokenInformationMap!.get(pageIndex)!.numTokens > 13500 && !selectedPages.includes(pageIndex)) {
             showSnackbar("You have reached the token limit, Please deselect a selected page to select this page", 'error', false);
             return;
         }
@@ -135,7 +135,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent, setLoad
                     control={
                         <ConditionalTooltip 
                             key={props.pageIndex}
-                            condition={numTokensSelected >= 13500 && !selectedPages.includes(props.pageIndex + 1)}
+                            condition={numTokensSelected + (tokenInformationMap?.get(props.pageIndex)?.numTokens || 0) > 13500 && !selectedPages.includes(props.pageIndex + 1)}
                             title="You have reached the word limit"
                         >
                             <Checkbox 
