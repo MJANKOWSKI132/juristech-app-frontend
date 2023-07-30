@@ -6,9 +6,11 @@ import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
 import { pageNavigationPlugin } from '@react-pdf-viewer/page-navigation';
 import extractTextFromPDF from '../utils/extractTextFromPDF';
+import { TokenInformation } from '../models/token-information';
 
 interface PdfViewerProps {
     file: File;
+    setAnalysisContent: (content: string) => void;
 }
 
 const useStyles = makeStyles({
@@ -33,12 +35,13 @@ const useStyles = makeStyles({
     checked: {}, // Required to make the "&$checked" selector work
 });
 
-const PdfViewer: React.FC<PdfViewerProps> = ({ file }) => {
+const PdfViewer: React.FC<PdfViewerProps> = ({ file, setAnalysisContent }) => {
     const classes = useStyles();
     const [fileArray, setFileArray] = useState<Uint8Array>();
     const [selectedPages, setSelectedPages] = useState<number[]>([]);
-    const [pageTextMap, setPageTextMap] = useState<Map<number, string>>();
+    const [tokenInformationMap, setTokenInformationMap] = useState<Map<number, TokenInformation>>()
     const [numWordsSelected, setNumWordsSelected] = useState(0);
+    const [numTokensSelected, setNumTokensSelected] = useState(0);
 
     useEffect(() => {
         // Load the PDF file and get the number of pages
@@ -47,7 +50,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file }) => {
           const uint8Array = new Uint8Array(arrayBuffer);
           setFileArray(uint8Array)
           const map = await extractTextFromPDF(new Uint8Array(await file.arrayBuffer()));
-          setPageTextMap(map);
+          setTokenInformationMap(map);
         //   const pdf = await pdfjs.getDocument(uint8Array).promise;
         //   setNumPages(pdf.numPages);
         };
@@ -57,22 +60,37 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file }) => {
 
     const handlePageSelection = (pageIndex: number) => {
         setSelectedPages(prevSelectedPages => {
-            let newSelected = [] as number[];
             if (prevSelectedPages.includes(pageIndex)) {
-                newSelected = prevSelectedPages.filter(page => page !== pageIndex);
+                setNumWordsSelected(prevNumWordsSelected => {
+                    return prevNumWordsSelected - tokenInformationMap!.get(pageIndex)!.numWords;
+                })
+                setNumTokensSelected(prevNumTokensSelected => {
+                    return prevNumTokensSelected - tokenInformationMap!.get(pageIndex)!.numTokens;
+                })
+                return prevSelectedPages.filter(page => page !== pageIndex);
             } else {
-                newSelected = [...prevSelectedPages, pageIndex];
+                setNumWordsSelected(prevNumWordsSelected => {
+                    return prevNumWordsSelected + tokenInformationMap!.get(pageIndex)!.numWords;
+                })
+                setNumTokensSelected(prevNumTokensSelected => {
+                    return prevNumTokensSelected + tokenInformationMap!.get(pageIndex)!.numTokens;
+                })
+                return [...prevSelectedPages, pageIndex];
             }
-            let currentSum = 0;
-            newSelected.forEach(idx => {
-                if (pageTextMap && pageTextMap.get(idx))
-                    currentSum += pageTextMap.get(idx)!.split(' ').length;
-            })
-            setNumWordsSelected(currentSum);
-            return newSelected;
         })
     }
 
+    const submitForAnalysis = async () => {
+        if (numTokensSelected > 13500) {
+            window.alert("You have selected too many tokens!");
+            return;
+        }
+        let contentToBeAnalysed = "";
+        for (const selectedPageIndex of selectedPages) {
+            contentToBeAnalysed += tokenInformationMap!.get(selectedPageIndex)!.content;
+        }
+        setAnalysisContent(contentToBeAnalysed);
+    }
     const renderPage: RenderPage = (props: RenderPageProps) => (
         <>
             <div
@@ -88,6 +106,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file }) => {
                 <FormControlLabel
                     control={
                         <Checkbox 
+                            disabled={numTokensSelected >= 13500 && !selectedPages.includes(props.pageIndex + 1)}
                             checked={selectedPages.includes(props.pageIndex + 1)} 
                             onChange={() => handlePageSelection(props.pageIndex + 1)} 
                             name="selectedPage" 
@@ -112,13 +131,13 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ file }) => {
                 style={{
                     color: 'black',
                     display: 'flex',
-                    width: '15vw',
+                    width: '20vw',
                     textAlign: 'center',
                     justifyContent: 'space-between'
                 }}
             >
-                {`${numWordsSelected} words`}
-                <Button color="primary" variant="contained" style={{padding: 0, fontSize: '12px', marginRight: '5px'}}>
+                {`${numTokensSelected} tokens`}
+                <Button onClick={submitForAnalysis} color="primary" variant="contained" style={{padding: 0, fontSize: '12px', marginRight: '5px'}}>
                    Submit
                 </Button>
             </div>

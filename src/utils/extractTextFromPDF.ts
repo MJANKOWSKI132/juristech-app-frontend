@@ -1,6 +1,8 @@
 import * as pdfjs from 'pdfjs-dist';
+import { TokenInformation } from '../models/token-information';
+import GPT3Tokenizer from 'gpt3-tokenizer';
 
-let extractTextFromPDF: (fileArray: Uint8Array) => Promise<Map<number, string>>;
+let extractTextFromPDF: (fileArray: Uint8Array) => Promise<Map<number, TokenInformation>>;
 
 const punctuationSymbols = [
     ';',   // Semicolon
@@ -30,7 +32,7 @@ extractTextFromPDF = async (fileArray: Uint8Array) => {
     const pdf = await pdfjs.getDocument(fileArray).promise;
     const pageCount = pdf.numPages;
 
-    const textMap = new Map<number, string>();
+    const tokenInformationMap = new Map<number, TokenInformation>();
     for (let i = 1; i <= pageCount; ++i) {
         const page = await pdf.getPage(i);
         const textContent = await page.getTextContent();
@@ -43,6 +45,7 @@ extractTextFromPDF = async (fileArray: Uint8Array) => {
                 return '';
             })
         let pageText = '';
+        let numWords = 0;
         for (let i = 0; i < words.length - 1; ++i) {
             if (words[i].length === 1 && words[i + 1].length === 1)
                 continue;
@@ -51,10 +54,18 @@ extractTextFromPDF = async (fileArray: Uint8Array) => {
             if (words[i] === ' ' && punctuationSymbols.includes(words[i + 1]))
                 continue;
             pageText += words[i];
+            ++numWords;
         }
-        textMap.set(i, pageText);
+        const tokenizer = new GPT3Tokenizer({ type: 'gpt3' }); // or 'codex'
+        const encoded: { bpe: number[]; text: string[] } = tokenizer.encode(pageText);
+        const tokenInformation = {
+            content: pageText,
+            numWords,
+            numTokens: encoded.text.length
+        } as TokenInformation;
+        tokenInformationMap.set(i, tokenInformation);
     }
-    return textMap;
+    return tokenInformationMap;
 }
 
 export default extractTextFromPDF;

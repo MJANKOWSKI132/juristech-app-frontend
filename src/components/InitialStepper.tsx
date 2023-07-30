@@ -4,9 +4,12 @@ import Stepper from '@material-ui/core/Stepper';
 import Step from '@material-ui/core/Step';
 import StepLabel from '@material-ui/core/StepLabel';
 import Upload from './Upload';
-import { Box } from '@material-ui/core';
+import { Box, Typography } from '@material-ui/core';
 // import { Document, Page, pdfjs } from 'react-pdf';
 import PdfViewer from './PdfViewer';
+import Lottie from 'react-lottie';
+import { defaultOptions } from '../utils/default-lottie-options';
+import aiBasedIntelligenceLottie from '../lottie/ai-based-intelligence.json';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -25,16 +28,23 @@ const useStyles = makeStyles((theme: Theme) =>
       marginTop: theme.spacing(1),
       marginBottom: theme.spacing(1),
     },
+    lottieContainer: {
+      width: '80%',
+      display: 'flex',
+      justifyContent: 'center',
+      alignItems: 'center',
+      overflow: 'hidden', // Add overflow: hidden to prevent animation cutoff
+    },
   }),
 );
 
 function getSteps() {
-  return ['Upload case study', 'Select pages/prompts for analysis', 'Submit for analysis'];
+  return ['Upload case study', 'Select pages/prompts for analysis', 'Wait for analysis to complete'];
 }
 
 const InitialStepper = () => {
   const classes = useStyles();
-  const [activeStep, setActiveStep] = useState(0);
+  const [activeStep, setActiveStep] = useState(2);
   const [skipped, setSkipped] = useState(new Set<number>());
   const steps = getSteps();
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
@@ -50,6 +60,11 @@ const InitialStepper = () => {
 
   const setFile = (file: File) => {
     setDroppedFile(file);
+    handleNext();
+  }
+
+  const setAnalysisContent = async (content: string) => {
+    console.log(content);
     handleNext();
   }
 
@@ -69,7 +84,20 @@ const InitialStepper = () => {
       }
       {
         activeStep === 1 && droppedFile &&
-        <PdfViewer file={droppedFile} />
+        <PdfViewer file={droppedFile} setAnalysisContent={setAnalysisContent} />
+      }
+      {
+        activeStep === 2 &&
+        <div style={{width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', flexDirection: 'column'}}>
+            <div className={classes.lottieContainer}>
+              <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: aiBasedIntelligenceLottie}} />
+            </div>
+            <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginBottom: '20px'}}>
+                <Typography variant="h6">
+                    We're working on analysing your case study! Stick around and you'll get notified when it's complete
+                </Typography>
+            </div>
+        </div>
       }
       <Box width="100%" flexGrow={1}>
         <Stepper activeStep={activeStep}>
