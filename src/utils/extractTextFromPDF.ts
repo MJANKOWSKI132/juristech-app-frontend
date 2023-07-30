@@ -1,6 +1,6 @@
 import * as pdfjs from 'pdfjs-dist';
 
-let extractTextFromPDF: (file: File) => Promise<string>;
+let extractTextFromPDF: (fileArray: Uint8Array) => Promise<Map<number, string>>;
 
 const punctuationSymbols = [
     ';',   // Semicolon
@@ -26,15 +26,11 @@ const punctuationSymbols = [
     '#'    // Hash/Pound
 ];
 
-extractTextFromPDF = async pdfFile => {
-    const arrayBuffer = await pdfFile.arrayBuffer();
-    const uint8Array = new Uint8Array(arrayBuffer);
-
-    const pdf = await pdfjs.getDocument(uint8Array).promise;
+extractTextFromPDF = async (fileArray: Uint8Array) => {
+    const pdf = await pdfjs.getDocument(fileArray).promise;
     const pageCount = pdf.numPages;
 
-    let strRes = "";
-
+    const textMap = new Map<number, string>();
     for (let i = 1; i <= pageCount; ++i) {
         const page = await pdf.getPage(i);
         const textContent = await page.getTextContent();
@@ -46,6 +42,7 @@ extractTextFromPDF = async pdfFile => {
                 }
                 return '';
             })
+        let pageText = '';
         for (let i = 0; i < words.length - 1; ++i) {
             if (words[i].length === 1 && words[i + 1].length === 1)
                 continue;
@@ -53,11 +50,11 @@ extractTextFromPDF = async pdfFile => {
                 continue;
             if (words[i] === ' ' && punctuationSymbols.includes(words[i + 1]))
                 continue;
-            strRes += words[i].replace(/the\s+/ig, "").replace(/The\s+/ig, "");
+            pageText += words[i];
         }
+        textMap.set(i, pageText);
     }
-    console.log(strRes);
-    return strRes;
+    return textMap;
 }
 
 export default extractTextFromPDF;
