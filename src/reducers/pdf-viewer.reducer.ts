@@ -3,7 +3,7 @@ import { ITokenInformation } from "../models/token-information";
 import { Actions } from "../types";
 
 interface PdfViewerState {
-    analysisContent: string;
+    analysisContent: string | null;
     loading: boolean;
     numWordsSelected: number;
     numTokensSelected: number;
@@ -15,7 +15,7 @@ interface PdfViewerState {
 }
 
 const initialState = {
-    analysisContent: '',
+    analysisContent: null,
     loading: false,
     numWordsSelected: 0,
     numTokensSelected: 0,
@@ -71,6 +71,36 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
         }
         case 'COMPLETE_REFRESH_PDF_VIEWER': {
             return initialState;
+        }
+        case 'START_RETRIEVE_DEFAULT_PROMPTS': {
+            return {
+                ...state,
+                loading: true
+            }
+        }
+        case 'FINISH_RETRIEVE_DEFAULT_PROMPTS': {
+            return {
+                ...state,
+                loading: false
+            }
+        }
+        case 'START_RETRIEVE_CUSTOM_PROMPTS': {
+            return {
+                ...state,
+                loading: true
+            }
+        }
+        case 'FINISH_RETRIEVE_CUSTOM_PROMPTS': {
+            return {
+                ...state,
+                loading: false
+            }
+        }
+        case 'CONTENT_SELECTED': {
+            return {
+                ...state,
+                analysisContent: action.contentToBeAnalysed
+            }
         }
         default:
             return state;

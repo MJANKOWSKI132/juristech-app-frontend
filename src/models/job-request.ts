@@ -1,8 +1,11 @@
+export interface ISimplePrompt {
+    prompt: string;
+    isolated: boolean;
+}
+
 export interface IJobRequest {
     content: string;
-    prompts: {
-        question: string;
-        isolated: boolean;
-        default: boolean;
-    }[];
+    caseIdentifier?: string;
+    defaultCaseSummary: boolean;
+    prompts: ISimplePrompt[];
 }

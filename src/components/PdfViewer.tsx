@@ -18,7 +18,7 @@ import { useDispatch } from 'react-redux';
 import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
 import { Actions } from '../types';
-import { loadPdfFile } from '../thunks/load-pdf-file.thunk';
+import { loadPdfFile } from '../actions/load-pdf-file.action';
 
 const useStyles = makeStyles({
     zoomIcon: {
@@ -94,6 +94,10 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
         for (const selectedPageIndex of selectedPages) {
             contentToBeAnalysed += tokenInformationMap!.get(selectedPageIndex)!.content;
         }
+        dispatch({
+            type: 'CONTENT_SELECTED',
+            contentToBeAnalysed
+        } as Actions)
         // setAnalysisContent(contentToBeAnalysed, file.name); // TODO: fix
     }
     

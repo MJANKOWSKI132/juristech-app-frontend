@@ -5,4 +5,6 @@ export interface IAnalysisJobHistory {
     timeFinishedStr: string;
     caseIdentifier: string;
     timeStarted: Date;
+    customPromptsAnswers: string[];
+    linkId: string | undefined;
 }

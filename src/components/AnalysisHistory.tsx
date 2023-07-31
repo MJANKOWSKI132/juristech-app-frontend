@@ -46,10 +46,11 @@ const AnalysisHistory = () => {
                 where('userId', '==', user.uid), 
                 where('status', '==', 'COMPLETED'),
                 orderBy('timeStarted', 'desc')
+                // TODO: orderBy prompt order
             );
             const querySnapshot = await getDocs(q);
 
-            setHistory(querySnapshot.docs.map(doc => {
+            const allJobs = querySnapshot.docs.map(doc => {
                 const data = doc.data();   
                 const date = (data.timeFinished as Timestamp).toDate();
                 return {
@@ -58,9 +59,23 @@ const AnalysisHistory = () => {
                     result: data.result,
                     timeFinishedStr: formatDate(date),
                     timeStarted: data.timeStarted,
-                    caseIdentifier: data.caseIdentifier
+                    caseIdentifier: data.caseIdentifier,
+                    customPromptsAnswers: [],
+                    linkId: data.linkId
                 } as IAnalysisJobHistory
-            }))
+            });
+            const mainJobs = allJobs.filter(job => !job.linkId);
+            for (const job of allJobs) {
+                if (!job.linkId)
+                    continue;
+                const correspondingMainJob = mainJobs.find(mainJob => mainJob.id === job.linkId);
+                if (!correspondingMainJob) {
+                    throw new Error(`Could not find a corresponding main job with ID: ${job.linkId}`);
+                }
+                correspondingMainJob.customPromptsAnswers ||= [];
+                correspondingMainJob.customPromptsAnswers.push(job.result);
+            }
+            setHistory(mainJobs);
         } catch (error) {
             console.error(error);
         } finally {
@@ -178,31 +193,43 @@ const AnalysisHistory = () => {
                                                     </React.Fragment>
                                                 );
                                             })} */}
-                                            {job.result.split('\n').map((txt, txtIdx) => {
-                                                return (
-                                                    <>
-                                                        {txt}
-                                                        <br />
-                                                        {/* {txt.split('\n').map((txt2, txt2Idx) => {
-                                                            // if (txt2Idx === 0) {
-                                                            //     return (
-                                                            //         <>
-                                                            //             <strong>{txt2}</strong>
-                                                            //             <br />
-                                                            //         </>
-                                                            //     )
-                                                            // }
-                                                            return (
-                                                                <>
-                                                                    {txt2}
-                                                                    <br />
-                                                                    <br />
-                                                                </>
-                                                            )
-                                                        })} */}
-                                                    </>
-                                                )
-                                            })}
+                                            <>
+                                                {job.result.split('\n').map((txt, txtIdx) => {
+                                                    return (
+                                                        <>
+                                                            {txt}
+                                                            <br />
+                                                            {/* {txt.split('\n').map((txt2, txt2Idx) => {
+                                                                // if (txt2Idx === 0) {
+                                                                //     return (
+                                                                //         <>
+                                                                //             <strong>{txt2}</strong>
+                                                                //             <br />
+                                                                //         </>
+                                                                //     )
+                                                                // }
+                                                                return (
+                                                                    <>
+                                                                        {txt2}
+                                                                        <br />
+                                                                        <br />
+                                                                    </>
+                                                                )
+                                                            })} */}
+                                                        </>
+                                                    )
+                                                })}
+                                                <hr />
+                                                {
+                                                    job.customPromptsAnswers.map((customAnswer, customAnswerIndex) => {
+                                                        return (
+                                                            <>
+                                                                {customAnswer}
+                                                            </>
+                                                        )
+                                                    })
+                                                }
+                                            </>
                                         </Typography>
                                     </AccordionDetails>
                                 </Accordion>
