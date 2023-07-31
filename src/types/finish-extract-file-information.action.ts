@@ -1,6 +1,6 @@
-import { TokenInformation } from "../models/token-information";
+import { ITokenInformation } from "../models/token-information";
 
 export interface FinishExtractFileInformationAction {
     type: 'FINISH_EXTRACT_FILE_INFORMATION',
-    fileInformation: Map<number, TokenInformation>;
+    fileInformation: Map<number, ITokenInformation>;
 }

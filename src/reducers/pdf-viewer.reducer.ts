@@ -1,4 +1,4 @@
-import { TokenInformation } from "../models/token-information";
+import { ITokenInformation } from "../models/token-information";
 import { Actions } from "../types";
 
 interface PdfViewerState {
@@ -7,7 +7,7 @@ interface PdfViewerState {
     numWordsSelected: number;
     numTokensSelected: number;
     selectedPages: number[];
-    tokenInformationMap: Map<number, TokenInformation>;
+    tokenInformationMap: Map<number, ITokenInformation>;
 }
 
 const initialState = {

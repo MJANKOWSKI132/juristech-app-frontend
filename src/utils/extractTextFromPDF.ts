@@ -1,8 +1,8 @@
 import * as pdfjs from 'pdfjs-dist';
-import { TokenInformation } from '../models/token-information';
+import { ITokenInformation } from '../models/token-information';
 import GPT3Tokenizer from 'gpt3-tokenizer';
 
-let extractTextFromPDF: (fileArray: Uint8Array) => Promise<Map<number, TokenInformation>>;
+let extractTextFromPDF: (file: File) => Promise<Map<number, ITokenInformation>>;
 
 const punctuationSymbols = [
     ';',   // Semicolon
@@ -28,11 +28,13 @@ const punctuationSymbols = [
     '#'    // Hash/Pound
 ];
 
-extractTextFromPDF = async (fileArray: Uint8Array) => {
-    const pdf = await pdfjs.getDocument(fileArray).promise;
+extractTextFromPDF = async (file: File) => {
+    const fileArray = await file.arrayBuffer();
+    const uint8Array = new Uint8Array(fileArray);
+    const pdf = await pdfjs.getDocument(uint8Array).promise;
     const pageCount = pdf.numPages;
 
-    const tokenInformationMap = new Map<number, TokenInformation>();
+    const tokenInformationMap = new Map<number, ITokenInformation>();
     for (let i = 1; i <= pageCount; ++i) {
         const page = await pdf.getPage(i);
         const textContent = await page.getTextContent();
@@ -60,7 +62,7 @@ extractTextFromPDF = async (fileArray: Uint8Array) => {
             content: pageText,
             numWords: pageText.split(' ').length,
             numTokens: encoded.text.length
-        } as TokenInformation;
+        } as ITokenInformation;
         tokenInformationMap.set(i, tokenInformation);
     }
     return tokenInformationMap;

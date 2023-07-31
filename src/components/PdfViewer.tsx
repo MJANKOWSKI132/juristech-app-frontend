@@ -5,7 +5,7 @@ import { ToolbarProps, defaultLayoutPlugin } from '@react-pdf-viewer/default-lay
 import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
 import extractTextFromPDF from '../utils/extractTextFromPDF';
-import { TokenInformation } from '../models/token-information';
+import { ITokenInformation } from '../models/token-information';
 import type { ToolbarSlot, TransformToolbarSlot } from '@react-pdf-viewer/toolbar';
 import type { RenderThumbnailItemProps } from '@react-pdf-viewer/thumbnail';
 import { thumbnailPlugin } from '@react-pdf-viewer/thumbnail';
@@ -77,7 +77,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
             const arrayBuffer = await file.arrayBuffer();
             const uint8Array = new Uint8Array(arrayBuffer);
             setFileArray(uint8Array)
-            const fileInformation = await extractTextFromPDF(new Uint8Array(await file.arrayBuffer()));
+            const fileInformation = await extractTextFromPDF(file);
             dispatch({
                 type: 'FINISH_EXTRACT_FILE_INFORMATION',
                 fileInformation
