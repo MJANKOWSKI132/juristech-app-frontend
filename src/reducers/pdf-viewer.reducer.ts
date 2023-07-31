@@ -69,6 +69,9 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                 selectedPages: []
             }
         }
+        case 'COMPLETE_REFRESH_PDF_VIEWER': {
+            return initialState;
+        }
         default:
             return state;
     }

@@ -1,9 +1,11 @@
-import { FinishExtractFileInformationAction } from "./finish-extract-file-information.action";
-import { StartExtractFileInformationAction } from "./start-extract-file-information.action";
-import { PageSelectionAction } from "./page-selection-action";
-import { RefreshPdfViewerAction } from "./refresh-pdf-viewer.action";
+import { FinishExtractFileInformation } from "./finish-extract-file-information.type";
+import { StartExtractFileInformation } from "./start-extract-file-information.type";
+import { PageSelectionAction } from "./page-selection.type";
+import { RefreshPdfViewerAction } from "./refresh-pdf-viewer.type";
+import { CompleteRefreshPdfViewer } from "./complete-refresh-pdf-viewer.type";
 
-export type Actions = StartExtractFileInformationAction 
-    | FinishExtractFileInformationAction
+export type Actions = StartExtractFileInformation
+    | FinishExtractFileInformation
     | PageSelectionAction
-    | RefreshPdfViewerAction;
+    | RefreshPdfViewerAction
+    | CompleteRefreshPdfViewer;

@@ -74,6 +74,9 @@ const InitialStepper = () => {
   const dispatch = useDispatch();
 
   useEffect(() => {
+    dispatch({
+      type: 'COMPLETE_REFRESH_PDF_VIEWER'
+    } as Actions)
     const retrieveDefaultPrompts = async () => {
       // setLoading(true);
       try {
