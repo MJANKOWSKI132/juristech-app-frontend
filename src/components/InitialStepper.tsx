@@ -68,8 +68,9 @@ const InitialStepper = () => {
   const [currentSelectedPrompt, setCurrentSelectedPrompt] = useState(0);
   const [defaultPrompts, setDefaultPrompts] = useState<ISimplePrompt[]>([]);
   const [jobRequests, setJobRequests] = useState<IJobRequest[]>([]);
+  const [pageSelections, setPageSelections] = useState<{[key: string]: number[]}>({});
   
-  const { loading, analysisContent } = useSelector((state: RootState) => state.pdfViewer);
+  const { loading, analysisContent, selectedPages } = useSelector((state: RootState) => state.pdfViewer);
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -188,6 +189,17 @@ const InitialStepper = () => {
     } as Actions)
   };
 
+  useEffect(() => {
+    if (activeStep !== 2)
+      return;
+    setPageSelections(prev => {
+      const newKey = `${currentSelectedPrompt}`;
+      const ret = {...prev};
+      ret[newKey] = [...selectedPages];
+      return ret;
+    })
+  }, [currentSelectedPrompt, activeStep, selectedPages]);
+
   const setFile = (file: File) => {
     setCaseIdentifier(file.name)
     setDroppedFile(file);
@@ -287,7 +299,10 @@ const InitialStepper = () => {
                     prompts.map((prompt, index) => {
                       return (
                         <ListItem style={{backgroundColor: index === currentSelectedPrompt ? 'rgb(66,66,66)' : 'rgb(48,48,48)'}} key={prompt.id}>
-                          <ListItemText primary={prompt.prompt} secondary={prompt.timeAddedStr} />
+                          <ListItemText 
+                            primary={prompt.prompt} 
+                            secondary={Object.keys(pageSelections).includes(`${index}`) && pageSelections[index]!.length > 0 ? `Pages ${pageSelections[index]!.join(', ')}` : 'No pages selected'} 
+                          />
                           {
                               index < currentSelectedPrompt &&
                               <CheckIcon />
