@@ -18,6 +18,7 @@ import { useDispatch } from 'react-redux';
 import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
 import { Actions } from '../types';
+import { loadPdfFile } from '../thunks/load-pdf-file.thunk';
 
 const useStyles = makeStyles({
     zoomIcon: {
@@ -60,31 +61,17 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
     submitButtonText
 }) => {
     const classes = useStyles();
-    const [fileArray, setFileArray] = useState<Uint8Array>();
     const dispatch = useDispatch();
     const { 
         numTokensSelected, 
         numWordsSelected, 
         selectedPages, 
-        tokenInformationMap 
+        tokenInformationMap,
+        fileArray
     } = useSelector((state: RootState) => state.pdfViewer);
 
-    useEffect(() => {
-        const loadPdfFile = async () => {
-            dispatch({
-                type: 'START_EXTRACT_FILE_INFORMATION'
-            } as Actions)
-            const arrayBuffer = await file.arrayBuffer();
-            const uint8Array = new Uint8Array(arrayBuffer);
-            setFileArray(uint8Array)
-            const fileInformation = await extractTextFromPDF(file);
-            dispatch({
-                type: 'FINISH_EXTRACT_FILE_INFORMATION',
-                fileInformation
-            } as Actions)
-        };
-    
-        loadPdfFile();
+    useEffect(() => {    
+        dispatch<any>(loadPdfFile(file));
     }, []);
 
     const handlePageSelection = (pageIndex: number) => {

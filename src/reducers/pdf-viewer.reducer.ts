@@ -1,3 +1,4 @@
+import { IPrompt } from "../models/prompt";
 import { ITokenInformation } from "../models/token-information";
 import { Actions } from "../types";
 
@@ -8,6 +9,9 @@ interface PdfViewerState {
     numTokensSelected: number;
     selectedPages: number[];
     tokenInformationMap: Map<number, ITokenInformation>;
+    defaultPrompts: IPrompt[];
+    customUserPrompts: IPrompt[];
+    fileArray: Uint8Array | null
 }
 
 const initialState = {
@@ -16,7 +20,10 @@ const initialState = {
     numWordsSelected: 0,
     numTokensSelected: 0,
     selectedPages: [],
-    tokenInformationMap: new Map()
+    tokenInformationMap: new Map(),
+    defaultPrompts: [],
+    customUserPrompts: [],
+    fileArray: null
 } as PdfViewerState;
 
 const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState => {
@@ -28,10 +35,12 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
             }
         }
         case 'FINISH_EXTRACT_FILE_INFORMATION': {
+            const { fileArray, fileInformation } = action;
             return {
                 ...state,
                 loading: false,
-                tokenInformationMap: action.fileInformation
+                tokenInformationMap: fileInformation,
+                fileArray
             }
         }
         case 'PAGE_SELECTION': {
