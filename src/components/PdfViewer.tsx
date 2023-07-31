@@ -1,10 +1,9 @@
 import { Button, Checkbox, FormControlLabel,  Typography,  makeStyles } from '@material-ui/core';
 import React, { useState, useEffect, ReactElement } from 'react'
-import { PdfJs, RenderPage, RenderPageProps, Viewer, Worker } from '@react-pdf-viewer/core';
+import { Viewer, Worker } from '@react-pdf-viewer/core';
 import { ToolbarProps, defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
 import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
-import { pageNavigationPlugin } from '@react-pdf-viewer/page-navigation';
 import extractTextFromPDF from '../utils/extractTextFromPDF';
 import { TokenInformation } from '../models/token-information';
 import type { ToolbarSlot, TransformToolbarSlot } from '@react-pdf-viewer/toolbar';
@@ -12,10 +11,13 @@ import type { RenderThumbnailItemProps } from '@react-pdf-viewer/thumbnail';
 import { thumbnailPlugin } from '@react-pdf-viewer/thumbnail';
 import '../index.css';
 import ConditionalTooltip from './ConditionalTooltip';
-import { eventBus } from '../utils/event-bus';
 import showSnackbar from '../utils/show-snackbar';
 import useReadingIndicatorPlugin from './readingIndicatorPlugin';
 import LinearProgressWithLabel from './LinearProgressWithLabel';
+import { useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
+import { RootState } from '../reducers';
+import { Actions } from '../types';
 
 const useStyles = makeStyles({
     zoomIcon: {
@@ -48,17 +50,17 @@ const useStyles = makeStyles({
 
 interface PdfViewerProps {
     file: File;
-    setAnalysisContent: (content: string, caseIdentifier: string) => void;
-    setLoading: (loading: boolean) => void;
+    // setAnalysisContent: (content: string, caseIdentifier: string) => void;
+    // setLoading: (loading: boolean) => void;
 
-    numTokensSelected: number;
-    setNumTokensSelected: React.Dispatch<React.SetStateAction<number>>;
+    // numTokensSelected: number;
+    // setNumTokensSelected: React.Dispatch<React.SetStateAction<number>>;
 
-    numWordsSelected: number;
-    setNumWordsSelected: React.Dispatch<React.SetStateAction<number>>;
+    // numWordsSelected: number;
+    // setNumWordsSelected: React.Dispatch<React.SetStateAction<number>>;
 
-    selectedPages: number[];
-    setSelectedPages: React.Dispatch<React.SetStateAction<number[]>>;
+    // selectedPages: number[];
+    // setSelectedPages: React.Dispatch<React.SetStateAction<number[]>>;
 
     prefixWord: string;
     submitButtonText: string;
@@ -66,30 +68,28 @@ interface PdfViewerProps {
 
 const PdfViewer: React.FC<PdfViewerProps> = ({ 
     file, 
-    setAnalysisContent, 
-    setLoading, 
-    numWordsSelected, 
-    setNumWordsSelected,
-    numTokensSelected,
-    setNumTokensSelected,
-    selectedPages,
-    setSelectedPages,
     prefixWord,
     submitButtonText
 }) => {
     const classes = useStyles();
     const [fileArray, setFileArray] = useState<Uint8Array>();
     const [tokenInformationMap, setTokenInformationMap] = useState<Map<number, TokenInformation>>()
+    const dispatch = useDispatch();
+    const { loading, numTokensSelected, numWordsSelected, selectedPages } = useSelector((state: RootState) => state.pdfViewer);
 
     useEffect(() => {
         const loadPdfFile = async () => {
-            setLoading(true);
+            dispatch({
+                type: 'START_EXTRACT_FILE_INFORMATION'
+            })
             const arrayBuffer = await file.arrayBuffer();
             const uint8Array = new Uint8Array(arrayBuffer);
             setFileArray(uint8Array)
             const map = await extractTextFromPDF(new Uint8Array(await file.arrayBuffer()));
             setTokenInformationMap(map);
-            setLoading(false);
+            dispatch({
+                type: 'FINISH_EXTRACT_FILE_INFORMATION'
+            })
         };
     
         loadPdfFile();
@@ -100,28 +100,10 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
             showSnackbar("You have reached the token limit, Please deselect a selected page to select this page", 'error', false);
             return;
         }
-        const pageIsSelected = selectedPages.includes(pageIndex);
-        setSelectedPages(prevSelectedPages => {
-            if (pageIsSelected) {
-                return prevSelectedPages.filter(page => page !== pageIndex);
-            } else {
-                return [...prevSelectedPages, pageIndex];
-            }
-        })
-        setNumWordsSelected(prevNumWordsSelected => {
-            if (pageIsSelected) {
-                return prevNumWordsSelected - tokenInformationMap!.get(pageIndex)!.numWords;
-            } else {
-                return prevNumWordsSelected + tokenInformationMap!.get(pageIndex)!.numWords;
-            }
-        })
-        setNumTokensSelected(prevNumTokensSelected => {
-            if (pageIsSelected) {
-                return prevNumTokensSelected - tokenInformationMap!.get(pageIndex)!.numTokens;
-            } else {
-                return prevNumTokensSelected + tokenInformationMap!.get(pageIndex)!.numTokens;
-            }
-        })
+        dispatch({
+            type: 'PAGE_SELECTION',
+            pageIndex
+        } as Actions)
     }
 
     const submitForAnalysis = async () => {
@@ -133,7 +115,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
         for (const selectedPageIndex of selectedPages) {
             contentToBeAnalysed += tokenInformationMap!.get(selectedPageIndex)!.content;
         }
-        setAnalysisContent(contentToBeAnalysed, file.name);
+        // setAnalysisContent(contentToBeAnalysed, file.name); // TODO: fix
     }
     
     const renderThumbnailItem = (props: RenderThumbnailItemProps) => (

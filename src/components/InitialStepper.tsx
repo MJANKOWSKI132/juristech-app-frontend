@@ -18,6 +18,10 @@ import showSnackbar from '../utils/show-snackbar';
 import { IPrompt } from '../models/prompt';
 import CheckIcon from '@material-ui/icons/Check';
 import { IJobRequest } from '../models/job-request';
+import { useSelector } from 'react-redux';
+import { RootState } from '../reducers';
+import { useDispatch } from 'react-redux';
+import { Actions } from '../types';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -59,20 +63,19 @@ const InitialStepper = () => {
   const [skipped, setSkipped] = useState(new Set<number>());
   const steps = getSteps();
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
-  const [loading, setLoading] = useState(false);
   const [defaultContentAnalysis, setDefaultContentAnalysis] = useState('');
   const [caseIdentifier, setCaseIdentifier] = useState('');
-  const [numWordsSelected, setNumWordsSelected] = useState(0);
-  const [numTokensSelected, setNumTokensSelected] = useState(0);
-  const [selectedPages, setSelectedPages] = useState<number[]>([]);
   const [prompts, setPrompts] = useState<IPrompt[]>([]);
   const [currentSelectedPrompt, setCurrentSelectedPrompt] = useState(0);
   const [defaultPrompts, setDefaultPrompts] = useState<{ question: string, isolated: boolean }[]>([]);
   const [jobRequests, setJobRequests] = useState<IJobRequest[]>([]);
 
+  const { loading, numTokensSelected, numWordsSelected, selectedPages } = useSelector((state: RootState) => state.pdfViewer);
+  const dispatch = useDispatch();
+
   useEffect(() => {
     const retrieveDefaultPrompts = async () => {
-      setLoading(true);
+      // setLoading(true);
       try {
         const q = query(
           collection(firestore, 'PROMPTS'),
@@ -93,7 +96,7 @@ const InitialStepper = () => {
         showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
         console.error(error);
       } finally {
-        setLoading(false);
+        // setLoading(false);
       }
     }
     retrieveDefaultPrompts();
@@ -108,7 +111,7 @@ const InitialStepper = () => {
       setActiveStep((prevActiveStep) => prevActiveStep + 1);
     }
     if (activeStep === 1) {
-      setLoading(true);
+      // setLoading(true);
       try {
         const q = query(
           collection(firestore, 'PROMPTS'),
@@ -131,7 +134,7 @@ const InitialStepper = () => {
         showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
         console.error(error);
       } finally {
-        setLoading(false);
+        // setLoading(false);
       }
     } 
     if (activeStep === 2) {
@@ -144,9 +147,9 @@ const InitialStepper = () => {
     
     // setSkipped(newSkipped);
 
-    setNumTokensSelected(0);
-    setNumWordsSelected(0);
-    setSelectedPages([]);
+    dispatch({
+      type: 'REFRESH_PDF_VIEWER'
+    } as Actions)
   };
 
   const setFile = (file: File) => {
@@ -155,7 +158,7 @@ const InitialStepper = () => {
   }
 
   const setAnalysisContent = async (content: string, caseIdentifier: string) => {
-    setLoading(true);
+    // setLoading(true);
     try {
       if (activeStep === 1) {
         setJobRequests(prev => [
@@ -196,7 +199,7 @@ const InitialStepper = () => {
     } catch (error) {
       console.error(error);
     } finally {
-      setLoading(false);
+      // setLoading(false);
     }
   }
 
@@ -259,15 +262,7 @@ const InitialStepper = () => {
 
           <Grid item xs={activeStep === 1 ? 12 : 9}>
               <PdfViewer 
-                setLoading={setLoading} 
                 file={droppedFile} 
-                setAnalysisContent={setAnalysisContent} 
-                numWordsSelected={numWordsSelected}
-                numTokensSelected={numTokensSelected}
-                setNumWordsSelected={setNumWordsSelected}
-                setNumTokensSelected={setNumTokensSelected}
-                selectedPages={selectedPages}
-                setSelectedPages={setSelectedPages}
                 prefixWord={activeStep === 1 ? 'Analyse' : 'Use'}
                 submitButtonText={getSubmitButtonText()}
               />

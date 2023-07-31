@@ -1,0 +1,65 @@
+import { TokenInformation } from "../models/token-information";
+import { Actions } from "../types";
+
+interface PdfViewerState {
+    analysisContent: string;
+    loading: boolean;
+    numWordsSelected: number;
+    numTokensSelected: number;
+    selectedPages: number[];
+    tokenInformationMap: Map<number, TokenInformation>;
+}
+
+const initialState = {
+    analysisContent: '',
+    loading: true,
+    numWordsSelected: 0,
+    numTokensSelected: 0,
+    selectedPages: [],
+    tokenInformationMap: new Map()
+} as PdfViewerState;
+
+const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState => {
+    switch (action.type) {
+        case 'START_EXTRACT_FILE_INFORMATION': {
+            return {
+                ...state,
+                loading: true
+            }
+        }
+        case 'FINISH_EXTRACT_FILE_INFORMATION': {
+            return {
+                ...state,
+                loading: false
+            }
+        }
+        case 'PAGE_SELECTION': {
+            const pageIsSelected = state.selectedPages.includes(action.pageIndex);
+            const newSelectedPages = pageIsSelected 
+                ? state.selectedPages.filter(page => page !== action.pageIndex)
+                : [...state.selectedPages, action.pageIndex];
+            const newNumWordsSelected = pageIsSelected
+                ? state.numWordsSelected - state.tokenInformationMap!.get(action.pageIndex)!.numWords
+                : state.numWordsSelected - state.tokenInformationMap!.get(action.pageIndex)!.numWords;
+            const newNumTokensSelected = pageIsSelected
+                ? state.numTokensSelected - state.tokenInformationMap!.get(action.pageIndex)!.numTokens
+                : state.numTokensSelected - state.tokenInformationMap!.get(action.pageIndex)!.numTokens;
+            return {
+                ...state,
+                selectedPages: newSelectedPages,
+                numWordsSelected: newNumWordsSelected,
+                numTokensSelected: newNumTokensSelected
+            }
+        }
+        case 'REFRESH_PDF_VIEWER': {
+            return {
+                ...state,
+                numTokensSelected: 0,
+                numWordsSelected: 0,
+                selectedPages: []
+            }
+        }
+    }
+}
+
+export default pdfViewerReducer;
