@@ -225,6 +225,9 @@ const AnalysisHistory = () => {
                                                         return (
                                                             <>
                                                                 {customAnswer}
+                                                                <br />
+                                                                <br />
+                                                                <hr />
                                                             </>
                                                         )
                                                     })

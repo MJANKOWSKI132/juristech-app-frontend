@@ -286,7 +286,7 @@ const InitialStepper = () => {
                   {
                     prompts.map((prompt, index) => {
                       return (
-                        <ListItem style={{backgroundColor: index === currentSelectedPrompt ? 'rgb(66,66,66)' : 'rgb(48,48,48)'}} button key={prompt.id}>
+                        <ListItem style={{backgroundColor: index === currentSelectedPrompt ? 'rgb(66,66,66)' : 'rgb(48,48,48)'}} key={prompt.id}>
                           <ListItemText primary={prompt.prompt} secondary={prompt.timeAddedStr} />
                           {
                               index < currentSelectedPrompt &&
