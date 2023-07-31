@@ -50,18 +50,6 @@ const useStyles = makeStyles({
 
 interface PdfViewerProps {
     file: File;
-    // setAnalysisContent: (content: string, caseIdentifier: string) => void;
-    // setLoading: (loading: boolean) => void;
-
-    // numTokensSelected: number;
-    // setNumTokensSelected: React.Dispatch<React.SetStateAction<number>>;
-
-    // numWordsSelected: number;
-    // setNumWordsSelected: React.Dispatch<React.SetStateAction<number>>;
-
-    // selectedPages: number[];
-    // setSelectedPages: React.Dispatch<React.SetStateAction<number[]>>;
-
     prefixWord: string;
     submitButtonText: string;
 }
@@ -73,23 +61,27 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
 }) => {
     const classes = useStyles();
     const [fileArray, setFileArray] = useState<Uint8Array>();
-    const [tokenInformationMap, setTokenInformationMap] = useState<Map<number, TokenInformation>>()
     const dispatch = useDispatch();
-    const { loading, numTokensSelected, numWordsSelected, selectedPages } = useSelector((state: RootState) => state.pdfViewer);
+    const { 
+        numTokensSelected, 
+        numWordsSelected, 
+        selectedPages, 
+        tokenInformationMap 
+    } = useSelector((state: RootState) => state.pdfViewer);
 
     useEffect(() => {
         const loadPdfFile = async () => {
             dispatch({
                 type: 'START_EXTRACT_FILE_INFORMATION'
-            })
+            } as Actions)
             const arrayBuffer = await file.arrayBuffer();
             const uint8Array = new Uint8Array(arrayBuffer);
             setFileArray(uint8Array)
-            const map = await extractTextFromPDF(new Uint8Array(await file.arrayBuffer()));
-            setTokenInformationMap(map);
+            const fileInformation = await extractTextFromPDF(new Uint8Array(await file.arrayBuffer()));
             dispatch({
-                type: 'FINISH_EXTRACT_FILE_INFORMATION'
-            })
+                type: 'FINISH_EXTRACT_FILE_INFORMATION',
+                fileInformation
+            } as Actions)
         };
     
         loadPdfFile();

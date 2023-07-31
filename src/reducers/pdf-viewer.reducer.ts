@@ -12,7 +12,7 @@ interface PdfViewerState {
 
 const initialState = {
     analysisContent: '',
-    loading: true,
+    loading: false,
     numWordsSelected: 0,
     numTokensSelected: 0,
     selectedPages: [],
@@ -30,7 +30,8 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
         case 'FINISH_EXTRACT_FILE_INFORMATION': {
             return {
                 ...state,
-                loading: false
+                loading: false,
+                tokenInformationMap: action.fileInformation
             }
         }
         case 'PAGE_SELECTION': {
@@ -40,10 +41,10 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                 : [...state.selectedPages, action.pageIndex];
             const newNumWordsSelected = pageIsSelected
                 ? state.numWordsSelected - state.tokenInformationMap!.get(action.pageIndex)!.numWords
-                : state.numWordsSelected - state.tokenInformationMap!.get(action.pageIndex)!.numWords;
+                : state.numWordsSelected + state.tokenInformationMap!.get(action.pageIndex)!.numWords;
             const newNumTokensSelected = pageIsSelected
                 ? state.numTokensSelected - state.tokenInformationMap!.get(action.pageIndex)!.numTokens
-                : state.numTokensSelected - state.tokenInformationMap!.get(action.pageIndex)!.numTokens;
+                : state.numTokensSelected + state.tokenInformationMap!.get(action.pageIndex)!.numTokens;
             return {
                 ...state,
                 selectedPages: newSelectedPages,
@@ -59,6 +60,8 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                 selectedPages: []
             }
         }
+        default:
+            return state;
     }
 }
 
