@@ -120,7 +120,6 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                 style={{
                     alignItems: 'center',
                     display: 'flex',
-                    justifyContent: 'center',
                     margin: '0 auto',
                     width: '200px',
                 }}
@@ -197,7 +196,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
     return (
         <div style={{width: '100%', height: '100%', overflowY: 'hidden'}}>
             {
-                fileArray &&
+                fileArray ?
                 <Worker workerUrl="https://unpkg.com/pdfjs-dist@3.8.162/build/pdf.worker.min.js">
                     <div
                         style={{
@@ -208,21 +207,33 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                     >
                         <div
                             style={{
-                                borderRight: '1px solid rgba(0, 0, 0, 0.1)',
-                                width: '20%',
-                                color: 'black'
+                                display: 'flex',
+                                flexDirection: 'column',
+                                width: '200px'
                             }}
                         >
-                            <Typography
+                            <div
                                 style={{
-                                    color: '#fff',
-                                    textAlign: 'center'
+                                    color: 'black'
                                 }}
                             >
-                                {`${numWordsSelected} words selected`}
-                            </Typography>
-                            <LinearProgressWithLabel value={Math.round(numTokensSelected / 135)} />
-                            <Thumbnails renderThumbnailItem={renderThumbnailItem} />
+                                <Typography
+                                    style={{
+                                        color: '#fff',
+                                        textAlign: 'center'
+                                    }}
+                                >
+                                    {`${numWordsSelected} words selected`}
+                                </Typography>
+                                <LinearProgressWithLabel value={Math.round(numTokensSelected / 135)} />
+                            </div>
+                            <div
+                                style={{
+                                    overflowY: 'auto'
+                                }}
+                            >
+                                <Thumbnails renderThumbnailItem={renderThumbnailItem} />
+                            </div>
                         </div>
                         <div
                             style={{
@@ -231,7 +242,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                             }}
                         >
                             <Viewer
-                                fileUrl={fileArray}
+                                fileUrl={fileArray!}
                                 plugins={[thumbnailPluginInstance, defaultLayoutPluginInstance, readingIndicatorPluginInstance]}
                                 defaultScale={1}
                             />
@@ -254,6 +265,10 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                     </div>
 
                 </Worker>
+                : 
+                <div style={{ height: 'calc(100vh - 135px)' }}>
+
+                </div>
             }
         </div>
     )

@@ -115,7 +115,7 @@ const AnalysisHistory = () => {
     return (
         <>
             <div style={{width: '100%', height: '100vh', overflowY: 'auto', display: 'flex', justifyContent: 'center', marginTop: '10px'}}>
-                <div style={{width: '100%', paddingLeft: '10px', paddingRight: '10px'}}>
+                <div style={{width: '100%', height: '100%', paddingLeft: '10px', paddingRight: '10px'}}>
                     {
                         history.map((job, jobIdx) => {
                             // const jobSplit = job.result.split("\n");

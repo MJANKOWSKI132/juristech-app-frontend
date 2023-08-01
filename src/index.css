@@ -24,6 +24,11 @@ html, body {
     transition: 0.4s;
 }
 
-.rpv-thumbnail__list-container {
-    height: calc(100vh - 174px) !important;
+.rpv-thumbnail__list {
+    padding: 0 !important;
+    overflow: 'hidden' !important;
+}
+
+.rpv-thumbnail__items {
+    margin-bottom: 1px !important;
 }
