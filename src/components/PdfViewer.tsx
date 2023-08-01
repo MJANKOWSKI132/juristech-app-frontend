@@ -119,6 +119,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
             <div
                 style={{
                     alignItems: 'center',
+                    justifyContent: 'center',
                     display: 'flex',
                     margin: '0 auto',
                     width: '200px',

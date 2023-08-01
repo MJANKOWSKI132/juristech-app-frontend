@@ -4,7 +4,7 @@ import List from '@material-ui/core/List';
 import ListItem from '@material-ui/core/ListItem';
 import ListItemText from '@material-ui/core/ListItemText';
 import { Avatar, Backdrop, Box, Button, CircularProgress, IconButton, LinearProgress, ListItemAvatar, Theme, Tooltip, Typography, createStyles, makeStyles } from '@material-ui/core';
-import { Clear, Help } from '@material-ui/icons';
+import { Help } from '@material-ui/icons';
 import '../index.css';
 import FormDialog from './FormDialog';
 import { Color } from '@material-ui/lab';
@@ -20,6 +20,7 @@ import formatDate from '../utils/format-date';
 import { eventBus } from '../utils/event-bus';
 import { SnackbarOpenEventType } from '../utils/event-types';
 import showSnackbar from '../utils/show-snackbar';
+import DeleteIcon from '@material-ui/icons/Delete';
 
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
@@ -301,7 +302,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                             <ListItemText primary={prompt.prompt} secondary={`Added: ${prompt.timeAddedStr}`} />
                                                             <IconButton edge="end" aria-label="delete" onClick={async () => await attemptDelete(prompt.id)}>
                                                                 <Tooltip title="Remove">
-                                                                    <Clear />
+                                                                    <DeleteIcon />
                                                                 </Tooltip>
                                                             </IconButton>
                                                         </ListItem>
