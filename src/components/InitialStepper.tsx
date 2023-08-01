@@ -69,7 +69,8 @@ const InitialStepper = () => {
   const [defaultPrompts, setDefaultPrompts] = useState<ISimplePrompt[]>([]);
   const [jobRequests, setJobRequests] = useState<IJobRequest[]>([]);
   const [pageSelections, setPageSelections] = useState<{[key: string]: number[]}>({});
-  
+  const [customPromptsLoaded, setCustomPromptsLoaded] = useState(false);
+
   const { loading, analysisContent, selectedPages } = useSelector((state: RootState) => state.pdfViewer);
   const dispatch = useDispatch();
 
@@ -77,59 +78,42 @@ const InitialStepper = () => {
     dispatch({
       type: 'COMPLETE_REFRESH_PDF_VIEWER'
     } as Actions)
-    const retrieveDefaultPrompts = async () => {
-      dispatch({
-        type: 'START_RETRIEVE_DEFAULT_PROMPTS'
-      } as Actions)
-      try {
-        const q = query(
-          collection(firestore, 'PROMPTS'),
-          where('default', '==', true),
-          orderBy('order', 'asc')
-        )
-        let querySnapshot = await getDocs(q);
-        let parsedLoadedPrompts = querySnapshot.docs.map(doc => {
-          const data = doc.data();
-          return {
-            prompt: data.prompt as string,
-            isolated: data.isolated as boolean
-          }
-        });
-        setDefaultPrompts(parsedLoadedPrompts);
-
-        const customQ = query(
-          collection(firestore, 'PROMPTS'),
-          where('userId', '==', auth.currentUser!.uid),
-          orderBy('order', 'asc')
-        )
-        const customQuerySnapshot = await getDocs(customQ);
-        const customParsedLoadedPrompts = customQuerySnapshot.docs.map(doc => {
-            const data = doc.data();
-            const date = (data.timeAdded as Timestamp).toDate();
-            return {
-                id: doc.id,
-                timeAddedStr: formatDate(date),
-                prompt: data.prompt,
-                order: data.order,
-            }
-        });
-        setPrompts(customParsedLoadedPrompts);
-      } catch (error) {
-        showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
-        console.error(error);
-      } finally {
-        dispatch({
-          type: 'FINISH_RETRIEVE_DEFAULT_PROMPTS'
-        } as Actions)
-      }
-    }
-    retrieveDefaultPrompts();
+    // retrieveDefaultPrompts();
   }, []);
 
   useEffect(() => {
     const submitJobRequests = async () => {
-        await httpsCallable(functions, 'startCaseStudyAnalysis')(jobRequests);
+        dispatch({
+          type: 'START_RETRIEVE_DEFAULT_PROMPTS'
+        } as Actions)
+        try {
+          const q = query(
+            collection(firestore, 'PROMPTS'),
+            where('default', '==', true),
+            orderBy('order', 'asc')
+          )
+          let querySnapshot = await getDocs(q);
+          let parsedLoadedPrompts = querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+              prompt: data.prompt as string,
+              isolated: data.isolated as boolean
+            }
+          });
+          jobRequests[0].prompts = [...parsedLoadedPrompts];
+          setDefaultPrompts(parsedLoadedPrompts)
+          await httpsCallable(functions, 'startCaseStudyAnalysis')(jobRequests);
+        } catch (error) {
+          showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
+          console.error(error);
+        } finally {
+          dispatch({
+            type: 'FINISH_RETRIEVE_DEFAULT_PROMPTS'
+          } as Actions)
+        }
     }
+    if (!customPromptsLoaded)
+      return;
     if (jobRequests?.length !== 0 && jobRequests?.length === 1 + prompts?.length) {
       submitJobRequests();
     }
@@ -144,35 +128,36 @@ const InitialStepper = () => {
       setActiveStep((prevActiveStep) => prevActiveStep + 1);
     }
     if (activeStep === 1) {
-      // dispatch({
-      //   type: 'START_RETRIEVE_CUSTOM_PROMPTS'
-      // } as Actions)
-      // try {
-      //   const q = query(
-      //     collection(firestore, 'PROMPTS'),
-      //     where('userId', '==', auth.currentUser!.uid),
-      //     orderBy('order', 'asc')
-      //   )
-      //   const querySnapshot = await getDocs(q);
-      //   const parsedLoadedPrompts = querySnapshot.docs.map(doc => {
-      //       const data = doc.data();
-      //       const date = (data.timeAdded as Timestamp).toDate();
-      //       return {
-      //           id: doc.id,
-      //           timeAddedStr: formatDate(date),
-      //           prompt: data.prompt,
-      //           order: data.order,
-      //       }
-      //   });
-      //   setPrompts(parsedLoadedPrompts);
-      // } catch (error) {
-      //   showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
-      //   console.error(error);
-      // } finally {
-      //   dispatch({
-      //     type: 'FINISH_RETRIEVE_CUSTOM_PROMPTS'
-      //   } as Actions)
-      // }
+      dispatch({
+        type: 'START_RETRIEVE_CUSTOM_PROMPTS'
+      } as Actions)
+      try {
+        const q = query(
+          collection(firestore, 'PROMPTS'),
+          where('userId', '==', auth.currentUser!.uid),
+          orderBy('order', 'asc')
+        )
+        const querySnapshot = await getDocs(q);
+        const parsedLoadedPrompts = querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            const date = (data.timeAdded as Timestamp).toDate();
+            return {
+                id: doc.id,
+                timeAddedStr: formatDate(date),
+                prompt: data.prompt,
+                order: data.order,
+            }
+        });
+        setPrompts(parsedLoadedPrompts);
+        setCustomPromptsLoaded(true);
+      } catch (error) {
+        showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
+        console.error(error);
+      } finally {
+        dispatch({
+          type: 'FINISH_RETRIEVE_CUSTOM_PROMPTS'
+        } as Actions)
+      }
     } 
     if (activeStep === 2) {
       if (currentSelectedPrompt < prompts.length - 1) {
@@ -215,10 +200,10 @@ const InitialStepper = () => {
           setJobRequests(prev => [
             ...prev,
             {
-              content: analysisContent,
+              content: analysisContent!,
               defaultCaseSummary: true,
               caseIdentifier,
-              prompts: defaultPrompts
+              prompts: []
             }
           ])
         } else if (activeStep === 2) {
