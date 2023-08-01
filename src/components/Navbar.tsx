@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Drawer, Divider, ListItem, ListItemIcon, ListItemText, List, Tooltip } from '@material-ui/core';
+import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Drawer, Divider, ListItem, ListItemIcon, ListItemText, List, Tooltip, Box } from '@material-ui/core';
 import { Brightness4 as Brightness4Icon, Brightness7 as Brightness7Icon } from '@material-ui/icons';
 import { makeStyles, alpha } from '@material-ui/core/styles';
 import { useAuth } from '../AuthProvider';
@@ -19,6 +19,10 @@ import { User } from 'firebase/auth';
 import PopoutNotifications from './PopoutNotifications';
 import { IInAppNotification } from '../models/in-app-notification';
 import showSnackbar from '../utils/show-snackbar';
+import { useSelector } from 'react-redux';
+import { RootState } from '../reducers';
+import { useDispatch } from 'react-redux';
+import { Actions } from '../types';
 
 type NavbarProps = {
   darkMode: boolean;
@@ -105,6 +109,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   // const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [notifications, setNotifications] = useState<IInAppNotification[]>([]);
+  const [numLoadingDots, setNumLoadingDots] = useState(3);
+
+  const { caseIdentifier: caseInProgressIdentifier } = useSelector((state: RootState) => state.caseStudyAnalysis);
+  const dispatch = useDispatch();
 
   const isMenuOpen = Boolean(anchorEl);
   const isMobileMenuOpen = Boolean(mobileMoreAnchorEl);
@@ -226,7 +234,28 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       content: payload.data.content
     } as IInAppNotification;
     setNotifications(prevState => [newNotification, ...prevState]);
+    dispatch({
+      type: 'FINISH_CASE_STUDY_ANALYSIS'
+    } as Actions)
     showSnackbar(payload.data.content, 'info', false, 10000);
+  }
+
+  const anyCaseStudyAnalysisInProgress = async (user: User | null) => {
+    if (!user)
+      return;
+    const q = query(
+      collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), 
+      where('userId', '==', user.uid), 
+      where('status', '==', 'IN_PROGRESS'),
+      limit(1)
+    );
+    const querySnapshot = await getDocs(q);
+    if (querySnapshot.empty)
+      return null;
+    const nonLinked = querySnapshot.docs.map(doc => doc.data()).filter(data => !!!data.linkId);
+    if (nonLinked?.length === 0)
+      return null;
+    return nonLinked[0]?.caseIdentifier ?? null;
   }
 
   useEffect(() => {
@@ -234,9 +263,19 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     const authSubscription = auth.onAuthStateChanged(user => {
       setCurrentUser(user)
     })
+
+    const interval = setInterval(() => {
+      if (caseInProgressIdentifier) {
+        setNumLoadingDots(prev => {
+          return prev === 3 ? 0 : prev + 1;
+        })
+      }
+    }, 1000);
+
     return () => {
       notificationSubscription();
       authSubscription();
+      clearInterval(interval);
     }
   }, []);
 
@@ -245,6 +284,14 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       return;
     updateFcmToken(currentUser);
     retrieveNotifications(currentUser);
+    anyCaseStudyAnalysisInProgress(currentUser).then(res => {
+      if (!res)
+        return;
+      dispatch({
+        type: 'START_CASE_STUDY_ANALYSIS',
+        caseIdentifier: res
+      } as Actions)
+    })
   }, [currentUser])
 
   
@@ -333,6 +380,15 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
             />
           </div>
           <div className={classes.grow} />
+          {
+            caseInProgressIdentifier &&
+            <Box display="flex" alignItems="center" justifyContent="center">
+              <Typography style={{ marginRight: '20px' }}>
+                Analysis of {caseInProgressIdentifier} in progress{`${".".repeat(numLoadingDots)}`}
+              </Typography>
+              <CircularProgress style={{ marginRight: '20px' }} />
+            </Box>
+          }
           <Tooltip title={darkMode ? "Light mode" : "Dark mode"}>
             <IconButton classes={{root: classes.listItemText}} color="inherit" onClick={toggleDarkMode}>
               {darkMode ? <Brightness7Icon /> : <Brightness4Icon />}

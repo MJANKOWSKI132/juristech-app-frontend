@@ -8,6 +8,8 @@ import { FinishRetrieveDefaultPrompts } from "./finish-retrieve-default-prompts.
 import { StartRetrieveCustomPrompts } from "./start-retrieve-custom-prompts";
 import { FinishRetrieveCustomPrompts } from "./finish-retrieve-custom-prompts";
 import { ContentSelected } from "./content-selected.type";
+import { StartCaseStudyAnalysis } from "./start-case-study-analysis.type";
+import { FinishCaseStudyAnalysis } from "./finish-case-study-analysis.type";
 
 export type Actions = StartExtractFileInformation
     | FinishExtractFileInformation
@@ -18,4 +20,6 @@ export type Actions = StartExtractFileInformation
     | FinishRetrieveDefaultPrompts
     | StartRetrieveCustomPrompts
     | FinishRetrieveCustomPrompts
-    | ContentSelected;
+    | ContentSelected
+    | StartCaseStudyAnalysis
+    | FinishCaseStudyAnalysis;

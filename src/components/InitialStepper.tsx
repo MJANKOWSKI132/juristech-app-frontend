@@ -103,6 +103,10 @@ const InitialStepper = () => {
           jobRequests[0].prompts = [...parsedLoadedPrompts];
           setDefaultPrompts(parsedLoadedPrompts)
           await httpsCallable(functions, 'startCaseStudyAnalysis')(jobRequests);
+          dispatch({
+            type: 'START_CASE_STUDY_ANALYSIS',
+            caseIdentifier: jobRequests[0].caseIdentifier
+          } as Actions)
         } catch (error) {
           showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
           console.error(error);
