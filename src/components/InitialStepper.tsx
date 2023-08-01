@@ -54,7 +54,7 @@ const useStyles = makeStyles((theme: Theme) =>
 );
 
 function getSteps() {
-  return ['Upload case study', 'Select pages for case summary', 'Select pages/prompts for customised answering', 'Wait for analysis to complete'];
+  return ['Upload case study', 'Select pages for default case summary', 'Select pages/prompts for customised answering', 'Wait for analysis to complete'];
 }
 
 const InitialStepper = () => {
@@ -180,7 +180,7 @@ const InitialStepper = () => {
     setPageSelections(prev => {
       const newKey = `${currentSelectedPrompt}`;
       const ret = {...prev};
-      ret[newKey] = [...selectedPages];
+      ret[newKey] = [...selectedPages.sort((a, b) => a - b)];
       return ret;
     })
   }, [currentSelectedPrompt, activeStep, selectedPages]);
@@ -312,14 +312,19 @@ const InitialStepper = () => {
       {
         activeStep === 3 &&
         <div style={{width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', flexDirection: 'column'}}>
-            <div className={classes.lottieContainer}>
-              <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: aiBasedIntelligenceLottie}} />
-            </div>
-            <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginBottom: '20px'}}>
-                <Typography variant="h6">
-                    We're working on analysing your case study! Stick around and you'll get notified when it's complete
-                </Typography>
-            </div>
+            {
+              !loading &&
+              <>
+                <div className={classes.lottieContainer}>
+                  <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: aiBasedIntelligenceLottie}} />
+                </div>
+                <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginBottom: '20px'}}>
+                    <Typography variant="h6">
+                        We're working on analysing your case study! Stick around and you'll get notified when it's complete
+                    </Typography>
+                </div>
+              </>
+            }
         </div>
       }
       <Box width="100%" flexGrow={1}>
