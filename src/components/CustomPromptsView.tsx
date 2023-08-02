@@ -327,6 +327,17 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         );
     }
 
+    const initiateEdit = (prompt: IPrompt) => {
+        setAddMode(false);
+        setEditMode(true);
+        setPromptModalTitle('Modify custom prompt');
+        setPromptModalContent('Modify your existing prompt')
+        setPromptModalProceedText('Submit');
+        setPromptModalInitialValue(prompt.prompt);
+        setPromptModalOpen(true);
+        setCurrentSelectedPromptId(prompt.id)
+    };
+
     return (
         <>
             <div className={classes.container}>
@@ -356,6 +367,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                 <Draggable key={prompt.id} draggableId={prompt.id} index={index}>
                                                     {(provided, snapshot) => (
                                                         <ListItem
+                                                            onDoubleClick={() => initiateEdit(prompt)}
                                                             ref={provided.innerRef}
                                                             {...provided.draggableProps}
                                                             {...provided.dragHandleProps}
@@ -367,16 +379,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                                 </Avatar>
                                                             </ListItemAvatar>
                                                             <ListItemText primary={prompt.prompt} secondary={`Added: ${prompt.timeAddedStr}`} />
-                                                            <IconButton edge="end" aria-label="delete" onClick={async () => {
-                                                                setAddMode(false);
-                                                                setEditMode(true);
-                                                                setPromptModalTitle('Modify custom prompt');
-                                                                setPromptModalContent('Modify your existing prompt')
-                                                                setPromptModalProceedText('Submit');
-                                                                setPromptModalInitialValue(prompt.prompt);
-                                                                setPromptModalOpen(true);
-                                                                setCurrentSelectedPromptId(prompt.id)
-                                                            }}>
+                                                            <IconButton edge="end" aria-label="delete" onClick={() => initiateEdit(prompt)}>
                                                                 <Tooltip title="Edit">
                                                                     <EditIcon />
                                                                 </Tooltip>
