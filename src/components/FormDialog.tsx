@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Button from '@material-ui/core/Button';
 import TextField from '@material-ui/core/TextField';
 import Dialog from '@material-ui/core/Dialog';
@@ -22,6 +22,7 @@ interface FormDialogProps {
     helperText: string;
     setHasError: (err: boolean) => void;
     setHelperText: (txt: string) => void;
+    initialValue: string;
 }
 
 const useStyles = makeStyles(() => ({
@@ -41,7 +42,8 @@ const FormDialog: React.FC<FormDialogProps> = ({
     hasError,
     helperText,
     setHasError,
-    setHelperText
+    setHelperText,
+    initialValue
 }) => {
   const [value, setValue] = useState('');
 
@@ -49,8 +51,11 @@ const FormDialog: React.FC<FormDialogProps> = ({
 
   const proceed = () => {
     handleProceed(value);
-    setValue('');
   }
+
+  useEffect(() => {
+    setValue(initialValue);
+  }, [initialValue])
 
   const onChange = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
     setValue(e.target.value)
@@ -66,9 +71,13 @@ const FormDialog: React.FC<FormDialogProps> = ({
 
   const onCancel = () => {
     handleCancel();
-    setValue('');
   }
-  
+
+  useEffect(() => {
+    if (!open)
+      setValue('');
+  }, [open])
+
   return (
       <Dialog open={open} onClose={handleCancel} classes={{paper: classes.paper}} aria-labelledby="form-dialog-title">
         <DialogTitle id="form-dialog-title">{title}</DialogTitle>

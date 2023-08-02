@@ -12,7 +12,7 @@ import Lottie from 'react-lottie';
 import lawScalesAnimationData from '../lottie/law-scales.json';
 import { defaultOptions } from '../utils/default-lottie-options';
 import { User } from 'firebase/auth';
-import { Timestamp, addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, where, writeBatch } from 'firebase/firestore';
+import { Timestamp, addDoc, collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { auth, firestore } from '../firebase';
 import { IPrompt } from '../models/prompt';
 import CustomDialog from './CustomDialog';
@@ -21,6 +21,7 @@ import { eventBus } from '../utils/event-bus';
 import { SnackbarOpenEventType } from '../utils/event-types';
 import showSnackbar from '../utils/show-snackbar';
 import DeleteIcon from '@material-ui/icons/Delete';
+import EditIcon from '@material-ui/icons/Edit';
 
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
@@ -60,7 +61,15 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const [originalLoadedPrompts, setOriginalLoadedPrompts] = useState<IPrompt[]>([]);
     const [promptsModified, setPromptsModified] = useState(false);
 
-    const [addPromptModalOpen, setAddPromptModalOpen] = useState(false);
+    const [promptModalOpen, setPromptModalOpen] = useState(false);
+    const [addMode, setAddMode] = useState(false);
+    const [editMode, setEditMode] = useState(false);
+    const [promptModalTitle, setPromptModalTitle] = useState('');
+    const [promptModalContent, setPromptModalContent] = useState('');
+    const [promptModalProceedText, setPromptModalProceedText] = useState('');
+    const [promptModalInitialValue, setPromptModalInitialValue] = useState('');
+    const [currentSelectedPromptId, setCurrentSelectedPromptId] = useState<string | null>('');
+    
     const [loading, setLoading] = useState(true);
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [mostRecentDocRefAddedId, setMostRecentDocRefAddedId] = useState<string | null>(null);
@@ -86,15 +95,27 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         // onReorder(reorderedItems);
     };
 
-    const addInputtedPrompt = async (prompt: string) => {
+    const proceedWithPrompt = async (prompt: string) => {
         if (!prompt || prompt.trim() === "") {
             setInputtedPromptHasError(true);
             setInputtedPromptHelperText("Prompt cannot be empty")
             return;
         }
-        await addPrompt(prompt);
-        setAddPromptModalOpen(false);
-        await retrieveCustomPrompts(currentUser, true);
+        if (addMode) {
+            await addPrompt(prompt);
+            setPromptModalOpen(false);
+            await retrieveCustomPrompts(currentUser, true);
+            setAddMode(false);
+            return;
+        } 
+        if (editMode) {
+            await editPrompt(prompt);
+            setPromptModalOpen(false);
+            await retrieveCustomPrompts(currentUser, true);
+            setEditMode(false);
+            setCurrentSelectedPromptId(null)
+            return;
+        }
     }
 
     useEffect(() => {
@@ -162,6 +183,23 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             } as Partial<IPrompt>;
             const docRef = await addDoc(collection(firestore, 'PROMPTS'), newPrompt);
             setMostRecentDocRefAddedId(docRef.id)
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    const editPrompt = async (newPromptStr: string) => {
+        if (!currentUser)
+            return;
+        setLoading(true);
+        try {
+            const promptDocRef = doc(firestore, 'PROMPTS', currentSelectedPromptId!);
+            await updateDoc(promptDocRef, {
+                prompt: newPromptStr
+            })
+            showSnackbar("Successfully edited custom prompt", 'success', false);
         } catch (error) {
             console.error(error);
         } finally {
@@ -300,6 +338,20 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                                 </Avatar>
                                                             </ListItemAvatar>
                                                             <ListItemText primary={prompt.prompt} secondary={`Added: ${prompt.timeAddedStr}`} />
+                                                            <IconButton edge="end" aria-label="delete" onClick={async () => {
+                                                                setAddMode(false);
+                                                                setEditMode(true);
+                                                                setPromptModalTitle('Modify custom prompt');
+                                                                setPromptModalContent('Modify your existing prompt')
+                                                                setPromptModalProceedText('Submit');
+                                                                setPromptModalInitialValue(prompt.prompt);
+                                                                setPromptModalOpen(true);
+                                                                setCurrentSelectedPromptId(prompt.id)
+                                                            }}>
+                                                                <Tooltip title="Edit">
+                                                                    <EditIcon />
+                                                                </Tooltip>
+                                                            </IconButton>
                                                             <IconButton edge="end" aria-label="delete" onClick={async () => await attemptDelete(prompt.id)}>
                                                                 <Tooltip title="Remove">
                                                                     <DeleteIcon />
@@ -320,7 +372,16 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                     <Button 
                         variant="contained" 
                         style={{marginRight: '5px' }} 
-                        onClick={() => setAddPromptModalOpen(true)}
+                        onClick={() => {
+                            setEditMode(false);
+                            setAddMode(true);
+                            setPromptModalTitle('Add custom prompt');
+                            setPromptModalContent('Enter your custom prompt below')
+                            setPromptModalProceedText('Add');
+                            setPromptModalInitialValue('');
+                            setPromptModalOpen(true);
+                            setCurrentSelectedPromptId(null)
+                        }}
                         color="primary"
                     >
                         Add
@@ -345,19 +406,20 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 </div>
             </div>
             <FormDialog
-                open={addPromptModalOpen}
-                setOpen={setAddPromptModalOpen}
-                title='Add custom prompt'
-                content='Enter your custom prompt below'
-                handleProceed={addInputtedPrompt}
-                handleCancel={() => setAddPromptModalOpen(false)}
+                open={promptModalOpen}
+                setOpen={setPromptModalOpen}
+                title={promptModalTitle}
+                content={promptModalContent}
+                handleProceed={proceedWithPrompt}
+                handleCancel={() => setPromptModalOpen(false)}
                 hasError={inputtedPromptHasError}
                 setHasError={setInputtedPromptHasError}
                 helperText={inputtedPromptHelperText}
                 setHelperText={setInputtedPromptHelperText}
-                proceedText='Add'
+                proceedText={promptModalProceedText}
                 cancelText='Cancel'
                 contentPlaceholder='prompt'
+                initialValue={promptModalInitialValue}
             />
             <CustomDialog 
                 open={modalOpen} 
