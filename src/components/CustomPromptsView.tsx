@@ -104,14 +104,12 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         if (addMode) {
             await addPrompt(prompt);
             setPromptModalOpen(false);
-            await retrieveCustomPrompts(currentUser, true);
             setAddMode(false);
             return;
         } 
         if (editMode) {
             await editPrompt(prompt);
             setPromptModalOpen(false);
-            await retrieveCustomPrompts(currentUser, true);
             setEditMode(false);
             setCurrentSelectedPromptId(null)
             return;
@@ -127,7 +125,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                     return;
                 setLoading(false);
                 await deletePrompt(mostRecentDocRefAddedId);
-                await retrieveCustomPrompts(currentUser, true);
                 setMostRecentDocRefAddedId(null);
             };
         })
@@ -180,8 +177,20 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 timeAdded: new Date(),
                 userId: currentUser.uid,
                 order: prompts.length
-            } as Partial<IPrompt>;
+            } as any;
             const docRef = await addDoc(collection(firestore, 'PROMPTS'), newPrompt);
+            
+            const newPrompts = [...originalLoadedPrompts, {
+                id: docRef.id,
+                prompt: newPrompt.prompt,
+                order: prompts.length,
+                timeAddedStr: formatDate(newPrompt.timeAdded)
+            } as IPrompt]
+            setPrompts(newPrompts);
+            setOriginalLoadedPrompts(newPrompts);
+            setOriginalLoaded(true);
+            setPromptsModified(false)
+
             setMostRecentDocRefAddedId(docRef.id)
         } catch (error) {
             console.error(error);
@@ -199,6 +208,17 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             await updateDoc(promptDocRef, {
                 prompt: newPromptStr
             })
+
+            const newPrompts = [...originalLoadedPrompts];
+            const matching = newPrompts.find(p => p.id === currentSelectedPromptId);
+            if (!matching)
+                throw new Error(`Could not find prompt with ID: ${currentSelectedPromptId}`);
+            matching.prompt = newPromptStr;
+            setPrompts(newPrompts);
+            setOriginalLoadedPrompts(newPrompts);
+            setOriginalLoaded(true);
+            setPromptsModified(false)
+
             showSnackbar("Successfully edited custom prompt", 'success', false);
         } catch (error) {
             console.error(error);
@@ -214,6 +234,12 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         try {
             const promptRef = doc(firestore, 'PROMPTS', promptId);
             await deleteDoc(promptRef);
+
+            const newPrompts = [...originalLoadedPrompts.filter(p => p.id !== promptId)];
+            setPrompts(newPrompts);
+            setOriginalLoadedPrompts(newPrompts)
+            setOriginalLoaded(true);
+            setPromptsModified(false)
 
             showSnackbar("Successfully deleted prompt!", 'success', false);
         } catch (error) {
@@ -261,7 +287,11 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 })
             })
             await batch.commit();
-            await retrieveCustomPrompts(currentUser, true);
+
+            setOriginalLoadedPrompts([...prompts]);
+            setOriginalLoaded(true);
+            setPromptsModified(false);
+
             showSnackbar("Order of prompts updated!", 'success', false);
         } catch (error) {
             console.error(error);
@@ -277,7 +307,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         setOnProceed(() => {
             return async () => {
                 await deletePrompt(promptId);
-                await retrieveCustomPrompts(currentUser, true);
                 setModalOpen(false);
             }
         });
