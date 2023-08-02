@@ -46,6 +46,7 @@ const FormDialog: React.FC<FormDialogProps> = ({
   const [value, setValue] = useState('');
 
   const classes = useStyles();
+
   const proceed = () => {
     handleProceed(value);
     setValue('');
@@ -57,6 +58,17 @@ const FormDialog: React.FC<FormDialogProps> = ({
     setHelperText('')
   };
 
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter') {
+      proceed();
+    }
+  };
+
+  const onCancel = () => {
+    handleCancel();
+    setValue('');
+  }
+  
   return (
       <Dialog open={open} onClose={handleCancel} classes={{paper: classes.paper}} aria-labelledby="form-dialog-title">
         <DialogTitle id="form-dialog-title">{title}</DialogTitle>
@@ -75,13 +87,14 @@ const FormDialog: React.FC<FormDialogProps> = ({
             onChange={onChange}
             error={hasError}
             helperText={helperText}
+            onKeyDown={onKeyDown}
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={proceed} color="primary">
+          <Button onClick={proceed}>
             {proceedText}
           </Button>
-          <Button onClick={handleCancel} color="primary">
+          <Button onClick={onCancel}>
             {cancelText}
           </Button>
         </DialogActions>

@@ -42,12 +42,12 @@ const CustomDialog: React.FC<CustomDialogProps> = ({ open, setOpen, content, tit
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onProceed} color="primary">
+          <Button onClick={onProceed}>
             {proceedText || 'OK'}
           </Button>
           {
             onCancel &&
-            <Button onClick={onCancel} color="primary">
+            <Button onClick={onCancel}>
               {cancelText || 'CANCEL'}
             </Button>
           }
