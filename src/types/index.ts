@@ -10,6 +10,7 @@ import { FinishRetrieveCustomPrompts } from "./finish-retrieve-custom-prompts";
 import { ContentSelected } from "./content-selected.type";
 import { StartCaseStudyAnalysis } from "./start-case-study-analysis.type";
 import { FinishCaseStudyAnalysis } from "./finish-case-study-analysis.type";
+import { ChangeIndex } from "./change-index.type";
 
 export type Actions = StartExtractFileInformation
     | FinishExtractFileInformation
@@ -22,4 +23,5 @@ export type Actions = StartExtractFileInformation
     | FinishRetrieveCustomPrompts
     | ContentSelected
     | StartCaseStudyAnalysis
-    | FinishCaseStudyAnalysis;
+    | FinishCaseStudyAnalysis
+    | ChangeIndex;

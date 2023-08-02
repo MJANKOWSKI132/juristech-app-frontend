@@ -1,29 +1,26 @@
+import { IPageSelectionInformation } from "../models/page-selection-information";
 import { IPrompt } from "../models/prompt";
 import { ITokenInformation } from "../models/token-information";
 import { Actions } from "../types";
 
 interface PdfViewerState {
-    analysisContent: string | null;
     loading: boolean;
-    numWordsSelected: number;
-    numTokensSelected: number;
-    selectedPages: number[];
     tokenInformationMap: Map<number, ITokenInformation>;
     defaultPrompts: IPrompt[];
     customUserPrompts: IPrompt[];
-    fileArray: Uint8Array | null
+    fileArray: Uint8Array | null;
+    pageToSelectionMap: {[index: number]: IPageSelectionInformation};
+    currentSelectedIndex: number;
 }
 
 const initialState = {
-    analysisContent: null,
     loading: false,
-    numWordsSelected: 0,
-    numTokensSelected: 0,
-    selectedPages: [],
     tokenInformationMap: new Map(),
     defaultPrompts: [],
     customUserPrompts: [],
-    fileArray: null
+    fileArray: null,
+    pageToSelectionMap: {},
+    currentSelectedIndex: -1
 } as PdfViewerState;
 
 const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState => {
@@ -43,30 +40,78 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                 fileArray
             }
         }
-        case 'PAGE_SELECTION': {
-            const pageIsSelected = state.selectedPages.includes(action.pageIndex);
-            const newSelectedPages = pageIsSelected 
-                ? state.selectedPages.filter(page => page !== action.pageIndex)
-                : [...state.selectedPages, action.pageIndex];
-            const newNumWordsSelected = pageIsSelected
-                ? state.numWordsSelected - state.tokenInformationMap!.get(action.pageIndex)!.numWords
-                : state.numWordsSelected + state.tokenInformationMap!.get(action.pageIndex)!.numWords;
-            const newNumTokensSelected = pageIsSelected
-                ? state.numTokensSelected - state.tokenInformationMap!.get(action.pageIndex)!.numTokens
-                : state.numTokensSelected + state.tokenInformationMap!.get(action.pageIndex)!.numTokens;
+        case 'CHANGE_INDEX': {
+            if (!state.pageToSelectionMap[action.index]) {
+                return {
+                    ...state,
+                    currentSelectedIndex: action.index,
+                    pageToSelectionMap: {
+                        ...state.pageToSelectionMap,
+                        [action.index]: {
+                            numTokensSelected: 0,
+                            numWordsSelected: 0,
+                            selectedPages: [],
+                            selectedContent: ''
+                        }
+                    }
+                }
+            }
             return {
                 ...state,
-                selectedPages: newSelectedPages,
-                numWordsSelected: newNumWordsSelected,
-                numTokensSelected: newNumTokensSelected
+                currentSelectedIndex: action.index
+            }
+        }
+        case 'PAGE_SELECTION': {
+            if (!state.pageToSelectionMap[state.currentSelectedIndex]) {
+                return {
+                    ...state,
+                    pageToSelectionMap: {
+                        [state.currentSelectedIndex]: {
+                            ...state.pageToSelectionMap[state.currentSelectedIndex],
+                            selectedPages: [action.pageIndex],
+                            numWordsSelected: state.tokenInformationMap!.get(action.pageIndex)!.numWords,
+                            numTokensSelected: state.tokenInformationMap!.get(action.pageIndex)!.numTokens,
+                            selectedContent: state.tokenInformationMap!.get(action.pageIndex)!.content
+                        }
+                    }
+                }
+            }
+            const {
+                selectedPages,
+                numWordsSelected,
+                numTokensSelected
+            } = state.pageToSelectionMap[state.currentSelectedIndex];
+            const pageIsSelected = selectedPages.includes(action.pageIndex);
+            const newSelectedPages = pageIsSelected 
+                ? selectedPages.filter(page => page !== action.pageIndex)
+                : [...selectedPages, action.pageIndex];
+            const newNumWordsSelected = pageIsSelected
+                ? numWordsSelected - state.tokenInformationMap!.get(action.pageIndex)!.numWords
+                : numWordsSelected + state.tokenInformationMap!.get(action.pageIndex)!.numWords;
+            const newNumTokensSelected = pageIsSelected
+                ? numTokensSelected - state.tokenInformationMap!.get(action.pageIndex)!.numTokens
+                : numTokensSelected + state.tokenInformationMap!.get(action.pageIndex)!.numTokens;
+            const newContent = newSelectedPages
+                .map(idx => state.tokenInformationMap!.get(idx)!.content)
+                .join("");
+            return {
+                ...state,
+                pageToSelectionMap: {
+                    ...state.pageToSelectionMap,
+                    [state.currentSelectedIndex]: {
+                        ...state.pageToSelectionMap[state.currentSelectedIndex],
+                        selectedPages: newSelectedPages,
+                        numTokensSelected: newNumTokensSelected,
+                        numWordsSelected: newNumWordsSelected,
+                        selectedContent: newContent
+                    }
+                }
             }
         }
         case 'REFRESH_PDF_VIEWER': {
             return {
                 ...state,
-                numTokensSelected: 0,
-                numWordsSelected: 0,
-                selectedPages: []
+                pageToSelectionMap: {}
             }
         }
         case 'COMPLETE_REFRESH_PDF_VIEWER': {
@@ -94,12 +139,6 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
             return {
                 ...state,
                 loading: false
-            }
-        }
-        case 'CONTENT_SELECTED': {
-            return {
-                ...state,
-                analysisContent: action.contentToBeAnalysed
             }
         }
         default:

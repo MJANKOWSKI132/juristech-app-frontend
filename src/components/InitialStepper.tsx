@@ -60,210 +60,128 @@ function getSteps() {
 const InitialStepper = () => {
   const classes = useStyles();
   const [activeStep, setActiveStep] = useState(0);
-  const [skipped, setSkipped] = useState(new Set<number>());
   const steps = getSteps();
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
-  const [caseIdentifier, setCaseIdentifier] = useState('');
   const [prompts, setPrompts] = useState<IPrompt[]>([]);
   const [currentSelectedPrompt, setCurrentSelectedPrompt] = useState(0);
-  const [defaultPrompts, setDefaultPrompts] = useState<ISimplePrompt[]>([]);
-  const [jobRequests, setJobRequests] = useState<IJobRequest[]>([]);
-  const [pageSelections, setPageSelections] = useState<{[key: string]: number[]}>({});
-  const [customPromptsLoaded, setCustomPromptsLoaded] = useState(false);
 
-  const { loading, analysisContent, selectedPages } = useSelector((state: RootState) => state.pdfViewer);
+  const { loading, pageToSelectionMap, currentSelectedIndex } = useSelector((state: RootState) => state.pdfViewer);
   const dispatch = useDispatch();
 
   useEffect(() => {
     dispatch({
       type: 'COMPLETE_REFRESH_PDF_VIEWER'
     } as Actions)
-    // retrieveDefaultPrompts();
   }, []);
 
-  useEffect(() => {
-    const submitJobRequests = async () => {
-        dispatch({
-          type: 'START_RETRIEVE_DEFAULT_PROMPTS'
-        } as Actions)
-        try {
-          const q = query(
-            collection(firestore, 'PROMPTS'),
-            where('default', '==', true),
-            orderBy('order', 'asc')
-          )
-          let querySnapshot = await getDocs(q);
-          let parsedLoadedPrompts = querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-              prompt: data.prompt as string,
-              isolated: data.isolated as boolean
-            }
-          });
-          jobRequests[0].prompts = [...parsedLoadedPrompts];
-          setDefaultPrompts(parsedLoadedPrompts)
-          await httpsCallable(functions, 'startCaseStudyAnalysis')(jobRequests);
-          dispatch({
-            type: 'START_CASE_STUDY_ANALYSIS',
-            caseIdentifier: jobRequests[0].caseIdentifier
-          } as Actions)
-        } catch (error) {
-          showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
-          console.error(error);
-        } finally {
-          dispatch({
-            type: 'FINISH_RETRIEVE_DEFAULT_PROMPTS'
-          } as Actions)
-        }
-    }
-    if (!customPromptsLoaded)
-      return;
-    if (jobRequests?.length !== 0 && jobRequests?.length === 1 + prompts?.length) {
-      submitJobRequests();
-    }
-  }, [jobRequests])
-
-  const handleNext = async () => {
-    // let newSkipped = skipped;
-    // newSkipped = new Set(newSkipped.values());
-    // newSkipped.delete(activeStep);
-
-    if (activeStep === 0 || activeStep === 1) {
-      setActiveStep((prevActiveStep) => prevActiveStep + 1);
-    }
-    if (activeStep === 1) {
-      dispatch({
-        type: 'START_RETRIEVE_CUSTOM_PROMPTS'
-      } as Actions)
-      try {
-        const q = query(
-          collection(firestore, 'PROMPTS'),
-          where('userId', '==', auth.currentUser!.uid),
-          orderBy('order', 'asc')
-        )
-        const querySnapshot = await getDocs(q);
-        const parsedLoadedPrompts = querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            const date = (data.timeAdded as Timestamp).toDate();
-            return {
-                id: doc.id,
-                timeAddedStr: formatDate(date),
-                prompt: data.prompt,
-                order: data.order,
-            }
-        });
-        setPrompts(parsedLoadedPrompts);
-        setCustomPromptsLoaded(true);
-      } catch (error) {
-        showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
-        console.error(error);
-      } finally {
-        dispatch({
-          type: 'FINISH_RETRIEVE_CUSTOM_PROMPTS'
-        } as Actions)
-      }
-    } 
-    if (activeStep === 2) {
-      if (currentSelectedPrompt < prompts.length - 1) {
-        setCurrentSelectedPrompt(prev => prev + 1);
-      } else {
-        setActiveStep((prevActiveStep) => prevActiveStep + 1);
-      }
-    }
-    
-    // setSkipped(newSkipped);
-
+  const submitJobRequests = async () => {
     dispatch({
-      type: 'REFRESH_PDF_VIEWER'
+      type: 'START_RETRIEVE_DEFAULT_PROMPTS'
     } as Actions)
-  };
+    try {
+      const q = query(
+        collection(firestore, 'PROMPTS'),
+        where('default', '==', true),
+        orderBy('order', 'asc')
+      )
+      let querySnapshot = await getDocs(q);
+      let parsedLoadedPrompts = querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          prompt: data.prompt as string,
+          isolated: data.isolated as boolean
+        }
+      });
 
-  useEffect(() => {
-    if (activeStep !== 2)
-      return;
-    setPageSelections(prev => {
-      const newKey = `${currentSelectedPrompt}`;
-      const ret = {...prev};
-      ret[newKey] = [...selectedPages.sort((a, b) => a - b)];
-      return ret;
-    })
-  }, [currentSelectedPrompt, activeStep, selectedPages]);
+      let jobRequests = [] as IJobRequest[];
+      jobRequests.push({
+        content: pageToSelectionMap[0].selectedContent,
+        caseIdentifier: droppedFile!.name,
+        defaultCaseSummary: true,
+        prompts: parsedLoadedPrompts
+      } as IJobRequest)
+      for (let i = 1; i <= prompts.length; ++i) {
+        jobRequests.push({
+          content: pageToSelectionMap[i].selectedContent,
+          caseIdentifier: droppedFile!.name,
+          defaultCaseSummary: false,
+          prompts: [{
+            isolated: true,
+            prompt: prompts[i - 1].prompt
+          }]
+        } as IJobRequest)
+      }
 
-  const setFile = (file: File) => {
-    setCaseIdentifier(file.name)
-    setDroppedFile(file);
-    handleNext();
+      await httpsCallable(functions, 'startCaseStudyAnalysis')(jobRequests);
+      dispatch({
+        type: 'START_CASE_STUDY_ANALYSIS',
+        caseIdentifier: jobRequests[0].caseIdentifier
+      } as Actions)
+    } catch (error) {
+      showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
+      console.error(error);
+    } finally {
+      dispatch({
+        type: 'FINISH_RETRIEVE_DEFAULT_PROMPTS'
+      } as Actions)
+    }
+  }
+
+  const retrieveCustomPrompts = async () => {
+    dispatch({
+      type: 'START_RETRIEVE_CUSTOM_PROMPTS'
+    } as Actions)
+    try {
+      const q = query(
+        collection(firestore, 'PROMPTS'),
+        where('userId', '==', auth.currentUser!.uid),
+        orderBy('order', 'asc')
+      )
+      const querySnapshot = await getDocs(q);
+      const parsedLoadedPrompts = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          const date = (data.timeAdded as Timestamp).toDate();
+          return {
+              id: doc.id,
+              timeAddedStr: formatDate(date),
+              prompt: data.prompt,
+              order: data.order,
+          }
+      });
+      setPrompts(parsedLoadedPrompts);
+    } catch (error) {
+      showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
+      console.error(error);
+    } finally {
+      dispatch({
+        type: 'FINISH_RETRIEVE_CUSTOM_PROMPTS'
+      } as Actions)
+    }
   }
 
   useEffect(() => {
-    const updateJobRequests = async () => {
-      try {
-        if (!analysisContent)
-          return;
-        if (activeStep === 1) {
-          setJobRequests(prev => [
-            ...prev,
-            {
-              content: analysisContent!,
-              defaultCaseSummary: true,
-              caseIdentifier,
-              prompts: []
-            }
-          ])
-        } else if (activeStep === 2) {
-          setJobRequests(prev => {
-            const currentPrompt = prompts[currentSelectedPrompt];
-            return [
-              ...prev,
-              {
-                content: analysisContent,
-                defaultCaseSummary: false,
-                prompts: [
-                  {
-                    isolated: true,
-                    prompt: currentPrompt.prompt
-                  }
-                ]
-              }
-            ]
-          })
-        }
-        dispatch({
-          type: 'CONTENT_SELECTED',
-          contentToBeAnalysed: null
-        } as Actions)
-        // await httpsCallable(functions, 'startCaseStudyAnalysis')({
-        //     content,
-        //     caseIdentifier
-        // })
-        await handleNext();
-      } catch (error) {
-        console.error(error);
-      } 
+    if (currentSelectedIndex === -1)
+      return;
+    console.log('activeStep: ', activeStep);
+    console.log('currentSelectedIndex: ', currentSelectedIndex)
+    if (activeStep === 0) {
+      setActiveStep((prevActiveStep) => prevActiveStep + 1);
+    } else if (activeStep === 1) {
+      retrieveCustomPrompts().then(() => {
+        setActiveStep((prevActiveStep) => prevActiveStep + 1);
+      })
+    } else if (activeStep === 2) {
+      setCurrentSelectedPrompt(currentSelectedIndex)
     }
-    updateJobRequests();
-  }, [analysisContent]);
+  }, [currentSelectedIndex])
 
-  const handleBack = () => {
-    setActiveStep((prevActiveStep) => prevActiveStep - 1);
-  };
-
-  const handleReset = () => {
-    setActiveStep(0);
-  };
-
-  // if (loading) {
-  //   return (
-  //     <div style={{ width: '100%', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-  //       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-  //         <Typography variant="h4" style={{ textAlign: 'center' }}>
-  //           Loading...
-  //         </Typography>
-  //         <LinearProgress style={{ width: '100%', minWidth: '200px' }} />
-  //       </div>
-  //     </div>
-  //   );
-  // }
+  const setFile = (file: File) => {
+    setDroppedFile(file);
+    dispatch({
+      type: 'CHANGE_INDEX',
+      index: 0
+    } as Actions)
+  }
 
   const getSubmitButtonText = () => {
     if (activeStep === 1 || (activeStep === 2 && currentSelectedPrompt !== prompts.length - 1)) {
@@ -271,6 +189,7 @@ const InitialStepper = () => {
     }
     return "Finish";
   }
+
   return (
     <div className={classes.root}>
       {
@@ -287,15 +206,17 @@ const InitialStepper = () => {
                   {
                     prompts.map((prompt, index) => {
                       return (
-                        <ListItem style={{backgroundColor: index === currentSelectedPrompt ? 'rgb(66,66,66)' : 'rgb(48,48,48)'}} key={prompt.id}>
+                        <ListItem onClick={() => {
+                          dispatch({
+                            type: 'CHANGE_INDEX',
+                            index: index + 1
+                          } as Actions)
+                          setCurrentSelectedPrompt(index);
+                        }} button style={{backgroundColor: index === currentSelectedPrompt ? 'rgb(66,66,66)' : 'rgb(48,48,48)'}} key={prompt.id}>
                           <ListItemText 
                             primary={prompt.prompt} 
-                            secondary={Object.keys(pageSelections).includes(`${index}`) && pageSelections[index]!.length > 0 ? `Pages ${pageSelections[index]!.join(', ')}` : 'No pages selected'} 
+                            secondary={pageToSelectionMap[currentSelectedIndex]?.selectedPages?.length > 0 ? `Pages ${pageToSelectionMap[currentSelectedIndex]!.selectedPages!.join(', ')}` : 'No pages selected'} 
                           />
-                          {
-                              index < currentSelectedPrompt &&
-                              <CheckIcon />
-                          }
                         </ListItem>
                       )
                     })

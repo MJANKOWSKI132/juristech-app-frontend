@@ -63,9 +63,8 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
     const classes = useStyles();
     const dispatch = useDispatch();
     const { 
-        numTokensSelected, 
-        numWordsSelected, 
-        selectedPages, 
+        pageToSelectionMap,
+        currentSelectedIndex,
         tokenInformationMap,
         fileArray
     } = useSelector((state: RootState) => state.pdfViewer);
@@ -75,6 +74,10 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
     }, []);
 
     const handlePageSelection = (pageIndex: number) => {
+        const {
+            selectedPages,
+            numTokensSelected
+        } = pageToSelectionMap[currentSelectedIndex];
         if (numTokensSelected + tokenInformationMap!.get(pageIndex)!.numTokens > 13500 && !selectedPages.includes(pageIndex)) {
             showSnackbar("You have reached the token limit, Please deselect a selected page to select this page", 'error', false);
             return;
@@ -85,20 +88,11 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
         } as Actions)
     }
 
-    const submitForAnalysis = async () => {
-        if (numTokensSelected > 13500) {
-            window.alert("You have selected too many tokens!");
-            return;
-        }
-        let contentToBeAnalysed = "";
-        for (const selectedPageIndex of selectedPages) {
-            contentToBeAnalysed += tokenInformationMap!.get(selectedPageIndex)!.content;
-        }
+    const handleNext = () => {
         dispatch({
-            type: 'CONTENT_SELECTED',
-            contentToBeAnalysed
+            type: 'CHANGE_INDEX',
+            index: currentSelectedIndex + 1
         } as Actions)
-        // setAnalysisContent(contentToBeAnalysed, file.name); // TODO: fix
     }
     
     const renderThumbnailItem = (props: RenderThumbnailItemProps) => (
@@ -129,11 +123,11 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                     control={
                         <ConditionalTooltip 
                             key={props.pageIndex}
-                            condition={numTokensSelected + (tokenInformationMap?.get(props.pageIndex)?.numTokens || 0) > 13500 && !selectedPages.includes(props.pageIndex + 1)}
+                            condition={pageToSelectionMap[currentSelectedIndex]?.numTokensSelected + (tokenInformationMap?.get(props.pageIndex)?.numTokens || 0) > 13500 && !pageToSelectionMap[currentSelectedIndex]?.selectedPages.includes(props.pageIndex + 1)}
                             title="You have reached the word limit"
                         >
                             <Checkbox 
-                                checked={selectedPages.includes(props.pageIndex + 1)} 
+                                checked={pageToSelectionMap[currentSelectedIndex]?.selectedPages.includes(props.pageIndex + 1)} 
                                 onChange={() => handlePageSelection(props.pageIndex + 1)} 
                                 name="selectedPage" 
                                 classes={{
@@ -224,9 +218,9 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                                         textAlign: 'center'
                                     }}
                                 >
-                                    {`${numWordsSelected} words selected`}
+                                    {`${pageToSelectionMap[currentSelectedIndex].numWordsSelected ? (pageToSelectionMap[currentSelectedIndex].numWordsSelected) : 0} words selected`}
                                 </Typography>
-                                <LinearProgressWithLabel value={Math.round(numTokensSelected / 135)} />
+                                <LinearProgressWithLabel value={Math.round(pageToSelectionMap[currentSelectedIndex] ? (pageToSelectionMap[currentSelectedIndex].numWordsSelected / 135) : 0)} />
                             </div>
                             <div
                                 style={{
@@ -249,7 +243,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                             />
                         </div>
                         <Button 
-                            onClick={submitForAnalysis} 
+                            onClick={handleNext} 
                             variant="contained" 
                             style={{
                                 fontSize: '15px', 
