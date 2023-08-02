@@ -46,7 +46,7 @@ const App = () => {
       setShowSnackbarUndo(showUndo);
       setSnackbarUndo(undoFunction || null);
       setAutoHideDuration(autoHideDuration || 4000)
-    })
+    })    
   }, [])
 
   return (

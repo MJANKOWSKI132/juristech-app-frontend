@@ -15,7 +15,7 @@ import MoreIcon from '@material-ui/icons/MoreVert';
 import { MessagePayload, getToken, onMessage } from 'firebase/messaging';
 import { auth, firestore, messaging } from '../firebase';
 import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy } from 'firebase/firestore';
-import { User } from 'firebase/auth';
+import { Unsubscribe, User } from 'firebase/auth';
 import PopoutNotifications from './PopoutNotifications';
 import { IInAppNotification } from '../models/in-app-notification';
 import showSnackbar from '../utils/show-snackbar';
@@ -259,7 +259,8 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   }
 
   useEffect(() => {
-    const notificationSubscription = onMessage(messaging, listenForMessage)
+
+    
     const authSubscription = auth.onAuthStateChanged(user => {
       setCurrentUser(user)
     })
@@ -273,7 +274,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     }, 1000);
 
     return () => {
-      notificationSubscription();
       authSubscription();
       clearInterval(interval);
     }
@@ -282,7 +282,31 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   useEffect(() => {
     if (!currentUser)
       return;
-    updateFcmToken(currentUser);
+    let notificationSubscription: Unsubscribe | null = null;
+    if ('Notification' in window) {
+      if (Notification.permission === 'granted') {
+        updateFcmToken(currentUser)
+          .then(() => {
+            notificationSubscription = onMessage(messaging, listenForMessage)
+          })
+          .catch(err => console.error(err));
+      } else if (Notification.permission === 'denied') {
+        showSnackbar("Notifications will not be shown for this site as you have blocked them", 'error', false);
+      } else {
+        Notification.requestPermission().then(permission => {
+          if (permission === 'granted') {
+            updateFcmToken(currentUser)
+              .then(() => {
+                notificationSubscription = onMessage(messaging, listenForMessage)
+              })
+              .catch(err => console.error(err));
+          } else {
+            showSnackbar("Notifications will not be shown for this site as you have blocked them", 'error', false);
+          }
+        })
+      }
+    }
+    
     retrieveNotifications(currentUser);
     anyCaseStudyAnalysisInProgress(currentUser).then(res => {
       if (!res)
@@ -292,6 +316,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         caseIdentifier: res
       } as Actions)
     })
+    return () => {
+      if (notificationSubscription)
+        notificationSubscription();
+    }
   }, [currentUser])
 
   
