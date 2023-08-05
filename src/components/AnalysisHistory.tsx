@@ -18,6 +18,9 @@ import formatDate from '../utils/format-date';
 import { TreeItem, TreeItemProps, TreeView } from '@material-ui/lab';
 import { TransitionProps } from '@material-ui/core/transitions';
 import { useSpring, animated } from 'react-spring';
+import Lottie from 'react-lottie';
+import noCaseStudySelectedData from '../lottie/no-case-study-selected.json';
+import { defaultOptions } from '../utils/default-lottie-options';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -206,7 +209,10 @@ const AnalysisHistory = () => {
                                 defaultEndIcon={<CloseSquare />}
                                 style={{overflowY: 'auto', height: '100vh'}}
                             >
-                                <StyledTreeItem defaultChecked={true} nodeId="-1" label="Case studies">
+                                <StyledTreeItem defaultChecked={true} nodeId="-1" label="Case studies" onClick={() => {
+                                    setSelectedAnswer('');
+                                    setSelectedAnswerTitle('')
+                                }}>
                                     {history.map((job, jobIdx) => {
                                         return (
                                             <StyledTreeItem nodeId={`${jobIdx}`} label={
@@ -242,6 +248,7 @@ const AnalysisHistory = () => {
                             </Typography>
                             <Paper elevation={3} style={{ padding: '10px', height: '90vh', overflowY: 'auto' }}>
                                 {
+                                    selectedAnswer && selectedAnswer.trim().length !== 0 ?
                                     selectedAnswer.split('\n').map((splitTxt, splitTxtIndex) => {
                                         return (
                                             <>
@@ -249,7 +256,18 @@ const AnalysisHistory = () => {
                                                 <br />
                                             </>
                                         )
-                                    })
+                                    }) :
+                                    <Box justifyContent="center" alignItems="center" display="flex" width="100%" height="100%" flexDirection="column">
+                                        <Typography variant="h6" style={{textAlign: 'center'}}>
+                                            Select a case study to view its analysis
+                                        </Typography>
+                                        <Lottie 
+                                            isClickToPauseDisabled={true} 
+                                            options={{...defaultOptions, animationData: noCaseStudySelectedData}} 
+                                            width={600} 
+                                            height={600}
+                                        />
+                                    </Box>
                                 }
                             </Paper>
                         </Grid>
