@@ -301,7 +301,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         }
     };
 
-    const attemptDelete = async (promptId: string) => {
+    const attemptDelete = (promptId: string) => {
         setModalContent("Are you sure you wish to delete this prompt? This operation cannot be reversed");
         setModalTitle("Confirmation required");
         setOnProceed(() => {
@@ -313,6 +313,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         setProceedText("Proceed");
         setModalOpen(true);
     }
+
     const classes = useStyles();
     if (initialLoading) {
         return (
@@ -384,7 +385,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                                     <EditIcon />
                                                                 </Tooltip>
                                                             </IconButton>
-                                                            <IconButton edge="end" aria-label="delete" onClick={async () => await attemptDelete(prompt.id)}>
+                                                            <IconButton edge="end" aria-label="delete" onClick={() => attemptDelete(prompt.id)}>
                                                                 <Tooltip title="Remove">
                                                                     <DeleteIcon />
                                                                 </Tooltip>

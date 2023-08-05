@@ -22,7 +22,7 @@ interface CustomDialogProps {
   title: string;
   onProceed: () => void;
   proceedText?: string;
-  onCancel?:() => void;
+  onCancel?: (() => void) | null;
   cancelText?: string;
 }
 

@@ -1,7 +1,6 @@
 import { FinishExtractFileInformation } from "./finish-extract-file-information.type";
 import { StartExtractFileInformation } from "./start-extract-file-information.type";
 import { PageSelectionAction } from "./page-selection.type";
-import { RefreshPdfViewerAction } from "./refresh-pdf-viewer.type";
 import { CompleteRefreshPdfViewer } from "./complete-refresh-pdf-viewer.type";
 import { StartRetrieveDefaultPrompts } from "./start-retrieve-default-prompts.type";
 import { FinishRetrieveDefaultPrompts } from "./finish-retrieve-default-prompts.type";
@@ -10,11 +9,12 @@ import { FinishRetrieveCustomPrompts } from "./finish-retrieve-custom-prompts";
 import { ContentSelected } from "./content-selected.type";
 import { StartCaseStudyAnalysis } from "./start-case-study-analysis.type";
 import { FinishCaseStudyAnalysis } from "./finish-case-study-analysis.type";
+import { ChangeIndex } from "./change-index.type";
+import { ChangeActiveStep } from "./change-active-step.type";
 
 export type Actions = StartExtractFileInformation
     | FinishExtractFileInformation
     | PageSelectionAction
-    | RefreshPdfViewerAction
     | CompleteRefreshPdfViewer
     | StartRetrieveDefaultPrompts
     | FinishRetrieveDefaultPrompts
@@ -22,4 +22,6 @@ export type Actions = StartExtractFileInformation
     | FinishRetrieveCustomPrompts
     | ContentSelected
     | StartCaseStudyAnalysis
-    | FinishCaseStudyAnalysis;
+    | FinishCaseStudyAnalysis
+    | ChangeIndex
+    | ChangeActiveStep;
