@@ -11,6 +11,7 @@ interface PdfViewerState {
     fileArray: Uint8Array | null;
     pageToSelectionMap: {[index: number]: IPageSelectionInformation};
     currentSelectedIndex: number;
+    activeStep: number;
 }
 
 const initialState = {
@@ -20,7 +21,8 @@ const initialState = {
     customUserPrompts: [],
     fileArray: null,
     pageToSelectionMap: {},
-    currentSelectedIndex: -1
+    currentSelectedIndex: -1,
+    activeStep: 0
 } as PdfViewerState;
 
 const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState => {
@@ -108,12 +110,6 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                 }
             }
         }
-        case 'REFRESH_PDF_VIEWER': {
-            return {
-                ...state,
-                pageToSelectionMap: {}
-            }
-        }
         case 'COMPLETE_REFRESH_PDF_VIEWER': {
             return initialState;
         }
@@ -139,6 +135,12 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
             return {
                 ...state,
                 loading: false
+            }
+        }
+        case 'CHANGE_ACTIVE_STEP': {
+            return {
+                ...state,
+                activeStep: action.activeStep
             }
         }
         default:

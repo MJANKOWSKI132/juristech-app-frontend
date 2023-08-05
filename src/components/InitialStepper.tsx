@@ -22,6 +22,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
 import { useDispatch } from 'react-redux';
 import { Actions } from '../types';
+import CustomDialog from './CustomDialog';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -49,6 +50,13 @@ const useStyles = makeStyles((theme: Theme) =>
     backdrop: {
       zIndex: theme.zIndex.drawer + 1,
       color: '#fff',
+    },
+    listItemHover: {
+      '&:hover': {
+        backgroundColor: 'rgb(66,66,66) !important',
+        opacity: 0.8,
+        transition: '0.4s'
+      }
     }
   }),
 );
@@ -65,7 +73,14 @@ const InitialStepper = () => {
   const [prompts, setPrompts] = useState<IPrompt[]>([]);
   const [currentSelectedPrompt, setCurrentSelectedPrompt] = useState(0);
 
-  const { loading, pageToSelectionMap, currentSelectedIndex } = useSelector((state: RootState) => state.pdfViewer);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalContent, setModalContent] = useState('');
+  const [modalProceedText, setModalProceedText] = useState('');
+  const [onProceed, setOnProceed] = useState<(() => Promise<void>) | null>(null);
+  const [modalTitle, setModalTitle] = useState('');
+  const [onCancel, setOnCancel] = useState<(() => void) | null>(null);
+
+  const { loading, pageToSelectionMap, activeStep: currActiveStep } = useSelector((state: RootState) => state.pdfViewer);
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -101,6 +116,8 @@ const InitialStepper = () => {
         prompts: parsedLoadedPrompts
       } as IJobRequest)
       for (let i = 1; i <= prompts.length; ++i) {
+        if (!pageToSelectionMap[i] || !pageToSelectionMap[i].selectedPages || pageToSelectionMap[i].selectedPages.length === 0)
+          continue;
         jobRequests.push({
           content: pageToSelectionMap[i].selectedContent,
           caseIdentifier: droppedFile!.name,
@@ -160,20 +177,62 @@ const InitialStepper = () => {
   }
 
   useEffect(() => {
-    if (currentSelectedIndex === -1)
-      return;
-    console.log('activeStep: ', activeStep);
-    console.log('currentSelectedIndex: ', currentSelectedIndex)
-    if (activeStep === 0) {
-      setActiveStep((prevActiveStep) => prevActiveStep + 1);
-    } else if (activeStep === 1) {
+    if (currActiveStep === 0) {
+      setActiveStep(0);
+    } else if (currActiveStep === 1) {
+      setActiveStep(1)
+    } else if (currActiveStep === 2) {
+      if (pageToSelectionMap[0].selectedPages.length === 0) {
+        setModalOpen(true);
+        setModalContent("You must select pages for the default case summary");
+        setModalTitle("Page selection required");
+        setModalProceedText("OK");
+        setOnProceed(() => {
+          return async () => {
+            setModalOpen(false);
+          }
+        });
+        dispatch({
+          type: 'CHANGE_ACTIVE_STEP',
+          activeStep: 1
+        } as Actions)
+        return;
+      }
       retrieveCustomPrompts().then(() => {
-        setActiveStep((prevActiveStep) => prevActiveStep + 1);
+        setActiveStep(2);
       })
-    } else if (activeStep === 2) {
-      setCurrentSelectedPrompt(currentSelectedIndex)
+    } else if (currActiveStep === 3) {
+      let anyPromptsEmpty = false;
+      for (let i = 1; i < prompts.length; ++i) {
+        if (pageToSelectionMap[i].selectedPages.length === 0) {
+          anyPromptsEmpty = true;
+          break;
+        }
+      }
+      if (!anyPromptsEmpty) {
+        setActiveStep(3)
+        submitJobRequests();
+      } else {
+        setModalOpen(true);
+        setModalContent("You haven't selected pages for some prompts, if you proceed these prompts will be ignored");
+        setModalTitle("Confirmation required");
+        setModalProceedText("Proceed");
+        setOnProceed(() => {
+          return async () => {
+              setActiveStep(3)
+              await submitJobRequests();
+              setModalOpen(false);
+          }
+        });
+        setOnCancel(() => {
+          dispatch({
+            type: 'CHANGE_ACTIVE_STEP',
+            activeStep: 2
+          } as Actions)
+        });
+      }
     }
-  }, [currentSelectedIndex])
+  }, [currActiveStep])
 
   const setFile = (file: File) => {
     setDroppedFile(file);
@@ -181,13 +240,14 @@ const InitialStepper = () => {
       type: 'CHANGE_INDEX',
       index: 0
     } as Actions)
+    dispatch({
+      type: 'CHANGE_ACTIVE_STEP',
+      activeStep: 1
+    } as Actions)
   }
 
   const getSubmitButtonText = () => {
-    if (activeStep === 1 || (activeStep === 2 && currentSelectedPrompt !== prompts.length - 1)) {
-      return "Next";
-    }
-    return "Finish";
+    return activeStep === 1 ? "Next" : "Finish"
   }
 
   return (
@@ -212,10 +272,17 @@ const InitialStepper = () => {
                             index: index + 1
                           } as Actions)
                           setCurrentSelectedPrompt(index);
-                        }} button style={{backgroundColor: index === currentSelectedPrompt ? 'rgb(66,66,66)' : 'rgb(48,48,48)'}} key={prompt.id}>
+                        }} 
+                        button 
+                        style={{
+                          backgroundColor: index === currentSelectedPrompt ? 'rgb(66,66,66)' : 'rgb(48,48,48)'
+                        }} 
+                        className={classes.listItemHover}
+                        key={prompt.id}
+                      >
                           <ListItemText 
                             primary={prompt.prompt} 
-                            secondary={pageToSelectionMap[currentSelectedIndex]?.selectedPages?.length > 0 ? `Pages ${pageToSelectionMap[currentSelectedIndex]!.selectedPages!.join(', ')}` : 'No pages selected'} 
+                            secondary={pageToSelectionMap[index + 1]?.selectedPages?.length > 0 ? `Pages ${pageToSelectionMap[index + 1]!.selectedPages.sort((a, b) => a - b)!.join(', ')}` : 'No pages selected'} 
                           />
                         </ListItem>
                       )
@@ -265,6 +332,18 @@ const InitialStepper = () => {
           })}
         </Stepper>
       </Box>
+      <CustomDialog 
+          open={modalOpen} 
+          content={modalContent} 
+          title={modalTitle} 
+          setOpen={setModalOpen}
+          onCancel={onCancel}
+          proceedText={modalProceedText}
+          onProceed={async () => {
+              if (onProceed)
+                  await onProceed();
+          }}
+      />
       {
         loading &&
         <Backdrop className={classes.backdrop} open={loading}>

@@ -66,7 +66,8 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
         pageToSelectionMap,
         currentSelectedIndex,
         tokenInformationMap,
-        fileArray
+        fileArray,
+        activeStep: currActiveStep
     } = useSelector((state: RootState) => state.pdfViewer);
 
     useEffect(() => {    
@@ -89,9 +90,15 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
     }
 
     const handleNext = () => {
+        if (currActiveStep === 1) {
+            dispatch({
+                type: 'CHANGE_INDEX',
+                index: 1
+            } as Actions)
+        }
         dispatch({
-            type: 'CHANGE_INDEX',
-            index: currentSelectedIndex + 1
+            type: 'CHANGE_ACTIVE_STEP',
+            activeStep: currActiveStep + 1
         } as Actions)
     }
     
