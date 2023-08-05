@@ -353,16 +353,16 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       onClose={handleMobileMenuClose}
     >
       <MenuItem>
-        <IconButton aria-label="show 4 new mails" color="inherit">
-          <Badge badgeContent={4} color="secondary">
+        <IconButton aria-label="show 4 new mails" style={{color: darkMode ? 'white' : 'black'}}>
+          <Badge badgeContent={4}>
             <MailIcon />
           </Badge>
         </IconButton>
         <p>Messages</p>
       </MenuItem>
       <MenuItem onClick={handleNotificationsMenuOpen}>
-        <IconButton aria-label="show 11 new notifications" color="inherit">
-          <Badge badgeContent={11} color="secondary">
+        <IconButton aria-label="show 11 new notifications">
+          <Badge badgeContent={11} style={{color: darkMode ? 'white' : 'black'}}>
             <NotificationsOutlinedIcon />
           </Badge>
         </IconButton>
@@ -379,7 +379,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           aria-label="account of current user"
           aria-controls="primary-search-account-menu"
           aria-haspopup="true"
-          color="inherit"
         >
           <AccountCircleOutlinedIcon />
         </IconButton>
@@ -390,7 +389,9 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
 
   return (
     <>
-      <AppBar position="static" style={{background: darkMode ? 'rgb(66,66,66)' : 'rgb(66,66,66)'}}>
+      <AppBar position="static" style={{
+        backgroundColor: darkMode ? '#161A1D' : '#F7F8F9'
+      }}>
         <Toolbar>
           <Typography className={classes.title} variant="h6" noWrap>
 
@@ -419,19 +420,14 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
             </Box>
           }
           <Tooltip title={darkMode ? "Light mode" : "Dark mode"}>
-            <IconButton classes={{root: classes.listItemText}} color="inherit" onClick={toggleDarkMode}>
+            <IconButton classes={{root: classes.listItemText}} onClick={toggleDarkMode}>
               {darkMode ? <Brightness7OutlinedIcon /> : <Brightness4OutlinedIcon />}
             </IconButton>
           </Tooltip>
           <div className={classes.sectionDesktop}>
-              {/* <IconButton aria-label="show 4 new mails" color="inherit">
-                <Badge badgeContent={4} color="secondary">
-                  <MailIcon />
-                </Badge>
-              </IconButton> */}
               <Tooltip title="Notifications">
-                <IconButton color="inherit" onClick={handleNotificationsMenuOpen}>
-                  <Badge badgeContent={notifications.length} color="secondary">
+                <IconButton style={{color: darkMode ? 'white' : 'black'}} onClick={handleNotificationsMenuOpen}>
+                  <Badge badgeContent={notifications.length}>
                     <NotificationsOutlinedIcon />
                   </Badge>
                 </IconButton>
@@ -449,7 +445,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                   aria-controls={menuId}
                   aria-haspopup="true"
                   onClick={handleProfileMenuOpen}
-                  color="inherit"
+                  style={{color: darkMode ? 'white' : 'black'}}
                 >
                   <AccountCircleOutlinedIcon />
                 </IconButton>
@@ -461,14 +457,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                 aria-controls={mobileMenuId}
                 aria-haspopup="true"
                 onClick={handleMobileMenuOpen}
-                color="inherit"
               >
                 <MoreIcon />
               </IconButton>
           </div>
-          {/* <Button classes={{root: classes.listItemText}} color="inherit" endIcon={<ExitToApp />} onClick={handleLogout}>
-            Logout
-          </Button> */}
         </Toolbar>
       </AppBar>
       {renderMobileMenu}

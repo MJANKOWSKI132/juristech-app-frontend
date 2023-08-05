@@ -24,7 +24,7 @@ const useStyles = makeStyles((theme) => ({
     drawer: {
       width: drawerWidth,
       flexShrink: 0,
-      whiteSpace: 'nowrap',
+      whiteSpace: 'nowrap'
     },
     listItemText: {
         color: (props: SidebarProps) => (props.darkMode ? 'white' : 'black')
@@ -88,6 +88,11 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
           [classes.drawerOpen]: sidebarOpen,
           [classes.drawerClose]: !sidebarOpen,
         }),
+      }}
+      PaperProps={{
+        style: {
+          backgroundColor: darkMode ? '#151A1D' : '#F7F8F9'
+        }
       }}
     >
       <div className={classes.toolbar}>

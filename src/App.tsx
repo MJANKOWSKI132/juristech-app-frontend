@@ -15,11 +15,17 @@ import { Color } from '@material-ui/lab';
 import GenericSnackbar from './components/GenericSnackbar';
 import { SnackbarOpenEventType } from './utils/event-types';
 import InitialStepper from './components/InitialStepper';
+import { useDarkModeContext } from './DarkModeContextProvider';
+import { dark } from '@material-ui/core/styles/createPalette';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
+const customColors = {
+  primary: '#007bff', // Change this to your desired primary color
+  secondary: '#f50057', // Change this to your desired secondary color
+};
+
 const App = () => {
-  const [darkMode, setDarkMode] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
@@ -28,13 +34,68 @@ const App = () => {
   const [snackbarUndo, setSnackbarUndo] = useState<(() => Promise<any>) | null>(null);
   const [autoHideDuration, setAutoHideDuration] = useState(4000);
 
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode);
-  };
+  const { darkMode, toggleDarkMode } = useDarkModeContext();
 
-  const theme = createMuiTheme({
+  const darkTheme = createMuiTheme({
     palette: {
-      type: darkMode ? 'dark' : 'light',
+      background: {
+        paper: '#161A1D',
+        default: '#1C2125'
+      },
+      action: {
+        hover: 'rgb(7, 8, 9)'
+      },
+      type: 'dark'
+    },
+    overrides: {
+      MuiIconButton: {
+        root: {
+          color: 'white'
+        },
+      },
+      MuiListItem: {
+        root: {
+          '&.Mui-selected': {
+            backgroundColor: 'rgb(7, 8, 9)'
+          },
+          '&.Mui-selected:hover': {
+            backgroundColor: 'rgb(7, 8, 9)',
+            opacity: 0.8,
+            transition: '0.2s'
+          }
+        },
+        button: {
+          '&:hover': {
+            backgroundColor: 'rgb(7, 8, 9)',
+            opacity: 0.8,
+            transition: '0.2s'
+          }
+        }
+      }
+    }
+  });
+
+  const lightTheme = createMuiTheme({
+    palette: {
+      background: {
+        paper: '#F7F8F9',
+        default: 'FFFFFF'
+      },
+      type: 'light'
+    },
+    overrides: {
+      MuiIconButton: {
+        root: {
+          color: 'black'
+        },
+      },
+      MuiListItem: {
+        root: {
+          selected: {
+            backgroundColor: 'black'
+          }
+        }
+      }
     },
   });
 
@@ -51,7 +112,7 @@ const App = () => {
 
   return (
     <AuthProvider>
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={darkMode ? darkTheme : lightTheme}>
         <CssBaseline />
         <Router>
           <Switch>
