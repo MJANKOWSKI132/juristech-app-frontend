@@ -114,6 +114,9 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                 width: '100%',
             }}
         >
+            <div style={{color: 'black'}}>
+                {props.renderPageLabel}
+            </div>
             <div style={{ marginBottom: '0.5rem' }} onClick={props.onJumpToPage}>
                 {props.renderPageThumbnail}
             </div>

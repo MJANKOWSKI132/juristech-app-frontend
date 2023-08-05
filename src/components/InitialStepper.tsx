@@ -201,7 +201,7 @@ const InitialStepper = () => {
       })
     } else if (currActiveStep === 3) {
       let anyPromptsEmpty = false;
-      for (let i = 1; i < prompts.length; ++i) {
+      for (let i = 1; i <= prompts.length; ++i) {
         if (!pageToSelectionMap[i] || !pageToSelectionMap[i].selectedPages || pageToSelectionMap[i].selectedPages.length === 0) {
           anyPromptsEmpty = true;
           break;
