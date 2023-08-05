@@ -66,17 +66,17 @@ const RegisterScreen: React.FC = () => {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (username.trim() === '') {
-        setModalOpen(true);
         setModalTitle('Error');
         setModalContent("Error, username must not be empty!");
         setError(true);
+        setModalOpen(true);
         return;
     }
     if (password.trim() === '') {
-        setModalOpen(true);
         setModalTitle('Error');
         setModalContent("Error, password must not be empty!");
         setError(true);
+        setModalOpen(true);
         return;
     }
     setLoading(true);

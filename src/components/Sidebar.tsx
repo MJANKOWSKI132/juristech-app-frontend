@@ -1,7 +1,10 @@
 import React from 'react';
 import { Drawer, List, ListItem, ListItemIcon, ListItemText } from '@material-ui/core';
-import { Home, Info, ContactMail, Add, History  } from '@material-ui/icons';
-import { Link } from 'react-router-dom';
+import { Add, History  } from '@material-ui/icons';
+import HomeOutlinedIcon from '@material-ui/icons/HomeOutlined';
+import InfoOutlinedIcon from '@material-ui/icons/InfoOutlined';
+import ContactMailOutlinedIcon from '@material-ui/icons/ContactMailOutlined';
+import { Link, useLocation } from 'react-router-dom';
 import clsx from 'clsx';
 import {  makeStyles } from '@material-ui/core/styles';
 import Divider from '@material-ui/core/Divider';
@@ -19,7 +22,6 @@ interface SidebarProps {
 
 const useStyles = makeStyles((theme) => ({
     drawer: {
-      background: (props: SidebarProps) => (props.darkMode ? 'rgb(66, 66, 66)' : 'rgb(66,66,66)'),
       width: drawerWidth,
       flexShrink: 0,
       whiteSpace: 'nowrap',
@@ -70,6 +72,10 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
     setSidebarOpen(false);
   };
 
+  const location = useLocation();
+
+  const isTabSelected = (route: string) => location.pathname === route;
+
   return (
     <Drawer 
       variant="permanent"
@@ -97,32 +103,32 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
       </div>
       <Divider />
       <List>
-        <ListItem button component={Link} to="/">
+        <ListItem button selected={isTabSelected("/app/upload")} component={Link} to="/app/upload">
           <ListItemIcon classes={{root: classes.listItemText}}>
-            <Home />
+            <HomeOutlinedIcon />
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="Home" />
         </ListItem>
-        <ListItem button component={Link} to="/app/prompts">
-        <ListItemIcon classes={{root: classes.listItemText}}>
+        <ListItem selected={isTabSelected("/app/prompts")} button component={Link} to="/app/prompts">
+          <ListItemIcon classes={{root: classes.listItemText}}>
             <Add/>
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="Add" />
         </ListItem>
-        <ListItem button component={Link} to="/app/about">
-        <ListItemIcon classes={{root: classes.listItemText}}>
-            <Info />
+        <ListItem selected={isTabSelected("/app/about")} button component={Link} to="/app/about">
+          <ListItemIcon classes={{root: classes.listItemText}}>
+            <InfoOutlinedIcon />
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="About" />
         </ListItem>
-        <ListItem button component={Link} to="/app/contact">
-        <ListItemIcon classes={{root: classes.listItemText}}>
-            <ContactMail />
+        <ListItem selected={isTabSelected("/app/contact")} button component={Link} to="/app/contact">
+          <ListItemIcon classes={{root: classes.listItemText}}>
+            <ContactMailOutlinedIcon />
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="Contact" />
         </ListItem>
-        <ListItem button component={Link} to="/app/history">
-        <ListItemIcon classes={{root: classes.listItemText}}>
+        <ListItem selected={isTabSelected("/app/history")} button component={Link} to="/app/history">
+          <ListItemIcon classes={{root: classes.listItemText}}>
             <History />
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="History" />
