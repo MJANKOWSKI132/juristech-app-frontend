@@ -53,7 +53,7 @@ const useStyles = makeStyles((theme: Theme) =>
     },
     listItemHover: {
       '&:hover': {
-        backgroundColor: 'rgb(66,66,66) !important',
+        backgroundColor: `${theme.palette.action.hover} !important`,
         opacity: 0.8,
         transition: '0.4s'
       }
@@ -183,7 +183,6 @@ const InitialStepper = () => {
       setActiveStep(1)
     } else if (currActiveStep === 2) {
       if (pageToSelectionMap[0].selectedPages.length === 0) {
-        setModalOpen(true);
         setModalContent("You must select pages for the default case summary");
         setModalTitle("Page selection required");
         setModalProceedText("OK");
@@ -192,6 +191,7 @@ const InitialStepper = () => {
             setModalOpen(false);
           }
         });
+        setModalOpen(true);
         dispatch({
           type: 'CHANGE_ACTIVE_STEP',
           activeStep: 1
@@ -204,7 +204,7 @@ const InitialStepper = () => {
     } else if (currActiveStep === 3) {
       let anyPromptsEmpty = false;
       for (let i = 1; i < prompts.length; ++i) {
-        if (pageToSelectionMap[i].selectedPages.length === 0) {
+        if (!pageToSelectionMap[i] || !pageToSelectionMap[i].selectedPages || pageToSelectionMap[i].selectedPages.length === 0) {
           anyPromptsEmpty = true;
           break;
         }
@@ -213,7 +213,6 @@ const InitialStepper = () => {
         setActiveStep(3)
         submitJobRequests();
       } else {
-        setModalOpen(true);
         setModalContent("You haven't selected pages for some prompts, if you proceed these prompts will be ignored");
         setModalTitle("Confirmation required");
         setModalProceedText("Proceed");
@@ -225,11 +224,15 @@ const InitialStepper = () => {
           }
         });
         setOnCancel(() => {
-          dispatch({
-            type: 'CHANGE_ACTIVE_STEP',
-            activeStep: 2
-          } as Actions)
+            return () => {
+              dispatch({
+                type: 'CHANGE_ACTIVE_STEP',
+                activeStep: 2
+              } as Actions)
+              setModalOpen(false);
+            };
         });
+        setModalOpen(true);
       }
     }
   }, [currActiveStep])
@@ -274,9 +277,7 @@ const InitialStepper = () => {
                           setCurrentSelectedPrompt(index);
                         }} 
                         button 
-                        style={{
-                          backgroundColor: index === currentSelectedPrompt ? 'rgb(66,66,66)' : 'rgb(48,48,48)'
-                        }} 
+                        selected={index === currentSelectedPrompt}
                         className={classes.listItemHover}
                         key={prompt.id}
                       >

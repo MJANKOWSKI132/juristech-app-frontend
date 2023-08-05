@@ -1,4 +1,4 @@
-import { Box, Divider, Drawer, List, ListItem, ListItemIcon, ListItemText, Popover, Tooltip, Typography, makeStyles } from '@material-ui/core'
+import { Box, Divider, Drawer, List, ListItem, ListItemIcon, ListItemText, Popover, Theme, Tooltip, Typography, makeStyles } from '@material-ui/core'
 import React from 'react'
 import NotificationsIcon from '@material-ui/icons/Notifications';
 import { IInAppNotification } from '../models/in-app-notification';
@@ -14,7 +14,7 @@ interface PopoutNotificationsProps {
     setNotificationToRead: (notificationId: string) => Promise<void>;
 }
 
-const useStyles = makeStyles({
+const useStyles = makeStyles((theme: Theme) => ({
     closeIcon: {
       marginRight: '15px',
       cursor: 'pointer',
@@ -25,7 +25,7 @@ const useStyles = makeStyles({
     },
     notificationItem: {
         '&:hover': {
-            backgroundColor: 'rgb(48,48,48)',
+            backgroundColor: theme.palette.background.default,
             transition: '0.2s'
         }
     },
@@ -39,7 +39,7 @@ const useStyles = makeStyles({
             transition: '0.4s'
         }
     }
-});
+}));
   
 const PopoutNotifications: React.FC<PopoutNotificationsProps> = ({ notificationsMenuOpen, setNotificationsMenuOpen, notifications,setNotificationToRead }) => {
     const classes = useStyles();

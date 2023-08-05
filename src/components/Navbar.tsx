@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Drawer, Divider, ListItem, ListItemIcon, ListItemText, List, Tooltip, Box } from '@material-ui/core';
-import { Brightness4 as Brightness4Icon, Brightness7 as Brightness7Icon } from '@material-ui/icons';
+import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Tooltip, Box } from '@material-ui/core';
+import Brightness4OutlinedIcon from '@material-ui/icons/Brightness4Outlined';
+import Brightness7OutlinedIcon from '@material-ui/icons/Brightness7Outlined';
 import { makeStyles, alpha } from '@material-ui/core/styles';
 import { useAuth } from '../AuthProvider';
 import InputBase from '@material-ui/core/InputBase';
@@ -8,9 +9,9 @@ import Badge from '@material-ui/core/Badge';
 import MenuItem from '@material-ui/core/MenuItem';
 import Menu from '@material-ui/core/Menu';
 import SearchIcon from '@material-ui/icons/Search';
-import AccountCircle from '@material-ui/icons/AccountCircle';
+import AccountCircleOutlinedIcon from '@material-ui/icons/AccountCircleOutlined';
 import MailIcon from '@material-ui/icons/Mail';
-import NotificationsIcon from '@material-ui/icons/Notifications';
+import NotificationsOutlinedIcon from '@material-ui/icons/NotificationsOutlined';
 import MoreIcon from '@material-ui/icons/MoreVert';
 import { MessagePayload, getToken, onMessage } from 'firebase/messaging';
 import { auth, firestore, messaging } from '../firebase';
@@ -362,7 +363,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       <MenuItem onClick={handleNotificationsMenuOpen}>
         <IconButton aria-label="show 11 new notifications" color="inherit">
           <Badge badgeContent={11} color="secondary">
-            <NotificationsIcon />
+            <NotificationsOutlinedIcon />
           </Badge>
         </IconButton>
         <p>Notifications</p>
@@ -380,7 +381,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           aria-haspopup="true"
           color="inherit"
         >
-          <AccountCircle />
+          <AccountCircleOutlinedIcon />
         </IconButton>
         <p>Profile</p>
       </MenuItem>
@@ -419,7 +420,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           }
           <Tooltip title={darkMode ? "Light mode" : "Dark mode"}>
             <IconButton classes={{root: classes.listItemText}} color="inherit" onClick={toggleDarkMode}>
-              {darkMode ? <Brightness7Icon /> : <Brightness4Icon />}
+              {darkMode ? <Brightness7OutlinedIcon /> : <Brightness4OutlinedIcon />}
             </IconButton>
           </Tooltip>
           <div className={classes.sectionDesktop}>
@@ -431,7 +432,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
               <Tooltip title="Notifications">
                 <IconButton color="inherit" onClick={handleNotificationsMenuOpen}>
                   <Badge badgeContent={notifications.length} color="secondary">
-                    <NotificationsIcon />
+                    <NotificationsOutlinedIcon />
                   </Badge>
                 </IconButton>
               </Tooltip>
@@ -450,7 +451,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                   onClick={handleProfileMenuOpen}
                   color="inherit"
                 >
-                  <AccountCircle />
+                  <AccountCircleOutlinedIcon />
                 </IconButton>
               </Tooltip>
             </div>

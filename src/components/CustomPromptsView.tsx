@@ -4,7 +4,7 @@ import List from '@material-ui/core/List';
 import ListItem from '@material-ui/core/ListItem';
 import ListItemText from '@material-ui/core/ListItemText';
 import { Avatar, Backdrop, Box, Button, CircularProgress, IconButton, LinearProgress, ListItemAvatar, Theme, Tooltip, Typography, createStyles, makeStyles } from '@material-ui/core';
-import { Help } from '@material-ui/icons';
+import HelpOutlineOutlinedIcon from '@material-ui/icons/HelpOutlineOutlined';
 import '../index.css';
 import FormDialog from './FormDialog';
 import { Color } from '@material-ui/lab';
@@ -20,8 +20,8 @@ import formatDate from '../utils/format-date';
 import { eventBus } from '../utils/event-bus';
 import { SnackbarOpenEventType } from '../utils/event-types';
 import showSnackbar from '../utils/show-snackbar';
-import DeleteIcon from '@material-ui/icons/Delete';
-import EditIcon from '@material-ui/icons/Edit';
+import EditOutlinedIcon from '@material-ui/icons/EditOutlined';
+import DeleteOutlineOutlinedIcon from '@material-ui/icons/DeleteOutlineOutlined';
 
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
@@ -30,6 +30,13 @@ interface CustomPromptsViewProps {
 const useStyles = makeStyles((theme: Theme) => createStyles({
     draggingListItem: {
         opacity: 0.6
+    },
+    promptDraggableItem: {
+        opacity: 1,
+        '&:hover': {
+            transition: '0.6s',
+            backgroundColor: theme.palette.action.hover
+        }
     },
     container: {
         // Set a fixed height for the parent container to prevent buttons from moving
@@ -82,7 +89,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const [modalTitle, setModalTitle] = useState('');
     const [proceedText, setProceedText] = useState('');
     const [onProceed, setOnProceed] = useState<(() => Promise<void>) | null>(null);
-
+    
     const handleDragEnd = (result: DropResult) => {
         if (!result.destination) return; // Not dropped in a valid location
 
@@ -372,22 +379,22 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                             ref={provided.innerRef}
                                                             {...provided.draggableProps}
                                                             {...provided.dragHandleProps}
-                                                            className={snapshot.isDragging ? classes.draggingListItem : 'prompt-draggable-item'} 
+                                                            className={snapshot.isDragging ? classes.draggingListItem : classes.promptDraggableItem} 
                                                         >
                                                             <ListItemAvatar>
                                                                 <Avatar>
-                                                                    <Help/>
+                                                                    <HelpOutlineOutlinedIcon />
                                                                 </Avatar>
                                                             </ListItemAvatar>
                                                             <ListItemText primary={prompt.prompt} secondary={`Added: ${prompt.timeAddedStr}`} />
                                                             <IconButton edge="end" aria-label="delete" onClick={() => initiateEdit(prompt)}>
                                                                 <Tooltip title="Edit">
-                                                                    <EditIcon />
+                                                                    <EditOutlinedIcon />
                                                                 </Tooltip>
                                                             </IconButton>
                                                             <IconButton edge="end" aria-label="delete" onClick={() => attemptDelete(prompt.id)}>
                                                                 <Tooltip title="Remove">
-                                                                    <DeleteIcon />
+                                                                    <DeleteOutlineOutlinedIcon />
                                                                 </Tooltip>
                                                             </IconButton>
                                                         </ListItem>
@@ -465,6 +472,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                     if (onProceed)
                         await onProceed();
                 }}
+                cancelText='Cancel'
             />
             <Backdrop className={classes.backdrop} open={loading}>
                 <CircularProgress color="inherit" />

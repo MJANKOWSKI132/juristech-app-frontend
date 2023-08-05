@@ -11,14 +11,6 @@ html, body {
     }
 }
 
-.prompt-draggable-item {
-    opacity: 1;
-    &:hover {
-        transition: 0.6s;
-        background-color: rgb(66,66,66);
-    }
-}
-
 .custom-thumbnail-item:hover {
     background-color: rgb(178,178,178) !important;
     transition: 0.4s;
