@@ -197,21 +197,21 @@ const AnalysisHistory = () => {
             <div style={{width: '100%', height: '100vh', overflowY: 'auto', display: 'flex', justifyContent: 'center', marginTop: '10px', overflow: 'hidden'}}>
                 <div style={{width: '100%', height: '100%', paddingLeft: '10px', paddingRight: '10px'}}>
                     <Grid container>
-                        <Grid item xs={5}>
+                        <Grid item xs={4}>
                             <TreeView
                                 className={classes.root}
-                                defaultExpanded={['1']}
+                                defaultExpanded={['-1']}
                                 defaultCollapseIcon={<MinusSquare />}
                                 defaultExpandIcon={<PlusSquare />}
                                 defaultEndIcon={<CloseSquare />}
                                 style={{overflowY: 'auto', height: '100vh'}}
                             >
-                                <StyledTreeItem nodeId="-1" label="Case studies">
+                                <StyledTreeItem defaultChecked={true} nodeId="-1" label="Case studies">
                                     {history.map((job, jobIdx) => {
                                         return (
                                             <StyledTreeItem nodeId={`${jobIdx}`} label={
                                                 <>
-                                                    <strong>Case Study: </strong>`${job.caseIdentifier}`
+                                                    <strong>Case Study: </strong>{job.caseIdentifier}
                                                 </>
                                             }>
                                                 <StyledTreeItem nodeId={`${jobIdx}${0}`} label="Default case summary" onClick={() => handleAnswerClick(jobIdx, 0, job.caseIdentifier)} />
@@ -222,7 +222,7 @@ const AnalysisHistory = () => {
                                                                 nodeId={`${jobIdx}${customAnswerIdx + 1}`} 
                                                                 label={
                                                                     <>
-                                                                        <strong>Answer to: </strong>`${customAnswer.prompt}`
+                                                                        <strong>Answer to: </strong>{customAnswer.prompt}
                                                                     </>
                                                                 }
                                                                 onClick={() => handleAnswerClick(jobIdx, customAnswerIdx + 1)}
@@ -236,7 +236,7 @@ const AnalysisHistory = () => {
                                 </StyledTreeItem>
                             </TreeView>
                         </Grid>
-                        <Grid item xs={7}>
+                        <Grid item xs={8}>
                             <Typography variant="h6" style={{textAlign: 'center'}}>
                                 {selectedAnswerTitle}
                             </Typography>
