@@ -72,9 +72,10 @@ const useStyles = makeStyles((theme) => ({
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
+      color: (props: NavbarProps) => (props.darkMode ? 'white !important' : 'black !important')
     },
     inputRoot: {
-      color: 'inherit',
+      color: (props: NavbarProps) => (props.darkMode ? 'white' : 'black')
     },
     inputInput: {
       padding: theme.spacing(1, 1, 1, 0),
@@ -413,7 +414,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           {
             caseInProgressIdentifier &&
             <Box display="flex" alignItems="center" justifyContent="center">
-              <Typography style={{ marginRight: '20px' }}>
+              <Typography style={{ marginRight: '20px', color: darkMode ? 'white' : 'black' }}>
                 Analysis of {caseInProgressIdentifier} in progress{`${".".repeat(numLoadingDots)}`}
               </Typography>
               <CircularProgress style={{ marginRight: '20px' }} />
