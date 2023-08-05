@@ -1,3 +1,5 @@
+import { ISimplePrompt } from "./job-request";
+
 export interface IAnalysisJobHistory {
     id: string;
     userId: string;
@@ -5,6 +7,10 @@ export interface IAnalysisJobHistory {
     timeFinishedStr: string;
     caseIdentifier: string;
     timeStarted: Date;
-    customPromptsAnswers: string[];
+    prompts: ISimplePrompt[];
     linkId: string | undefined;
+    customPromptAnswers?: {
+        prompt: string;
+        answer: string;
+    }[];
 }

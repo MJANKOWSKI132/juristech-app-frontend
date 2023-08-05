@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Theme, createStyles, makeStyles } from '@material-ui/core/styles';
+import { Theme, alpha, createStyles, makeStyles, withStyles } from '@material-ui/core/styles';
 import Accordion from '@material-ui/core/Accordion';
 import AccordionSummary from '@material-ui/core/AccordionSummary';
 import AccordionDetails from '@material-ui/core/AccordionDetails';
@@ -10,11 +10,14 @@ import ExpandMoreIcon from '@material-ui/icons/ExpandMore';
 import { collection, query, where, getDocs, Timestamp, orderBy } from 'firebase/firestore';
 import { auth, firestore } from '../firebase'
 import { User } from 'firebase/auth';
-import { Backdrop, CircularProgress, Grid, LinearProgress } from '@material-ui/core';
+import { Backdrop, Box, CircularProgress, Collapse, Grid, LinearProgress, Paper, SvgIcon, SvgIconProps } from '@material-ui/core';
 import { IAnalysisJobHistory } from '../models/analysis-job-history';
 import "../index.css";
 import { generateRandomKey } from '../utils/generate-random-key';
 import formatDate from '../utils/format-date';
+import { TreeItem, TreeItemProps, TreeView } from '@material-ui/lab';
+import { TransitionProps } from '@material-ui/core/transitions';
+import { useSpring, animated } from 'react-spring';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -25,15 +28,77 @@ const useStyles = makeStyles((theme: Theme) =>
     smallText: {
         fontSize: '0.7rem', // Adjust the font size as per your requirement
     },
+    root: {
+        height: 264,
+        flexGrow: 1,
+        maxWidth: 400,
+    },
   }),
 );
+
+function TransitionComponent(props: TransitionProps) {
+    const style = useSpring({
+      from: { opacity: 0, transform: 'translate3d(20px,0,0)' },
+      to: { opacity: props.in ? 1 : 0, transform: `translate3d(${props.in ? 0 : 20}px,0,0)` },
+    });
+  
+    return (
+      <animated.div style={style}>
+        <Collapse {...props} />
+      </animated.div>
+    );
+  }
+
+  const StyledTreeItem = withStyles((theme: Theme) =>
+    createStyles({
+        iconContainer: {
+        '& .close': {
+            opacity: 0.3,
+        },
+        },
+        group: {
+        marginLeft: 7,
+        paddingLeft: 18,
+        borderLeft: `1px dashed ${alpha(theme.palette.text.primary, 0.4)}`,
+        },
+    }),
+)((props: TreeItemProps) => <TreeItem {...props} TransitionComponent={TransitionComponent} />);
+
+function MinusSquare(props: SvgIconProps) {
+    return (
+      <SvgIcon fontSize="inherit" style={{ width: 14, height: 14 }} {...props}>
+        {/* tslint:disable-next-line: max-line-length */}
+        <path d="M22.047 22.074v0 0-20.147 0h-20.12v0 20.147 0h20.12zM22.047 24h-20.12q-.803 0-1.365-.562t-.562-1.365v-20.147q0-.776.562-1.351t1.365-.575h20.147q.776 0 1.351.575t.575 1.351v20.147q0 .803-.575 1.365t-1.378.562v0zM17.873 11.023h-11.826q-.375 0-.669.281t-.294.682v0q0 .401.294 .682t.669.281h11.826q.375 0 .669-.281t.294-.682v0q0-.401-.294-.682t-.669-.281z" />
+      </SvgIcon>
+    );
+  }
+  
+  function PlusSquare(props: SvgIconProps) {
+    return (
+      <SvgIcon fontSize="inherit" style={{ width: 14, height: 14 }} {...props}>
+        {/* tslint:disable-next-line: max-line-length */}
+        <path d="M22.047 22.074v0 0-20.147 0h-20.12v0 20.147 0h20.12zM22.047 24h-20.12q-.803 0-1.365-.562t-.562-1.365v-20.147q0-.776.562-1.351t1.365-.575h20.147q.776 0 1.351.575t.575 1.351v20.147q0 .803-.575 1.365t-1.378.562v0zM17.873 12.977h-4.923v4.896q0 .401-.281.682t-.682.281v0q-.375 0-.669-.281t-.294-.682v-4.896h-4.923q-.401 0-.682-.294t-.281-.669v0q0-.401.281-.682t.682-.281h4.923v-4.896q0-.401.294-.682t.669-.281v0q.401 0 .682.281t.281.682v4.896h4.923q.401 0 .682.281t.281.682v0q0 .375-.281.669t-.682.294z" />
+      </SvgIcon>
+    );
+  }
+  
+  function CloseSquare(props: SvgIconProps) {
+    return (
+      <SvgIcon className="close" fontSize="inherit" style={{ width: 14, height: 14 }} {...props}>
+        {/* tslint:disable-next-line: max-line-length */}
+        <path d="M17.485 17.512q-.281.281-.682.281t-.696-.268l-4.12-4.147-4.12 4.147q-.294.268-.696.268t-.682-.281-.281-.682.294-.669l4.12-4.147-4.12-4.147q-.294-.268-.294-.669t.281-.682.682-.281.696 .268l4.12 4.147 4.12-4.147q.294-.268.696-.268t.682.281 .281.669-.294.682l-4.12 4.147 4.12 4.147q.294.268 .294.669t-.281.682zM22.047 22.074v0 0-20.147 0h-20.12v0 20.147 0h20.12zM22.047 24h-20.12q-.803 0-1.365-.562t-.562-1.365v-20.147q0-.776.562-1.351t1.365-.575h20.147q.776 0 1.351.575t.575 1.351v20.147q0 .803-.575 1.365t-1.378.562v0z" />
+      </SvgIcon>
+    );
+  }
 
 const AnalysisHistory = () => {
     const [history, setHistory] = useState<IAnalysisJobHistory[]>([]);
     const [initialLoading, setInitialLoading] = useState(true);
     const [loading, setLoading] = useState(true);
     const [currentUser, setCurrentUser] = useState<User | null>(null);
-
+    const [selectedAnswer, setSelectedAnswer] = useState('');
+    const [selectedAnswerTitle, setSelectedAnswerTitle] = useState('');
+    
     const classes = useStyles();
 
     const retrieveHistory = async (user: User | null) => {
@@ -61,7 +126,9 @@ const AnalysisHistory = () => {
                     timeStarted: data.timeStarted,
                     caseIdentifier: data.caseIdentifier,
                     customPromptsAnswers: [],
-                    linkId: data.linkId
+                    linkId: data.linkId,
+                    prompts: data.prompts,
+
                 } as IAnalysisJobHistory
             });
             const mainJobs = allJobs.filter(job => !job.linkId);
@@ -72,8 +139,11 @@ const AnalysisHistory = () => {
                 if (!correspondingMainJob) {
                     throw new Error(`Could not find a corresponding main job with ID: ${job.linkId}`);
                 }
-                correspondingMainJob.customPromptsAnswers ||= [];
-                correspondingMainJob.customPromptsAnswers.push(job.result);
+                correspondingMainJob.customPromptAnswers ||= [];
+                correspondingMainJob.customPromptAnswers.push({
+                    prompt: job.prompts[0].prompt,
+                    answer: job.result
+                });
             }
             setHistory(mainJobs);
         } catch (error) {
@@ -112,133 +182,78 @@ const AnalysisHistory = () => {
         );
     }
 
+    const handleAnswerClick = (jobIdx: number, customAnswerIdx: number, caseIdentifier?: string) => {
+        if (customAnswerIdx === 0) {
+            setSelectedAnswer(history[jobIdx].result)
+            setSelectedAnswerTitle(`Default case summary for ${caseIdentifier}`)
+            return;
+        }
+        setSelectedAnswerTitle(`Answer to: ${history[jobIdx]!.customPromptAnswers![customAnswerIdx - 1].prompt}`)
+        setSelectedAnswer(history[jobIdx]!.customPromptAnswers![customAnswerIdx - 1].answer)
+    }
+      
     return (
         <>
-            <div style={{width: '100%', height: '100vh', overflowY: 'auto', display: 'flex', justifyContent: 'center', marginTop: '10px'}}>
+            <div style={{width: '100%', height: '100vh', overflowY: 'auto', display: 'flex', justifyContent: 'center', marginTop: '10px', overflow: 'hidden'}}>
                 <div style={{width: '100%', height: '100%', paddingLeft: '10px', paddingRight: '10px'}}>
-                    {
-                        history.map((job, jobIdx) => {
-                            // const jobSplit = job.result.split("\n");
-                            return (
-                                <Accordion key={job.id}>
-                                    <AccordionSummary
-                                        expandIcon={<ExpandMoreIcon />}
-                                        aria-label="Expand"
-                                        aria-controls="additional-actions1-content"
-                                        id="additional-actions1-header"
-                                    >
-                                        <Grid container alignItems="center">
-                                            <Grid item>
-                                                <FormControlLabel
-                                                    aria-label="Acknowledge"
-                                                    onClick={(event) => event.stopPropagation()}
-                                                    onFocus={(event) => event.stopPropagation()}
-                                                    control={<Checkbox />}
-                                                    label={job.caseIdentifier}
-                                                />
-                                            </Grid>
-                                            <Grid item style={{ marginLeft: 'auto' }}>
-                                                <FormControlLabel
-                                                    aria-label="Acknowledge"
-                                                    control={<Typography className={classes.smallText}>{job.timeFinishedStr}</Typography>}
-                                                    label=''
-                                                />
-                                            </Grid>
-                                        </Grid>  
-                                    </AccordionSummary>
-                                    <AccordionDetails>
-                                        <Typography color="textSecondary">
-                                            {/* {jobSplit.map((line, index) => {
-                                                const lineSplit = line.split(':');
-                                                if (lineSplit.length === 0) {
-                                                    return (
-                                                        <React.Fragment key={generateRandomKey()}>
-                                                            
-                                                        </React.Fragment>
-                                                    )
-                                                }
-                                                if (lineSplit.length === 1) {
-                                                    return (
-                                                        <div className="question-answer" key={generateRandomKey()}>
-                                                            {lineSplit[0]}
-                                                            <br />
-                                                        </div>
-                                                    );
-                                                }
-                                                return (
-                                                    <React.Fragment key={generateRandomKey()}>
-                                                        <div className="question-answer">
-                                                            <strong style={{fontSize: '18px'}}>{lineSplit[0]}</strong>: {lineSplit.slice(1).map((text, indentIdx) => {
-                                                                return (
-                                                                    text.split('\n').map(txt => {
-                                                                        return (
-                                                                            <React.Fragment key={generateRandomKey()}>
-                                                                                {txt}
-                                                                                <br />
-                                                                            </React.Fragment> 
-                                                                        )
-                                                                    })
-
-                                                                )
-                                                            })}
-                                                        </div>
-                                                        {
-                                                            index !== jobSplit.length - 1 &&
-                                                            <>
-                                                                <br />
-                                                                <hr />
-                                                                <br />
-                                                            </>
-                                                        }
-                                                    </React.Fragment>
-                                                );
-                                            })} */}
-                                            <>
-                                                {job.result.split('\n').map((txt, txtIdx) => {
-                                                    return (
-                                                        <>
-                                                            {txt}
-                                                            <br />
-                                                            {/* {txt.split('\n').map((txt2, txt2Idx) => {
-                                                                // if (txt2Idx === 0) {
-                                                                //     return (
-                                                                //         <>
-                                                                //             <strong>{txt2}</strong>
-                                                                //             <br />
-                                                                //         </>
-                                                                //     )
-                                                                // }
-                                                                return (
-                                                                    <>
-                                                                        {txt2}
-                                                                        <br />
-                                                                        <br />
-                                                                    </>
-                                                                )
-                                                            })} */}
-                                                        </>
-                                                    )
-                                                })}
-                                                <hr />
+                    <Grid container>
+                        <Grid item xs={5}>
+                            <TreeView
+                                className={classes.root}
+                                defaultExpanded={['1']}
+                                defaultCollapseIcon={<MinusSquare />}
+                                defaultExpandIcon={<PlusSquare />}
+                                defaultEndIcon={<CloseSquare />}
+                                style={{overflowY: 'auto', height: '100vh'}}
+                            >
+                                <StyledTreeItem nodeId="-1" label="Case studies">
+                                    {history.map((job, jobIdx) => {
+                                        return (
+                                            <StyledTreeItem nodeId={`${jobIdx}`} label={
+                                                <>
+                                                    <strong>Case Study: </strong>`${job.caseIdentifier}`
+                                                </>
+                                            }>
+                                                <StyledTreeItem nodeId={`${jobIdx}${0}`} label="Default case summary" onClick={() => handleAnswerClick(jobIdx, 0, job.caseIdentifier)} />
                                                 {
-                                                    job.customPromptsAnswers.map((customAnswer, customAnswerIndex) => {
+                                                    job.customPromptAnswers?.map((customAnswer, customAnswerIdx) => {
                                                         return (
-                                                            <>
-                                                                {customAnswer}
-                                                                <br />
-                                                                <br />
-                                                                <hr />
-                                                            </>
+                                                            <StyledTreeItem 
+                                                                nodeId={`${jobIdx}${customAnswerIdx + 1}`} 
+                                                                label={
+                                                                    <>
+                                                                        <strong>Answer to: </strong>`${customAnswer.prompt}`
+                                                                    </>
+                                                                }
+                                                                onClick={() => handleAnswerClick(jobIdx, customAnswerIdx + 1)}
+                                                            />
                                                         )
                                                     })
                                                 }
+                                            </StyledTreeItem>
+                                        )
+                                    })}
+                                </StyledTreeItem>
+                            </TreeView>
+                        </Grid>
+                        <Grid item xs={7}>
+                            <Typography variant="h6" style={{textAlign: 'center'}}>
+                                {selectedAnswerTitle}
+                            </Typography>
+                            <Paper elevation={3} style={{ padding: '10px', height: '90vh', overflowY: 'auto' }}>
+                                {
+                                    selectedAnswer.split('\n').map((splitTxt, splitTxtIndex) => {
+                                        return (
+                                            <>
+                                                {splitTxt}
+                                                <br />
                                             </>
-                                        </Typography>
-                                    </AccordionDetails>
-                                </Accordion>
-                            )
-                        })
-                    }
+                                        )
+                                    })
+                                }
+                            </Paper>
+                        </Grid>
+                    </Grid>
                 </div>
             </div>
             <Backdrop className={classes.backdrop} open={loading}>
