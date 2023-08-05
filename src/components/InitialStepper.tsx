@@ -111,7 +111,6 @@ const InitialStepper = () => {
       let jobRequests = [] as IJobRequest[];
       jobRequests.push({
         content: pageToSelectionMap[0].selectedContent,
-        caseIdentifier: droppedFile!.name,
         defaultCaseSummary: true,
         prompts: parsedLoadedPrompts
       } as IJobRequest)
@@ -120,7 +119,6 @@ const InitialStepper = () => {
           continue;
         jobRequests.push({
           content: pageToSelectionMap[i].selectedContent,
-          caseIdentifier: droppedFile!.name,
           defaultCaseSummary: false,
           prompts: [{
             isolated: true,
@@ -129,10 +127,10 @@ const InitialStepper = () => {
         } as IJobRequest)
       }
 
-      await httpsCallable(functions, 'startCaseStudyAnalysis')(jobRequests);
+      const res = await  httpsCallable(functions, 'startCaseStudyAnalysis')(jobRequests);
       dispatch({
         type: 'START_CASE_STUDY_ANALYSIS',
-        caseIdentifier: jobRequests[0].caseIdentifier
+        caseIdentifier: (res.data as any).caseIdentifier
       } as Actions)
     } catch (error) {
       showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
@@ -210,6 +208,10 @@ const InitialStepper = () => {
         }
       }
       if (!anyPromptsEmpty) {
+        dispatch({
+          type: "CHANGE_ACTIVE_STEP",
+          activeStep: 4
+        } as Actions)
         setActiveStep(3)
         submitJobRequests();
       } else {
@@ -218,9 +220,13 @@ const InitialStepper = () => {
         setModalProceedText("Proceed");
         setOnProceed(() => {
           return async () => {
+              setModalOpen(false);
+              dispatch({
+                type: "CHANGE_ACTIVE_STEP",
+                activeStep: 4
+              } as Actions)
               setActiveStep(3)
               await submitJobRequests();
-              setModalOpen(false);
           }
         });
         setOnCancel(() => {

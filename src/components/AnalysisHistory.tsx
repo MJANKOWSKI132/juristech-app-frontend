@@ -32,9 +32,6 @@ const useStyles = makeStyles((theme: Theme) =>
         fontSize: '0.7rem', // Adjust the font size as per your requirement
     },
     root: {
-        height: 264,
-        flexGrow: 1,
-        maxWidth: 400,
     },
   }),
 );
@@ -200,7 +197,7 @@ const AnalysisHistory = () => {
             <div style={{width: '100%', height: '100vh', overflowY: 'auto', display: 'flex', justifyContent: 'center', marginTop: '10px', overflow: 'hidden'}}>
                 <div style={{width: '100%', height: '100%', paddingLeft: '10px', paddingRight: '10px'}}>
                     <Grid container>
-                        <Grid item xs={4}>
+                        <Grid item xs={5}>
                             <TreeView
                                 className={classes.root}
                                 defaultExpanded={['-1']}
@@ -242,7 +239,7 @@ const AnalysisHistory = () => {
                                 </StyledTreeItem>
                             </TreeView>
                         </Grid>
-                        <Grid item xs={8}>
+                        <Grid item xs={7}>
                             <Typography variant="h6" style={{textAlign: 'center'}}>
                                 {selectedAnswerTitle}
                             </Typography>

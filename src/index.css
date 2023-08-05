@@ -24,3 +24,7 @@ html, body {
 .rpv-thumbnail__items {
     margin-bottom: 1px !important;
 }
+
+.MuiTreeItem-content {
+    padding: 10px;
+}
