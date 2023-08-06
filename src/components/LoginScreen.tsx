@@ -5,7 +5,6 @@ import {
   Container,
   Divider,
   Grid,
-  IconButton,
   LinearProgress,
   TextField,
   Typography,
@@ -87,6 +86,8 @@ const LoginScreen: React.FC = () => {
           if (errorCode === 'auth/user-not-found' || errorCode === 'auth/wrong-password') {
             errorStr = "Invalid credentials provided";
           } 
+        } else if ('message' in error) {
+          errorStr = error.message;
         }
         setModalOpen(true);
         setModalContent(errorStr);

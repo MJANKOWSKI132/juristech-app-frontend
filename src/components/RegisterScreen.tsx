@@ -18,9 +18,10 @@ import { useAuth } from '../AuthProvider';
 import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import { addDoc, collection } from 'firebase/firestore';
-import { firestore } from '../firebase';
+import { auth, firestore } from '../firebase';
 import { EmailOutlined } from '@material-ui/icons';
 import GoogleIcon from '../icons/GoogleIcon';
+import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -53,24 +54,33 @@ const RegisterScreen: React.FC = () => {
 
   const { signUp, signInWithGoogle } = useAuth();
   const history = useHistory();
-  const [error, setError] = useState(false);
+  const [usernameError, setUsernameError] = useState(false);
+  const [passwordError, setPasswordError] = useState(false);
+  const [confirmPasswordError, setConfirmPasswordError] = useState(false);
+
   const [modalOpen, setModalOpen] = useState(false);
   const [modalContent, setModalContent] = useState('');
   const [modalTitle, setModalTitle] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setError(false);
+    setUsernameError(false);
+    setPasswordError(false);
+    setConfirmPasswordError(false);
     setUsername(event.target.value);
   };
 
   const handlePasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setError(false);
+    setUsernameError(false);
+    setPasswordError(false);
+    setConfirmPasswordError(false);
     setPassword(event.target.value);
   };
 
   const handleConfirmPasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setError(false);
+    setUsernameError(false);
+    setPasswordError(false);
+    setConfirmPasswordError(false);
     setConfirmPassword(event.target.value)
   }
 
@@ -79,16 +89,31 @@ const RegisterScreen: React.FC = () => {
     if (username.trim() === '') {
         setModalTitle('Error');
         setModalContent("Error, username must not be empty!");
-        setError(true);
+        setUsernameError(true);
         setModalOpen(true);
         return;
     }
     if (password.trim() === '') {
         setModalTitle('Error');
         setModalContent("Error, password must not be empty!");
-        setError(true);
+        setPasswordError(true);
         setModalOpen(true);
         return;
+    }
+    if (confirmPassword.trim() === '') {
+      setModalTitle('Error');
+      setModalContent("Error, please confirm your password");
+      setConfirmPasswordError(true);
+      setModalOpen(true);
+      return;
+    }
+    if (confirmPassword !== password) {
+      setModalTitle('Error');
+      setModalContent("Error, passwords do not match");
+      setConfirmPasswordError(true);
+      setPasswordError(true);
+      setModalOpen(true);
+      return;
     }
     setLoading(true);
     try {
@@ -110,7 +135,9 @@ const RegisterScreen: React.FC = () => {
         setModalOpen(true);
         setModalContent(errorStr);
         setModalTitle('Error');
-        setError(true);
+        setUsernameError(true);
+        setPasswordError(true);
+        setConfirmPasswordError(false);
     }
     setLoading(false);
   };
@@ -119,7 +146,7 @@ const RegisterScreen: React.FC = () => {
     event.preventDefault();
     setLoading(true);
     try {
-      await signInWithGoogle();
+
     } catch (error: any) {
       console.error(error);
     } finally {
@@ -141,7 +168,7 @@ const RegisterScreen: React.FC = () => {
             value={username}
             onChange={handleUsernameChange}
             fullWidth
-            error={!!error}
+            error={!!usernameError}
           />
           <TextField
             label="Password"
@@ -151,7 +178,7 @@ const RegisterScreen: React.FC = () => {
             value={password}
             onChange={handlePasswordChange}
             fullWidth
-            error={!!error}
+            error={!!passwordError}
           />
           <TextField
             label="Confirm Password"
@@ -161,9 +188,9 @@ const RegisterScreen: React.FC = () => {
             value={confirmPassword}
             onChange={handleConfirmPasswordChange}
             fullWidth
-            error={!!error}
+            error={!!confirmPasswordError}
           />
-          {loading && <LinearProgress style={{width: '100%'}} />}
+          {loading && <LinearProgress style={{width: '100%', marginBottom: '16px'}} />}
           <Button
             type="submit"
             variant="contained"

@@ -11,12 +11,13 @@ import {
   Auth,
   UserCredential,
   User,
-  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   signOut,
   signInWithPopup,
-  GoogleAuthProvider
+  GoogleAuthProvider,
+  createUserWithEmailAndPassword,
+  sendEmailVerification
 } from 'firebase/auth'
 
 export interface AuthProviderProps {
@@ -46,7 +47,6 @@ export const AuthContext = React.createContext<AuthContextModel>(
   {} as AuthContextModel,
 )
 
-
 export function useAuth(): AuthContextModel {
   return useContext(AuthContext)
 }
@@ -54,12 +54,22 @@ export function useAuth(): AuthContextModel {
 export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   const [user, setUser] = useState<User | null>(null)
 
-  function signUp(email: string, password: string): Promise<UserCredential> {
-    return createUserWithEmailAndPassword(auth, email, password)
+  async function signUp(email: string, password: string): Promise<UserCredential> {
+    const userCredentials = await createUserWithEmailAndPassword(auth, email, password)
+    await sendEmailVerification(userCredentials.user, {
+      url: 'http://localhost:3000/login',
+      handleCodeInApp: true
+    });
+    return userCredentials;
   }
 
-  function signIn(email: string, password: string): Promise<UserCredential> {
-    return signInWithEmailAndPassword(auth, email, password)
+  async function signIn(email: string, password: string): Promise<UserCredential> {
+    const userCredentials = await signInWithEmailAndPassword(auth, email, password);
+    if (!userCredentials.user.emailVerified) {
+      await signOutUser();
+      throw new Error('Please verify your email first');
+    }
+    return userCredentials;
   }
   function resetPassword(email: string): Promise<void> {
     return sendPasswordResetEmail(auth, email)
