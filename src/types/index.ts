@@ -11,6 +11,9 @@ import { StartCaseStudyAnalysis } from "./start-case-study-analysis.type";
 import { FinishCaseStudyAnalysis } from "./finish-case-study-analysis.type";
 import { ChangeIndex } from "./change-index.type";
 import { ChangeActiveStep } from "./change-active-step.type";
+import { SubmitCaseStudyJobInitiate } from "./submit-case-study-job-initiate.type";
+import { SubmitCaseStudyJobSucess } from "./submit-case-study-job-success.type";
+import { SubmitCaseStudyJobFailure } from "./submit-case-study-job-failure.type";
 
 export type Actions = StartExtractFileInformation
     | FinishExtractFileInformation
@@ -24,4 +27,7 @@ export type Actions = StartExtractFileInformation
     | StartCaseStudyAnalysis
     | FinishCaseStudyAnalysis
     | ChangeIndex
-    | ChangeActiveStep;
+    | ChangeActiveStep
+    | SubmitCaseStudyJobInitiate
+    | SubmitCaseStudyJobSucess
+    | SubmitCaseStudyJobFailure;

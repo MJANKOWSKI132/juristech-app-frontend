@@ -12,6 +12,7 @@ interface PdfViewerState {
     pageToSelectionMap: {[index: number]: IPageSelectionInformation};
     currentSelectedIndex: number;
     activeStep: number;
+    caseStudySubmissionInProgress: boolean;
 }
 
 const initialState = {
@@ -22,7 +23,8 @@ const initialState = {
     fileArray: null,
     pageToSelectionMap: {},
     currentSelectedIndex: -1,
-    activeStep: 0
+    activeStep: 0,
+    caseStudySubmissionInProgress: false
 } as PdfViewerState;
 
 const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState => {
@@ -141,6 +143,24 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
             return {
                 ...state,
                 activeStep: action.activeStep
+            }
+        }
+        case 'SUBMIT_CASE_STUDY_JOB_INITIATE': {
+            return {
+                ...state,
+                caseStudySubmissionInProgress: true
+            }
+        }
+        case 'SUBMIT_CASE_STUDY_JOB_SUCCESS': {
+            return {
+                ...state,
+                caseStudySubmissionInProgress: false
+            }
+        }
+        case 'SUBMIT_CASE_STUDY_JOB_FAILURE': {
+            return {
+                ...state,
+                caseStudySubmissionInProgress: false
             }
         }
         default:

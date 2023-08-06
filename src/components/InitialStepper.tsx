@@ -90,7 +90,12 @@ const InitialStepper = () => {
   const [modalTitle, setModalTitle] = useState('');
   const [onCancel, setOnCancel] = useState<(() => void) | null>(null);
 
-  const { loading, pageToSelectionMap, activeStep: currActiveStep } = useSelector((state: RootState) => state.pdfViewer);
+  const { 
+      loading, 
+      pageToSelectionMap, 
+      activeStep: currActiveStep,
+      caseStudySubmissionInProgress
+  } = useSelector((state: RootState) => state.pdfViewer);
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -101,7 +106,7 @@ const InitialStepper = () => {
 
   const submitJobRequests = async () => {
     dispatch({
-      type: 'START_RETRIEVE_DEFAULT_PROMPTS'
+      type: 'SUBMIT_CASE_STUDY_JOB_INITIATE'
     } as Actions)
     try {
       const q = query(
@@ -110,7 +115,7 @@ const InitialStepper = () => {
         orderBy('order', 'asc')
       )
       let querySnapshot = await getDocs(q);
-      let parsedLoadedPrompts = querySnapshot.docs.map(doc => {
+      const parsedLoadedPrompts = querySnapshot.docs.map(doc => {
         const data = doc.data();
         return {
           prompt: data.prompt as string,
@@ -139,15 +144,16 @@ const InitialStepper = () => {
 
       const res = await  httpsCallable(functions, 'startCaseStudyAnalysis')(jobRequests);
       dispatch({
+        type: 'SUBMIT_CASE_STUDY_JOB_SUCCESS'
+      } as Actions)
+      dispatch({
         type: 'START_CASE_STUDY_ANALYSIS',
         caseIdentifier: (res.data as any).caseIdentifier
       } as Actions)
     } catch (error) {
       showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
-      console.error(error);
-    } finally {
       dispatch({
-        type: 'FINISH_RETRIEVE_DEFAULT_PROMPTS'
+        type: 'SUBMIT_CASE_STUDY_JOB_FAILURE'
       } as Actions)
     }
   }
@@ -340,6 +346,21 @@ const InitialStepper = () => {
     }
   };
 
+  if (caseStudySubmissionInProgress) {
+    return (
+        <Backdrop className={classes.backdrop} open={caseStudySubmissionInProgress}>
+          <div style={{ width: '100%', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <Typography variant="h5" style={{ textAlign: 'center' }}>
+                  Submitting case study for analysis...
+                </Typography>
+                <LinearProgress style={{ width: '100%', minWidth: '200px' }} />
+            </div>
+          </div>
+        </Backdrop>
+    );
+  }
+
   return (
     <div className={classes.root}>
       {
@@ -382,7 +403,7 @@ const InitialStepper = () => {
 
           <Grid item xs={activeStep === 1 ? 12 : 9}>
               <PdfViewer 
-                file={droppedFile} 
+                file={droppedFile!} 
                 prefixWord={activeStep === 1 ? 'Analyse' : 'Use'}
               />
           </Grid>
