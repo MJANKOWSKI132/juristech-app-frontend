@@ -7,6 +7,8 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
+  Grid,
   LinearProgress,
   TextField,
   Typography,
@@ -17,6 +19,8 @@ import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import { addDoc, collection } from 'firebase/firestore';
 import { firestore } from '../firebase';
+import { EmailOutlined } from '@material-ui/icons';
+import GoogleIcon from '../icons/GoogleIcon';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -45,7 +49,9 @@ const RegisterScreen: React.FC = () => {
   const classes = useStyles();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const { signUp } = useAuth();
+  const [confirmPassword, setConfirmPassword] = useState('');
+
+  const { signUp, signInWithGoogle } = useAuth();
   const history = useHistory();
   const [error, setError] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -62,6 +68,11 @@ const RegisterScreen: React.FC = () => {
     setError(false);
     setPassword(event.target.value);
   };
+
+  const handleConfirmPasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setError(false);
+    setConfirmPassword(event.target.value)
+  }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -104,6 +115,18 @@ const RegisterScreen: React.FC = () => {
     setLoading(false);
   };
 
+  const handleSignupWithGoogle = async (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+    event.preventDefault();
+    setLoading(true);
+    try {
+      await signInWithGoogle();
+    } catch (error: any) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <Container maxWidth="xs">
       <Box className={classes.container}>
@@ -112,7 +135,7 @@ const RegisterScreen: React.FC = () => {
         </Typography>
         <form onSubmit={handleSubmit}>
           <TextField
-            label="Username"
+            label="Email"
             variant="outlined"
             className={classes.textField}
             value={username}
@@ -130,22 +153,55 @@ const RegisterScreen: React.FC = () => {
             fullWidth
             error={!!error}
           />
+          <TextField
+            label="Confirm Password"
+            variant="outlined"
+            type="password"
+            className={classes.textField}
+            value={confirmPassword}
+            onChange={handleConfirmPasswordChange}
+            fullWidth
+            error={!!error}
+          />
           {loading && <LinearProgress style={{width: '100%'}} />}
           <Button
             type="submit"
             variant="contained"
-            className={classes.button}
+            color="primary"
             fullWidth
+            startIcon={<EmailOutlined />}
           >
-            Register
+            Continue with email
           </Button>
-          <Typography variant="body2" align="center" style={{marginTop: '5px'}}>
+          <Typography variant="body2" align="center" style={{marginTop: '20px'}}>
             Already registered?{' '}
             <Link to="/login" className={classes.link}>
               Login here
             </Link>
           </Typography>
         </form>
+        <Grid container alignItems="center" spacing={3} style={{marginTop: '5px'}}>
+          <Grid item xs>
+            <Divider />
+          </Grid>
+          <Grid item>OR</Grid>
+          <Grid item xs>
+            <Divider />
+          </Grid>
+        </Grid>
+        <Button
+            type="submit"
+            variant="outlined"
+            color="default"
+            fullWidth
+            style={{
+              marginTop: '15px'
+            }}
+            startIcon={<GoogleIcon />}
+            onClick={e => handleSignupWithGoogle(e)}
+        >
+          Signup with google
+        </Button>
         <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} onProceed={() => setModalOpen(false)} />
       </Box>
     </Container>

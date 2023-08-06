@@ -14,7 +14,9 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
-  signOut
+  signOut,
+  signInWithPopup,
+  GoogleAuthProvider
 } from 'firebase/auth'
 
 export interface AuthProviderProps {
@@ -31,12 +33,13 @@ export const UserStateContext = createContext<UserContextState>(
   {} as UserContextState,
 )
 export interface AuthContextModel {
-  auth: Auth
-  user: User | null
-  signIn: (email: string, password: string) => Promise<UserCredential>
-  signUp: (email: string, password: string) => Promise<UserCredential>
-  sendPasswordResetEmail?: (email: string) => Promise<void>
-  signOutUser: () => Promise<void>
+  auth: Auth;
+  user: User | null;
+  signIn: (email: string, password: string) => Promise<UserCredential>;
+  signUp: (email: string, password: string) => Promise<UserCredential>;
+  sendPasswordResetEmail?: (email: string) => Promise<void>;
+  signOutUser: () => Promise<void>;
+  signInWithGoogle: () => Promise<UserCredential>;
 }
 
 export const AuthContext = React.createContext<AuthContextModel>(
@@ -65,6 +68,11 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     return signOut(auth);
   }
 
+  function signInWithGoogle(): Promise<UserCredential> {
+    const provider = new GoogleAuthProvider();
+    return signInWithPopup(auth, provider)
+  }
+
   useEffect(() => {
     //function that firebase notifies you if a user is set
     const unsubscribe = auth.onAuthStateChanged((user) => {
@@ -79,7 +87,8 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     signIn,
     resetPassword,
     auth,
-    signOutUser
+    signOutUser,
+    signInWithGoogle
   }
   return (
       <AuthContext.Provider 

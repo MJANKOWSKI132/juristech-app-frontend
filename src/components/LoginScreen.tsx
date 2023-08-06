@@ -3,6 +3,9 @@ import {
   Box,
   Button,
   Container,
+  Divider,
+  Grid,
+  IconButton,
   LinearProgress,
   TextField,
   Typography,
@@ -11,6 +14,8 @@ import {
 import { useAuth } from '../AuthProvider';
 import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
+import GoogleIcon from '../icons/GoogleIcon';
+import { EmailOutlined } from '@material-ui/icons';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -26,9 +31,6 @@ const useStyles = makeStyles((theme) => ({
   textField: {
     marginBottom: theme.spacing(2),
   },
-  button: {
-    marginTop: theme.spacing(2),
-  },
   link: {
     textDecoration: 'none',
     color: theme.palette.primary.main,
@@ -39,7 +41,7 @@ const LoginScreen: React.FC = () => {
   const classes = useStyles();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const { signIn } = useAuth();
+  const { signIn, signInWithGoogle } = useAuth();
   const history = useHistory();
   const [error, setError] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -94,15 +96,27 @@ const LoginScreen: React.FC = () => {
     setLoading(false);
   };
 
+  const handleLoginWithGoogle = async (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+    event.preventDefault();
+    setLoading(true);
+    try {
+      await signInWithGoogle();
+    } catch (error: any) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <Container maxWidth="xs">
       <Box className={classes.container}>
         <Typography variant="h4" className={classes.title}>
-          Login
+          Welcome back
         </Typography>
         <form onSubmit={handleSubmit}>
           <TextField
-            label="Username"
+            label="Email"
             variant="outlined"
             className={classes.textField}
             value={username}
@@ -120,22 +134,45 @@ const LoginScreen: React.FC = () => {
             fullWidth
             error={!!error}
           />
-          {loading && <LinearProgress style={{width: '100%'}} />}
+          {loading && <LinearProgress style={{width: '100%', marginBottom: '16px'}} />}
           <Button
             type="submit"
             variant="contained"
-            className={classes.button}
+            color="primary"
             fullWidth
+            startIcon={<EmailOutlined />}
           >
-            Log in
+            Login
           </Button>
-          <Typography variant="body2" align="center" style={{marginTop: '5px'}}>
+          <Typography variant="body2" align="center" style={{marginTop: '20px'}}>
             Don't have an account?{' '}
             <Link to="/register" className={classes.link}>
-              Register here
+              Sign up
             </Link>
           </Typography>
         </form>
+        <Grid container alignItems="center" spacing={3} style={{marginTop: '5px'}}>
+          <Grid item xs>
+            <Divider />
+          </Grid>
+          <Grid item>OR</Grid>
+          <Grid item xs>
+            <Divider />
+          </Grid>
+        </Grid>
+        <Button
+            type="submit"
+            variant="outlined"
+            color="default"
+            fullWidth
+            style={{
+              marginTop: '15px'
+            }}
+            startIcon={<GoogleIcon />}
+            onClick={e => handleLoginWithGoogle(e)}
+        >
+          Log in with Google
+        </Button>
         <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} onProceed={() => setModalOpen(false)} />
       </Box>
     </Container>
