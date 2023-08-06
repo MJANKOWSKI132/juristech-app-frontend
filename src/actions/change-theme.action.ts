@@ -1,6 +1,6 @@
 import { Dispatch } from 'redux';
 import { Actions } from '../types';
-import { addDoc, collection, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { firestore } from '../firebase';
 
 export const changeTheme = (darkMode: boolean, userId: string) => async (dispatch: Dispatch<Actions>) => {
