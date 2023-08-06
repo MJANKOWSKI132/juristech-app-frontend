@@ -54,14 +54,14 @@ function TransitionComponent(props: TransitionProps) {
   const StyledTreeItem = withStyles((theme: Theme) =>
     createStyles({
         iconContainer: {
-        '& .close': {
-            opacity: 0.3,
-        },
-        },
-        group: {
-        marginLeft: 7,
-        paddingLeft: 18,
-        borderLeft: `1px dashed ${alpha(theme.palette.text.primary, 0.4)}`,
+            '& .close': {
+                opacity: 0.3,
+            },
+            },
+            group: {
+            marginLeft: 7,
+            paddingLeft: 18,
+            borderLeft: `1px dashed ${alpha(theme.palette.text.primary, 0.4)}`,
         },
     }),
 )((props: TreeItemProps) => <TreeItem {...props} TransitionComponent={TransitionComponent} />);
@@ -262,10 +262,10 @@ const AnalysisHistory = () => {
                                     selectedAnswer && selectedAnswer.trim().length !== 0 ?
                                     selectedAnswer.split('\n').map((splitTxt, splitTxtIndex) => {
                                         return (
-                                            <>
+                                            <React.Fragment key={splitTxtIndex}>
                                                 {splitTxt}
                                                 <br />
-                                            </>
+                                            </React.Fragment>
                                         )
                                     }) :
                                     <Box justifyContent="center" alignItems="center" display="flex" width="100%" height="100%" flexDirection="column">
