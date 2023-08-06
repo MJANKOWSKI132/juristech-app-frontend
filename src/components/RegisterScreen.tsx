@@ -21,7 +21,7 @@ import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import { addDoc, collection } from 'firebase/firestore';
 import { auth, firestore } from '../firebase';
-import { EmailOutlined, Visibility, VisibilityOff } from '@material-ui/icons';
+import { EmailOutlined, Visibility, VisibilityOff, VisibilityOffOutlined, VisibilityOutlined } from '@material-ui/icons';
 import GoogleIcon from '../icons/GoogleIcon';
 import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 
@@ -192,7 +192,7 @@ const RegisterScreen: React.FC = () => {
               endAdornment: (
                 <InputAdornment position="end">
                   <IconButton onClick={handleClickShowPassword}>
-                    {showPassword ? <Visibility /> : <VisibilityOff />}
+                    {showPassword ? <VisibilityOutlined /> : <VisibilityOffOutlined />}
                   </IconButton>
                 </InputAdornment>
               ),
@@ -211,7 +211,7 @@ const RegisterScreen: React.FC = () => {
               endAdornment: (
                 <InputAdornment position="end">
                   <IconButton onClick={handleClickShowConfirmPassword}>
-                    {showConfirmPassword ? <Visibility /> : <VisibilityOff />}
+                    {showConfirmPassword ? <VisibilityOutlined /> : <VisibilityOffOutlined />}
                   </IconButton>
                 </InputAdornment>
               ),

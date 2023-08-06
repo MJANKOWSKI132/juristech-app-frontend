@@ -16,7 +16,7 @@ import { useAuth } from '../AuthProvider';
 import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import GoogleIcon from '../icons/GoogleIcon';
-import { EmailOutlined, Visibility, VisibilityOff } from '@material-ui/icons';
+import { EmailOutlined, Visibility, VisibilityOff, VisibilityOffOutlined, VisibilityOutlined } from '@material-ui/icons';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -144,7 +144,7 @@ const LoginScreen: React.FC = () => {
               endAdornment: (
                 <InputAdornment position="end">
                   <IconButton onClick={handleClickShowPassword}>
-                    {showPassword ? <Visibility /> : <VisibilityOff />}
+                    {showPassword ? <VisibilityOutlined /> : <VisibilityOffOutlined />}
                   </IconButton>
                 </InputAdornment>
               ),

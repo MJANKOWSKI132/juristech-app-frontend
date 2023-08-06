@@ -200,10 +200,14 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         orderBy('timeDispatched', 'desc')
       );
       const querySnapshot = await getDocs(q);
-      setNotifications(querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      } as IInAppNotification)));
+      const notificationsRetrieved = querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data
+        } as IInAppNotification;
+      }); 
+      setNotifications(notificationsRetrieved);
     } catch (error: any) {
       const errorMessage = 'message' in error ? (error.message as string) : "An error occurred whilst retrieving notifications";
       showSnackbar(errorMessage, 'error', false);
@@ -226,7 +230,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
 
   const listenForMessage = (payload: MessagePayload) => {
     if (!payload?.data)
-    return;
+      return;
     const newNotification = {
       id: payload.data.id,
       archived: payload.data.archived === 'true',
@@ -237,6 +241,9 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       userId: payload.data.userId,
       content: payload.data.content
     } as IInAppNotification;
+    if ('link' in payload.data) {
+      newNotification.link = payload.data.link;
+    }
     setNotifications(prevState => [newNotification, ...prevState]);
     dispatch({
       type: 'FINISH_CASE_STUDY_ANALYSIS'
@@ -310,7 +317,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     }
     
     dispatch<any>(getTheme(currentUser.uid));
-    
+
     retrieveNotifications(currentUser);
     anyCaseStudyAnalysisInProgress(currentUser).then(res => {
       if (!res)

@@ -6,6 +6,7 @@ import CloseIcon from '@material-ui/icons/Close';
 import { Timestamp } from 'firebase/firestore';
 import NotificationsOutlinedIcon from '@material-ui/icons/NotificationsOutlined';
 import DeleteOutlineOutlinedIcon from '@material-ui/icons/DeleteOutlineOutlined';
+import { Link } from 'react-router-dom';
 interface PopoutNotificationsProps {
     notificationsMenuOpen: boolean;
     setNotificationsMenuOpen: (open: boolean) => void;
@@ -37,6 +38,10 @@ const useStyles = makeStyles((theme: Theme) => ({
             opacity: 0.6,
             transition: '0.4s'
         }
+    },
+    link: {
+        textDecoration: 'none',
+        color: theme.palette.primary.main,
     }
 }));
   
@@ -63,7 +68,11 @@ const PopoutNotifications: React.FC<PopoutNotificationsProps> = ({ notifications
                                 <NotificationsOutlinedIcon />
                             </ListItemIcon>
                             <ListItemText
-                                primary={notification.content}
+                                primary={
+                                    <>
+                                        {notification.content}{!!notification.link && <Link onClick={() => setNotificationsMenuOpen(false)} className={classes.link} to={notification.link}> View</Link>}
+                                    </>
+                                }
                                 secondary={formatDate(date)}
                             />
                             <Tooltip title="Mark as read?">

@@ -23,6 +23,7 @@ import noCaseStudySelectedData from '../lottie/no-case-study-selected.json';
 import { defaultOptions } from '../utils/default-lottie-options';
 import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
+import { useLocation } from 'react-router-dom';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -100,7 +101,9 @@ const AnalysisHistory = () => {
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [selectedAnswer, setSelectedAnswer] = useState('');
     const [selectedAnswerTitle, setSelectedAnswerTitle] = useState('');
-    
+    const [expandedNodes, setExpandedNodes] = useState(['-1']);
+    const location = useLocation();
+
     const classes = useStyles();
 
     const { caseIdentifier } = useSelector((state: RootState) => state.caseStudyAnalysis);
@@ -150,6 +153,18 @@ const AnalysisHistory = () => {
                 });
             }
             setHistory(mainJobs);
+
+            const queryString = window.location.search;
+            const params = new URLSearchParams(queryString);
+            if (params.has('expanded')) {
+                const matchingMainJobIdx = mainJobs.findIndex(mainJob => mainJob.id === params.get('expanded'));
+                if (matchingMainJobIdx === -1)
+                    return;
+                setSelectedAnswer(mainJobs[matchingMainJobIdx].result)
+                setSelectedAnswerTitle(`Default case summary for ${mainJobs[matchingMainJobIdx].caseIdentifier}`)
+                setExpandedNodes(prev => ['-1', `${matchingMainJobIdx}`])
+            }
+            
         } catch (error) {
             console.error(error);
         } finally {
@@ -159,16 +174,30 @@ const AnalysisHistory = () => {
     }
 
     useEffect(() => {
-        if (!currentUser)
+        if (!history)
             return;
-        retrieveHistory(currentUser);
-    }, [currentUser]);
+        const queryString = window.location.search;
+        const params = new URLSearchParams(queryString);
+        if (!params.has('expanded'))
+            return;
+        const matchingMainJobIdx = history.findIndex(mainJob => mainJob.id === params.get('expanded'));
+        if (matchingMainJobIdx === -1)
+            return;
+        setSelectedAnswer(history[matchingMainJobIdx].result)
+        setSelectedAnswerTitle(`Default case summary for ${history[matchingMainJobIdx].caseIdentifier}`)
+        setExpandedNodes(prev => ['-1', `${matchingMainJobIdx}`])
+    }, [location])
+    // useEffect(() => {
+    //     if (!currentUser)
+    //         return;
+    //     retrieveHistory(currentUser);
+    // }, [currentUser]);
 
     useEffect(() => {
         if (!currentUser || caseIdentifier)
             return;
         retrieveHistory(currentUser);
-    }, [caseIdentifier])
+    }, [caseIdentifier, currentUser])
 
     useEffect(() => {
         const unsubscribe = auth.onAuthStateChanged(async user => {
@@ -193,6 +222,14 @@ const AnalysisHistory = () => {
     }
 
     const handleAnswerClick = (jobIdx: number, customAnswerIdx: number, caseIdentifier?: string) => {
+        if (customAnswerIdx === -1) {
+            setExpandedNodes(prev => {
+                if (prev.includes(`${jobIdx}`))
+                    return prev.filter(idx => idx !== `${jobIdx}`);
+                return [...prev, `${jobIdx}`];
+            })
+            return;
+        }
         if (customAnswerIdx === 0) {
             setSelectedAnswer(history[jobIdx].result)
             setSelectedAnswerTitle(`Default case summary for ${caseIdentifier}`)
@@ -211,6 +248,7 @@ const AnalysisHistory = () => {
                             <TreeView
                                 className={classes.root}
                                 defaultExpanded={['-1']}
+                                expanded={expandedNodes}
                                 defaultCollapseIcon={<MinusSquare />}
                                 defaultExpandIcon={<PlusSquare />}
                                 defaultEndIcon={<CloseSquare />}
@@ -222,7 +260,7 @@ const AnalysisHistory = () => {
                                 }}>
                                     {history.map((job, jobIdx) => {
                                         return (
-                                            <StyledTreeItem nodeId={`${jobIdx}`} label={
+                                            <StyledTreeItem onClick={() => handleAnswerClick(jobIdx, -1, job.caseIdentifier)} key={job.id} nodeId={`${jobIdx}`} label={
                                                 <>
                                                     <strong>Case Study: </strong>{job.caseIdentifier}
                                                     <br />
