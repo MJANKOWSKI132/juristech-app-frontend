@@ -273,9 +273,36 @@ const InitialStepper = () => {
     if (activeStep !== 1 && activeStep !== 2)
       return;
     if (activeStep === 1) {
-      dispatch({
-        type: 'COMPLETE_REFRESH_PDF_VIEWER'
-      } as Actions)
+      let anyPagesSelected = false;
+      for (let i = 0; i <= prompts.length; ++i) {
+        if (pageToSelectionMap[i]?.selectedPages?.length !== 0) {
+          anyPagesSelected = true;
+          break;
+        }
+      }
+      if (!anyPagesSelected) {
+        dispatch({
+          type: 'COMPLETE_REFRESH_PDF_VIEWER'
+        } as Actions)
+        return;
+      }
+      setModalContent("Going back will mean you lose all of your progress with your current case study. Are you sure you want to proceed?");
+      setModalTitle("Confirmation required");
+      setModalProceedText("Go back");
+      setOnProceed(() => {
+        return async () => {
+            dispatch({
+              type: 'COMPLETE_REFRESH_PDF_VIEWER'
+            } as Actions)
+            setModalOpen(false);
+        }
+      });
+      setOnCancel(() => {
+          return () => {
+            setModalOpen(false);
+          };
+      });
+      setModalOpen(true);
       return;
     }
     if (activeStep === 2) {
