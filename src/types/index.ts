@@ -14,6 +14,7 @@ import { RetrieveCustomPromptsInitiate } from "./retrieve-custom-prompts-initiat
 import { RetrieveCustomPromptsSuccess } from "./retrieve-custom-prompts-success.type";
 import { RetrieveCustomPromptsFailure } from "./retrieve-custom-prompts-failure.type";
 import { ChangeCustomPrompts } from "./change-custom-prompts.type";
+import { ApplyPageSelectionToAll } from "./apply-page-selection-to-all.type";
 
 export type Actions = StartExtractFileInformation
     | FinishExtractFileInformation
@@ -30,4 +31,5 @@ export type Actions = StartExtractFileInformation
     | RetrieveCustomPromptsInitiate
     | RetrieveCustomPromptsSuccess
     | RetrieveCustomPromptsFailure
-    | ChangeCustomPrompts;
+    | ChangeCustomPrompts
+    | ApplyPageSelectionToAll;

@@ -112,6 +112,24 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                 }
             }
         }
+        case 'APPLY_PAGE_SELECTION_TO_ALL': {
+            const newPageToSelectionMap = {
+                ...state.pageToSelectionMap
+            }
+            const toReplicate = newPageToSelectionMap[action.customPromptIndex + 1];
+            for (let i = 1; i <= action.numCustomPrompts; ++i) {
+                if (i - 1 === action.customPromptIndex)
+                    continue;
+                newPageToSelectionMap[i] = {
+                    ...toReplicate,
+                    selectedPages: [...toReplicate.selectedPages]
+                }
+            }
+            return {
+                ...state,
+                pageToSelectionMap: newPageToSelectionMap
+            }
+        }
         case 'COMPLETE_REFRESH_PDF_VIEWER': {
             return initialState;
         }

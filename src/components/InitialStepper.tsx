@@ -4,7 +4,7 @@ import Stepper from '@material-ui/core/Stepper';
 import Step from '@material-ui/core/Step';
 import StepLabel from '@material-ui/core/StepLabel';
 import Upload from './Upload';
-import { Backdrop, Box, Button, CircularProgress, Grid, IconButton, LinearProgress, List, ListItem, ListItemText, Typography } from '@material-ui/core';
+import { Backdrop, Box, Button, CircularProgress, Grid, IconButton, LinearProgress, List, ListItem, ListItemText, Tooltip, Typography } from '@material-ui/core';
 // import { Document, Page, pdfjs } from 'react-pdf';
 import PdfViewer from './PdfViewer';
 import Lottie from 'react-lottie';
@@ -26,6 +26,7 @@ import CustomDialog from './CustomDialog';
 import ArrowBackIosOutlinedIcon from '@material-ui/icons/ArrowBackIosOutlined';
 import ArrowForwardIosOutlinedIcon from '@material-ui/icons/ArrowForwardIosOutlined';
 import ConditionalTooltip from './ConditionalTooltip';
+import ImportExportOutlinedIcon from '@material-ui/icons/ImportExportOutlined';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -358,6 +359,14 @@ const InitialStepper = () => {
     );
   }
 
+  const applyPageSelectionToAll = () => {
+    dispatch({
+      type: 'APPLY_PAGE_SELECTION_TO_ALL',
+      customPromptIndex: currentSelectedPrompt,
+      numCustomPrompts: prompts?.length || 0
+    } as Actions)
+  };
+
   return (
     <div className={classes.root}>
       {
@@ -390,6 +399,14 @@ const InitialStepper = () => {
                             primary={prompt.prompt} 
                             secondary={pageToSelectionMap[index + 1]?.selectedPages?.length > 0 ? `Pages ${pageToSelectionMap[index + 1]!.selectedPages.sort((a, b) => a - b)!.join(', ')}` : 'No pages selected'} 
                           />
+                          {
+                            index === currentSelectedPrompt && pageToSelectionMap[index + 1]?.selectedPages?.length > 0 &&
+                            <IconButton edge="end" aria-label="apply" onClick={applyPageSelectionToAll}>
+                              <Tooltip title="Apply page selection to all">
+                                  <ImportExportOutlinedIcon />
+                              </Tooltip>
+                            </IconButton>
+                          }
                         </ListItem>
                       )
                     })
