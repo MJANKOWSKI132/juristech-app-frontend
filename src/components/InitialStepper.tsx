@@ -274,12 +274,12 @@ const InitialStepper = () => {
   }
 
   const handleBack = () => {
-    if (activeStep !== 1 && activeStep !== 2 || !prompts)
+    if ((activeStep !== 1 && activeStep !== 2) || !prompts)
       return;
     if (activeStep === 1) {
       let anyPagesSelected = false;
       for (let i = 0; i <= prompts.length; ++i) {
-        if (pageToSelectionMap[i]?.selectedPages?.length !== 0) {
+        if (pageToSelectionMap[i] && pageToSelectionMap[i].selectedPages && pageToSelectionMap[i].selectedPages.length !== 0) {
           anyPagesSelected = true;
           break;
         }
