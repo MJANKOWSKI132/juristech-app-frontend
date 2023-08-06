@@ -146,7 +146,8 @@ const RegisterScreen: React.FC = () => {
     event.preventDefault();
     setLoading(true);
     try {
-
+      await signInWithGoogle();
+      history.push("/app/upload");
     } catch (error: any) {
       console.error(error);
     } finally {
