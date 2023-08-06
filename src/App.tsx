@@ -21,6 +21,7 @@ import { RootState } from './reducers';
 import { useDispatch } from 'react-redux';
 import { changeTheme } from './actions/change-theme.action';
 import { auth } from './firebase';
+import { Actions } from './types';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -113,7 +114,14 @@ const App = () => {
       setShowSnackbarUndo(showUndo);
       setSnackbarUndo(undoFunction || null);
       setAutoHideDuration(autoHideDuration || 4000)
-    })    
+    })
+    const darkModeLocalStore = localStorage.getItem('darkMode');
+    if (!!darkModeLocalStore) {
+      dispatch({
+        type: 'CHANGE_THEME',
+        darkMode: darkModeLocalStore === 'true'
+      } as Actions)
+    } 
   }, [])
 
   const toggleDarkMode = () => {

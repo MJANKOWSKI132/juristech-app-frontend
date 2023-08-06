@@ -21,6 +21,8 @@ import { useSpring, animated } from 'react-spring';
 import Lottie from 'react-lottie';
 import noCaseStudySelectedData from '../lottie/no-case-study-selected.json';
 import { defaultOptions } from '../utils/default-lottie-options';
+import { useSelector } from 'react-redux';
+import { RootState } from '../reducers';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -101,6 +103,8 @@ const AnalysisHistory = () => {
     
     const classes = useStyles();
 
+    const { caseIdentifier } = useSelector((state: RootState) => state.caseStudyAnalysis);
+
     const retrieveHistory = async (user: User | null) => {
         if (!user)
             return;
@@ -155,10 +159,16 @@ const AnalysisHistory = () => {
     }
 
     useEffect(() => {
-        if (!auth.currentUser?.uid)
+        if (!currentUser)
             return;
         retrieveHistory(currentUser);
     }, [currentUser]);
+
+    useEffect(() => {
+        if (!currentUser || caseIdentifier)
+            return;
+        retrieveHistory(currentUser);
+    }, [caseIdentifier])
 
     useEffect(() => {
         const unsubscribe = auth.onAuthStateChanged(async user => {
@@ -215,6 +225,10 @@ const AnalysisHistory = () => {
                                             <StyledTreeItem nodeId={`${jobIdx}`} label={
                                                 <>
                                                     <strong>Case Study: </strong>{job.caseIdentifier}
+                                                    <br />
+                                                    <span style={{fontSize: '13px'}}>
+                                                        <strong>Completed: </strong>{job.timeFinishedStr}
+                                                    </span>
                                                 </>
                                             }>
                                                 <StyledTreeItem nodeId={`${jobIdx}${0}`} label="Default case summary" onClick={() => handleAnswerClick(jobIdx, 0, job.caseIdentifier)} />
