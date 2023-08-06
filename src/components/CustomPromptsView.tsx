@@ -22,6 +22,8 @@ import { SnackbarOpenEventType } from '../utils/event-types';
 import showSnackbar from '../utils/show-snackbar';
 import EditOutlinedIcon from '@material-ui/icons/EditOutlined';
 import DeleteOutlineOutlinedIcon from '@material-ui/icons/DeleteOutlineOutlined';
+import AddOutlinedIcon from '@material-ui/icons/AddOutlined';
+import { RotateLeftOutlined, SaveOutlined } from '@material-ui/icons';
 
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
@@ -422,6 +424,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                             setPromptModalOpen(true);
                             setCurrentSelectedPromptId(null)
                         }}
+                        startIcon={<AddOutlinedIcon />}
                         color="primary"
                     >
                         Add
@@ -431,6 +434,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                         variant="contained" 
                         style={{marginLeft: '5px', marginRight: '5px' }}
                         onClick={saveModifiedPrompts}
+                        startIcon={<SaveOutlined />}
                     >
                         Save
                     </Button>
@@ -440,6 +444,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                         color="secondary" 
                         style={{marginLeft: '5px' }}
                         onClick={resetPrompts}
+                        startIcon={<RotateLeftOutlined />}
                     >
                         Reset
                     </Button>

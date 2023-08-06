@@ -4,7 +4,7 @@ import Stepper from '@material-ui/core/Stepper';
 import Step from '@material-ui/core/Step';
 import StepLabel from '@material-ui/core/StepLabel';
 import Upload from './Upload';
-import { Backdrop, Box, CircularProgress, Grid, IconButton, LinearProgress, List, ListItem, ListItemText, Typography } from '@material-ui/core';
+import { Backdrop, Box, Button, CircularProgress, Grid, IconButton, LinearProgress, List, ListItem, ListItemText, Typography } from '@material-ui/core';
 // import { Document, Page, pdfjs } from 'react-pdf';
 import PdfViewer from './PdfViewer';
 import Lottie from 'react-lottie';
@@ -23,6 +23,9 @@ import { RootState } from '../reducers';
 import { useDispatch } from 'react-redux';
 import { Actions } from '../types';
 import CustomDialog from './CustomDialog';
+import ArrowBackIosOutlinedIcon from '@material-ui/icons/ArrowBackIosOutlined';
+import ArrowForwardIosOutlinedIcon from '@material-ui/icons/ArrowForwardIosOutlined';
+import ConditionalTooltip from './ConditionalTooltip';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -56,6 +59,13 @@ const useStyles = makeStyles((theme: Theme) =>
         backgroundColor: `${theme.palette.action.hover} !important`,
         opacity: 0.8,
         transition: '0.4s'
+      }
+    },
+    submitButton: {
+      '&:hover': {
+          transition: '0.2s',
+          opacity: 0.8,
+          scale: 1.1
       }
     }
   }),
@@ -259,6 +269,50 @@ const InitialStepper = () => {
     return activeStep === 1 ? "Next" : "Finish"
   }
 
+  const handleBack = () => {
+    if (activeStep !== 1 && activeStep !== 2)
+      return;
+    if (activeStep === 1) {
+      dispatch({
+        type: 'COMPLETE_REFRESH_PDF_VIEWER'
+      } as Actions)
+      return;
+    }
+    if (activeStep === 2) {
+      dispatch({
+        type: 'CHANGE_INDEX',
+        index: 0
+      } as Actions)
+      dispatch({
+        type: 'CHANGE_ACTIVE_STEP',
+        activeStep: 1
+      } as Actions)
+      return;
+    }
+  };
+
+  const handleForward = () => {
+    if (activeStep !== 1 && activeStep !== 2)
+      return;
+    if (activeStep === 1) {
+      dispatch({
+        type: 'CHANGE_INDEX',
+        index: 1
+      } as Actions)
+      dispatch({
+        type: 'CHANGE_ACTIVE_STEP',
+        activeStep: currActiveStep + 1
+      } as Actions)
+      return;
+    }
+    if (activeStep === 2) {
+      dispatch({
+        type: 'CHANGE_ACTIVE_STEP',
+        activeStep: currActiveStep + 1
+      } as Actions)
+    }
+  };
+
   return (
     <div className={classes.root}>
       {
@@ -303,7 +357,6 @@ const InitialStepper = () => {
               <PdfViewer 
                 file={droppedFile} 
                 prefixWord={activeStep === 1 ? 'Analyse' : 'Use'}
-                submitButtonText={getSubmitButtonText()}
               />
           </Grid>
         </Grid>
@@ -332,13 +385,67 @@ const InitialStepper = () => {
             const stepProps: { completed?: boolean } = {};
             const labelProps: { optional?: React.ReactNode } = {};
             return (
-              <Step key={label} {...stepProps}>
+              <Step key={label} {...stepProps} style={{display: 'flex'}}>
+                {
+                  (index === 1 || index === 2) &&
+                  <ConditionalTooltip title='Previous step' condition={activeStep === 1 || activeStep === 2}>
+                    <IconButton
+                      onClick={handleBack}
+                      disabled={!(activeStep === 1 || activeStep === 2) || loading || (activeStep !== index)}
+                      style={{ fontSize: '20px' }}
+                    >
+                      <ArrowBackIosOutlinedIcon />
+                    </IconButton>
+                  </ConditionalTooltip>
+                }
                 <StepLabel {...labelProps}>{label}</StepLabel>
+                {
+                  (index === 1 || index === 2) &&
+                  <ConditionalTooltip title={activeStep === 1 ? 'Next step' : 'Finish'} condition={activeStep === 1 || activeStep === 2}>
+                    <IconButton
+                      onClick={handleForward}
+                      disabled={!(activeStep === 1 || activeStep === 2) || loading || (activeStep !== index)}
+                    >
+                      <ArrowForwardIosOutlinedIcon  />
+                    </IconButton>
+                  </ConditionalTooltip>
+                }
               </Step>
             );
           })}
         </Stepper>
       </Box>
+      {
+        (activeStep === 1 || activeStep === 2) &&
+        <Box style={{
+          fontSize: '15px', 
+          position: 'absolute',
+          bottom: '80px',
+          right: '40px',
+        }}>
+          <Button 
+            onClick={handleBack} 
+            variant="contained" 
+            style={{
+                marginRight: '10px'
+            }}
+            startIcon={<ArrowBackIosOutlinedIcon />}
+            className={classes.submitButton}
+            color="secondary"
+          >
+            Back
+          </Button>
+          <Button 
+            onClick={handleForward} 
+            variant="contained" 
+            className={classes.submitButton}
+            endIcon={<ArrowForwardIosOutlinedIcon />}
+            color="primary"
+          >
+            {getSubmitButtonText()}
+          </Button>
+        </Box>
+      }
       <CustomDialog 
           open={modalOpen} 
           content={modalContent} 

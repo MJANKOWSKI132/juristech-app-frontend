@@ -1,11 +1,9 @@
-import { Button, Checkbox, FormControlLabel,  Typography,  makeStyles } from '@material-ui/core';
-import React, { useState, useEffect, ReactElement } from 'react'
+import { Checkbox, FormControlLabel,  Typography,  makeStyles } from '@material-ui/core';
+import React, { useEffect, ReactElement } from 'react'
 import { Viewer, Worker } from '@react-pdf-viewer/core';
 import { ToolbarProps, defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
 import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
-import extractTextFromPDF from '../utils/extractTextFromPDF';
-import { ITokenInformation } from '../models/token-information';
 import type { ToolbarSlot, TransformToolbarSlot } from '@react-pdf-viewer/toolbar';
 import type { RenderThumbnailItemProps } from '@react-pdf-viewer/thumbnail';
 import { thumbnailPlugin } from '@react-pdf-viewer/thumbnail';
@@ -40,26 +38,17 @@ const useStyles = makeStyles({
         },
         fontSize: '12px'
     },
-    checked: {},
-    submitButton: {
-        '&:hover': {
-            transition: '0.2s',
-            opacity: 0.8,
-            scale: 1.1
-        }
-    }
+    checked: {}
 });
 
 interface PdfViewerProps {
     file: File;
     prefixWord: string;
-    submitButtonText: string;
 }
 
 const PdfViewer: React.FC<PdfViewerProps> = ({ 
     file, 
     prefixWord,
-    submitButtonText
 }) => {
     const classes = useStyles();
     const dispatch = useDispatch();
@@ -87,19 +76,6 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
         dispatch({
             type: 'PAGE_SELECTION',
             pageIndex
-        } as Actions)
-    }
-
-    const handleNext = () => {
-        if (currActiveStep === 1) {
-            dispatch({
-                type: 'CHANGE_INDEX',
-                index: 1
-            } as Actions)
-        }
-        dispatch({
-            type: 'CHANGE_ACTIVE_STEP',
-            activeStep: currActiveStep + 1
         } as Actions)
     }
     
@@ -192,7 +168,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
 
     const defaultLayoutPluginInstance = defaultLayoutPlugin({
         renderToolbar,
-        sidebarTabs: defaultTabs => []
+        sidebarTabs: _ => []
     });
 
     const { renderDefaultToolbar } = defaultLayoutPluginInstance.toolbarPluginInstance;
@@ -255,21 +231,6 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                                 defaultScale={1}
                             />
                         </div>
-                        <Button 
-                            onClick={handleNext} 
-                            variant="contained" 
-                            style={{
-                                fontSize: '15px', 
-                                position: 'absolute',
-                                bottom: '85px',
-                                right: '35px',
-                                backgroundColor: 'rgb(66,66,66)',
-                                color: '#fff'
-                            }}
-                            className={classes.submitButton}
-                        >
-                            {submitButtonText}
-                        </Button>
                     </div>
 
                 </Worker>

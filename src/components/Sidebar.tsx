@@ -59,6 +59,10 @@ const useStyles = makeStyles((theme) => ({
       flexGrow: 1,
       padding: theme.spacing(3),
     },
+    sidebarTab: {
+      marginBottom: '2px',
+      borderRadius: '0px 5px 5px 0px'
+    }
 }));
 
 const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen }) => {
@@ -108,31 +112,31 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
       </div>
       <Divider />
       <List>
-        <ListItem button selected={isTabSelected("/app/upload")} component={Link} to="/app/upload">
+        <ListItem style={{borderLeft: isTabSelected("/app/upload") ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} button selected={isTabSelected("/app/upload")} className={classes.sidebarTab} component={Link} to="/app/upload">
           <ListItemIcon classes={{root: classes.listItemText}}>
             <HomeOutlinedIcon />
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="Home" />
         </ListItem>
-        <ListItem selected={isTabSelected("/app/prompts")} button component={Link} to="/app/prompts">
+        <ListItem style={{borderLeft: isTabSelected("/app/prompts") ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} selected={isTabSelected("/app/prompts")} className={classes.sidebarTab} button component={Link} to="/app/prompts">
           <ListItemIcon classes={{root: classes.listItemText}}>
             <Add/>
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="Add" />
         </ListItem>
-        <ListItem selected={isTabSelected("/app/about")} button component={Link} to="/app/about">
+        <ListItem style={{borderLeft: isTabSelected("/app/about") ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} selected={isTabSelected("/app/about")} className={classes.sidebarTab} button component={Link} to="/app/about">
           <ListItemIcon classes={{root: classes.listItemText}}>
             <InfoOutlinedIcon />
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="About" />
         </ListItem>
-        <ListItem selected={isTabSelected("/app/contact")} button component={Link} to="/app/contact">
+        <ListItem style={{borderLeft: isTabSelected("/app/contact") ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/contact")} button component={Link} to="/app/contact">
           <ListItemIcon classes={{root: classes.listItemText}}>
             <ContactMailOutlinedIcon />
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="Contact" />
         </ListItem>
-        <ListItem selected={isTabSelected("/app/history")} button component={Link} to="/app/history">
+        <ListItem style={{borderLeft: isTabSelected("/app/history") ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/history")} button component={Link} to="/app/history">
           <ListItemIcon classes={{root: classes.listItemText}}>
             <History />
           </ListItemIcon>
