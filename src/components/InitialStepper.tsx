@@ -109,25 +109,11 @@ const InitialStepper = () => {
       type: 'SUBMIT_CASE_STUDY_JOB_INITIATE'
     } as Actions)
     try {
-      const q = query(
-        collection(firestore, 'PROMPTS'),
-        where('default', '==', true),
-        orderBy('order', 'asc')
-      )
-      let querySnapshot = await getDocs(q);
-      const parsedLoadedPrompts = querySnapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          prompt: data.prompt as string,
-          isolated: data.isolated as boolean
-        }
-      });
-
       let jobRequests = [] as IJobRequest[];
       jobRequests.push({
         content: pageToSelectionMap[0].selectedContent,
         defaultCaseSummary: true,
-        prompts: parsedLoadedPrompts
+        prompts: []
       } as IJobRequest)
       for (let i = 1; i <= prompts.length; ++i) {
         if (!pageToSelectionMap[i] || !pageToSelectionMap[i].selectedPages || pageToSelectionMap[i].selectedPages.length === 0)
