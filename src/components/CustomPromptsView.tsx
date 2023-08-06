@@ -24,6 +24,10 @@ import EditOutlinedIcon from '@material-ui/icons/EditOutlined';
 import DeleteOutlineOutlinedIcon from '@material-ui/icons/DeleteOutlineOutlined';
 import AddOutlinedIcon from '@material-ui/icons/AddOutlined';
 import { RotateLeftOutlined, SaveOutlined } from '@material-ui/icons';
+import { useSelector } from 'react-redux';
+import { RootState } from '../reducers';
+import { useDispatch } from 'react-redux';
+import { Actions } from '../types';
 
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
@@ -65,7 +69,6 @@ const useStyles = makeStyles((theme: Theme) => createStyles({
 }))
 
 const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
-    const [prompts, setPrompts] = useState<IPrompt[]>([]);
     const [originalLoaded, setOriginalLoaded] = useState(false);
     const [originalLoadedPrompts, setOriginalLoadedPrompts] = useState<IPrompt[]>([]);
     const [promptsModified, setPromptsModified] = useState(false);
@@ -92,14 +95,23 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const [proceedText, setProceedText] = useState('');
     const [onProceed, setOnProceed] = useState<(() => Promise<void>) | null>(null);
     
+    const { customUserPrompts: prompts } = useSelector((state: RootState) => state.prompts);
+    const dispatch = useDispatch();
+
     const handleDragEnd = (result: DropResult) => {
+        if (!prompts)
+            return;
         if (!result.destination) return; // Not dropped in a valid location
 
         const reorderedPrompts = Array.from(prompts);
         const [reorderedPrompt] = reorderedPrompts.splice(result.source.index, 1);
         reorderedPrompts.splice(result.destination.index, 0, reorderedPrompt);
 
-        setPrompts(reorderedPrompts);
+        dispatch({
+            type: 'CHANGE_CUSTOM_PROMPTS',
+            newCustomPrompts: reorderedPrompts
+        } as Actions)
+
         setPromptsModified(true);
         // onReorder(reorderedItems);
     };
@@ -160,7 +172,10 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                     order: data.order,
                 }
             });
-            setPrompts(parsedLoadedPrompts);
+            dispatch({
+                type: 'CHANGE_CUSTOM_PROMPTS',
+                newCustomPrompts: parsedLoadedPrompts
+            } as Actions)
             if (setOriginal) {
                 setOriginalLoadedPrompts(parsedLoadedPrompts);
                 setOriginalLoaded(true);
@@ -185,17 +200,20 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 isolated: false,
                 timeAdded: new Date(),
                 userId: currentUser.uid,
-                order: prompts.length
+                order: prompts?.length || 0
             } as any;
             const docRef = await addDoc(collection(firestore, 'PROMPTS'), newPrompt);
             
             const newPrompts = [...originalLoadedPrompts, {
                 id: docRef.id,
                 prompt: newPrompt.prompt,
-                order: prompts.length,
+                order: prompts?.length || 0,
                 timeAddedStr: formatDate(newPrompt.timeAdded)
             } as IPrompt]
-            setPrompts(newPrompts);
+            dispatch({
+                type: 'CHANGE_CUSTOM_PROMPTS',
+                newCustomPrompts: newPrompts
+            } as Actions)
             setOriginalLoadedPrompts(newPrompts);
             setOriginalLoaded(true);
             setPromptsModified(false)
@@ -223,7 +241,10 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             if (!matching)
                 throw new Error(`Could not find prompt with ID: ${currentSelectedPromptId}`);
             matching.prompt = newPromptStr;
-            setPrompts(newPrompts);
+            dispatch({
+                type: 'CHANGE_CUSTOM_PROMPTS',
+                newCustomPrompts: newPrompts
+            } as Actions)
             setOriginalLoadedPrompts(newPrompts);
             setOriginalLoaded(true);
             setPromptsModified(false)
@@ -245,7 +266,10 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             await deleteDoc(promptRef);
 
             const newPrompts = [...originalLoadedPrompts.filter(p => p.id !== promptId)];
-            setPrompts(newPrompts);
+            dispatch({
+                type: 'CHANGE_CUSTOM_PROMPTS',
+                newCustomPrompts: newPrompts
+            } as Actions)
             setOriginalLoadedPrompts(newPrompts)
             setOriginalLoaded(true);
             setPromptsModified(false)
@@ -262,6 +286,14 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     useEffect(() => {
         if (!auth.currentUser?.uid)
             return;
+        if (!!prompts) {
+            setInitialLoading(false);
+            setLoading(false);
+            setOriginalLoaded(true);
+            setPromptsModified(false);
+            setOriginalLoadedPrompts(prompts);
+            return;
+        }
         retrieveCustomPrompts(currentUser, !originalLoaded);
     }, [currentUser]);
 
@@ -277,14 +309,17 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const resetPrompts = () => {
         if (!promptsModified)
             return;
-        setPrompts(originalLoadedPrompts);
+        dispatch({
+            type: 'CHANGE_CUSTOM_PROMPTS',
+            newCustomPrompts: originalLoadedPrompts
+        } as Actions)
         setPromptsModified(false);
 
         showSnackbar("Prompts reset!", 'success', false);
     }
 
     const saveModifiedPrompts = async () => {
-        if (!currentUser || !promptsModified)
+        if (!currentUser || !promptsModified || !prompts)
             return;
         setLoading(true);
         const batch = writeBatch(firestore);
@@ -324,6 +359,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     }
 
     const classes = useStyles();
+
     if (initialLoading) {
         return (
           <div style={{ width: '100%', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
@@ -357,7 +393,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                     </Typography>
                 </div>
                 {
-                    prompts.length === 0 ?
+                    !prompts || prompts.length === 0 ?
                     <Box className={classes.listContainer}>
                         <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: lawScalesAnimationData}} width={800} height={800} />
                         <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginBottom: '20px'}}>

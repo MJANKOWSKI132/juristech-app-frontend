@@ -261,8 +261,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   }
 
   useEffect(() => {
-
-    
     const authSubscription = auth.onAuthStateChanged(user => {
       setCurrentUser(user)
     })

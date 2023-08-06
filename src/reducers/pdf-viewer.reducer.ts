@@ -115,25 +115,19 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
         case 'COMPLETE_REFRESH_PDF_VIEWER': {
             return initialState;
         }
-        case 'START_RETRIEVE_DEFAULT_PROMPTS': {
+        case 'RETRIEVE_CUSTOM_PROMPTS_INITIATE': {
             return {
                 ...state,
                 loading: true
             }
         }
-        case 'FINISH_RETRIEVE_DEFAULT_PROMPTS': {
+        case 'RETRIEVE_CUSTOM_PROMPTS_SUCCESS': {
             return {
                 ...state,
                 loading: false
             }
         }
-        case 'START_RETRIEVE_CUSTOM_PROMPTS': {
-            return {
-                ...state,
-                loading: true
-            }
-        }
-        case 'FINISH_RETRIEVE_CUSTOM_PROMPTS': {
+        case 'RETRIEVE_CUSTOM_PROMPTS_FAILURE': {
             return {
                 ...state,
                 loading: false

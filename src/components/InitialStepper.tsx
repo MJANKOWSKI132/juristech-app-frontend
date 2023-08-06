@@ -80,7 +80,6 @@ const InitialStepper = () => {
   const [activeStep, setActiveStep] = useState(0);
   const steps = getSteps();
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
-  const [prompts, setPrompts] = useState<IPrompt[]>([]);
   const [currentSelectedPrompt, setCurrentSelectedPrompt] = useState(0);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -96,6 +95,11 @@ const InitialStepper = () => {
       activeStep: currActiveStep,
       caseStudySubmissionInProgress
   } = useSelector((state: RootState) => state.pdfViewer);
+
+  const {
+    customUserPrompts: prompts
+  } = useSelector((state: RootState) => state.prompts);
+
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -105,6 +109,8 @@ const InitialStepper = () => {
   }, []);
 
   const submitJobRequests = async () => {
+    if (!prompts)
+      return;
     dispatch({
       type: 'SUBMIT_CASE_STUDY_JOB_INITIATE'
     } as Actions)
@@ -145,8 +151,10 @@ const InitialStepper = () => {
   }
 
   const retrieveCustomPrompts = async () => {
+    if (!!prompts)
+      return;
     dispatch({
-      type: 'START_RETRIEVE_CUSTOM_PROMPTS'
+      type: 'RETRIEVE_CUSTOM_PROMPTS_INITIATE'
     } as Actions)
     try {
       const q = query(
@@ -165,15 +173,16 @@ const InitialStepper = () => {
               order: data.order,
           }
       });
-      setPrompts(parsedLoadedPrompts);
-    } catch (error) {
-      showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
-      console.error(error);
-    } finally {
       dispatch({
-        type: 'FINISH_RETRIEVE_CUSTOM_PROMPTS'
+        type: 'RETRIEVE_CUSTOM_PROMPTS_SUCCESS',
+        customUserPrompts: parsedLoadedPrompts
       } as Actions)
-    }
+    } catch (error) {
+      dispatch({
+        type: 'RETRIEVE_CUSTOM_PROMPTS_FAILURE'
+      } as Actions);
+      showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
+    } 
   }
 
   useEffect(() => {
@@ -202,6 +211,8 @@ const InitialStepper = () => {
         setActiveStep(2);
       })
     } else if (currActiveStep === 3) {
+      if (!prompts)
+        return;
       let anyPromptsEmpty = false;
       for (let i = 1; i <= prompts.length; ++i) {
         if (!pageToSelectionMap[i] || !pageToSelectionMap[i].selectedPages || pageToSelectionMap[i].selectedPages.length === 0) {
@@ -262,7 +273,7 @@ const InitialStepper = () => {
   }
 
   const handleBack = () => {
-    if (activeStep !== 1 && activeStep !== 2)
+    if (activeStep !== 1 && activeStep !== 2 || !prompts)
       return;
     if (activeStep === 1) {
       let anyPagesSelected = false;
@@ -361,7 +372,7 @@ const InitialStepper = () => {
             <Grid item xs={3}>
               <List>
                   {
-                    prompts.map((prompt, index) => {
+                    (prompts || ([] as IPrompt[])).map((prompt, index) => {
                       return (
                         <ListItem onClick={() => {
                           dispatch({
