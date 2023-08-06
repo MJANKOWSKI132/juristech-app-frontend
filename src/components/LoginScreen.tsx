@@ -5,6 +5,8 @@ import {
   Container,
   Divider,
   Grid,
+  IconButton,
+  InputAdornment,
   LinearProgress,
   TextField,
   Typography,
@@ -14,7 +16,7 @@ import { useAuth } from '../AuthProvider';
 import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import GoogleIcon from '../icons/GoogleIcon';
-import { EmailOutlined } from '@material-ui/icons';
+import { EmailOutlined, Visibility, VisibilityOff } from '@material-ui/icons';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -47,6 +49,9 @@ const LoginScreen: React.FC = () => {
   const [modalContent, setModalContent] = useState('');
   const [modalTitle, setModalTitle] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowpassword] = useState(false);
+
+  const handleClickShowPassword = () => setShowpassword(prev => !prev);
 
   const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setError(false);
@@ -129,12 +134,21 @@ const LoginScreen: React.FC = () => {
           <TextField
             label="Password"
             variant="outlined"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             className={classes.textField}
             value={password}
             onChange={handlePasswordChange}
             fullWidth
             error={!!error}
+            InputProps={{
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton onClick={handleClickShowPassword}>
+                    {showPassword ? <Visibility /> : <VisibilityOff />}
+                  </IconButton>
+                </InputAdornment>
+              ),
+            }}
           />
           {loading && <LinearProgress style={{width: '100%', marginBottom: '16px'}} />}
           <Button

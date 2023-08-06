@@ -9,6 +9,8 @@ import {
   DialogTitle,
   Divider,
   Grid,
+  IconButton,
+  InputAdornment,
   LinearProgress,
   TextField,
   Typography,
@@ -19,7 +21,7 @@ import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import { addDoc, collection } from 'firebase/firestore';
 import { auth, firestore } from '../firebase';
-import { EmailOutlined } from '@material-ui/icons';
+import { EmailOutlined, Visibility, VisibilityOff } from '@material-ui/icons';
 import GoogleIcon from '../icons/GoogleIcon';
 import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 
@@ -63,6 +65,12 @@ const RegisterScreen: React.FC = () => {
   const [modalTitle, setModalTitle] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const handleClickShowPassword = () => setShowPassword(prev => !prev);
+  const handleClickShowConfirmPassword = () => setShowConfirmPassword(prev => !prev);
+  
   const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setUsernameError(false);
     setPasswordError(false);
@@ -174,22 +182,40 @@ const RegisterScreen: React.FC = () => {
           <TextField
             label="Password"
             variant="outlined"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             className={classes.textField}
             value={password}
             onChange={handlePasswordChange}
             fullWidth
             error={!!passwordError}
+            InputProps={{
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton onClick={handleClickShowPassword}>
+                    {showPassword ? <Visibility /> : <VisibilityOff />}
+                  </IconButton>
+                </InputAdornment>
+              ),
+            }}
           />
           <TextField
             label="Confirm Password"
             variant="outlined"
-            type="password"
+            type={showConfirmPassword ? 'text' : 'password'}
             className={classes.textField}
             value={confirmPassword}
             onChange={handleConfirmPasswordChange}
             fullWidth
             error={!!confirmPasswordError}
+            InputProps={{
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton onClick={handleClickShowConfirmPassword}>
+                    {showConfirmPassword ? <Visibility /> : <VisibilityOff />}
+                  </IconButton>
+                </InputAdornment>
+              ),
+            }}
           />
           {loading && <LinearProgress style={{width: '100%', marginBottom: '16px'}} />}
           <Button
