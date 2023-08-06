@@ -108,6 +108,21 @@ const AnalysisHistory = () => {
 
     const { caseIdentifier } = useSelector((state: RootState) => state.caseStudyAnalysis);
 
+    const initExpandedNodes = (mainJobs: IAnalysisJobHistory[]) => {
+        if (!mainJobs)
+            return;
+        const queryString = window.location.search;
+        const params = new URLSearchParams(queryString);
+        if (!params.has('expanded'))
+            return;
+        const matchingMainJobIdx = mainJobs.findIndex(mainJob => mainJob.id === params.get('expanded'));
+        if (matchingMainJobIdx === -1)
+            return;
+        setSelectedAnswer(mainJobs[matchingMainJobIdx].result)
+        setSelectedAnswerTitle(`Default case summary for ${mainJobs[matchingMainJobIdx].caseIdentifier}`)
+        setExpandedNodes(prev => ['-1', `${matchingMainJobIdx}`])
+    }
+
     const retrieveHistory = async (user: User | null) => {
         if (!user)
             return;
@@ -153,18 +168,7 @@ const AnalysisHistory = () => {
                 });
             }
             setHistory(mainJobs);
-
-            const queryString = window.location.search;
-            const params = new URLSearchParams(queryString);
-            if (params.has('expanded')) {
-                const matchingMainJobIdx = mainJobs.findIndex(mainJob => mainJob.id === params.get('expanded'));
-                if (matchingMainJobIdx === -1)
-                    return;
-                setSelectedAnswer(mainJobs[matchingMainJobIdx].result)
-                setSelectedAnswerTitle(`Default case summary for ${mainJobs[matchingMainJobIdx].caseIdentifier}`)
-                setExpandedNodes(prev => ['-1', `${matchingMainJobIdx}`])
-            }
-            
+            initExpandedNodes(mainJobs)
         } catch (error) {
             console.error(error);
         } finally {
@@ -174,24 +178,8 @@ const AnalysisHistory = () => {
     }
 
     useEffect(() => {
-        if (!history)
-            return;
-        const queryString = window.location.search;
-        const params = new URLSearchParams(queryString);
-        if (!params.has('expanded'))
-            return;
-        const matchingMainJobIdx = history.findIndex(mainJob => mainJob.id === params.get('expanded'));
-        if (matchingMainJobIdx === -1)
-            return;
-        setSelectedAnswer(history[matchingMainJobIdx].result)
-        setSelectedAnswerTitle(`Default case summary for ${history[matchingMainJobIdx].caseIdentifier}`)
-        setExpandedNodes(prev => ['-1', `${matchingMainJobIdx}`])
+        initExpandedNodes(history);
     }, [location])
-    // useEffect(() => {
-    //     if (!currentUser)
-    //         return;
-    //     retrieveHistory(currentUser);
-    // }, [currentUser]);
 
     useEffect(() => {
         if (!currentUser || caseIdentifier)
