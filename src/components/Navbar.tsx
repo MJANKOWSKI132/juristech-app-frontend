@@ -24,6 +24,8 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
 import { useDispatch } from 'react-redux';
 import { Actions } from '../types';
+import { changeTheme } from '../actions/change-theme.action';
+import { getTheme } from '../actions/get-theme.action';
 
 type NavbarProps = {
   darkMode: boolean;
@@ -306,6 +308,8 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         })
       }
     }
+    
+    dispatch<any>(getTheme(currentUser.uid));
     
     retrieveNotifications(currentUser);
     anyCaseStudyAnalysisInProgress(currentUser).then(res => {

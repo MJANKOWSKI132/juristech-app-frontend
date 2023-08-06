@@ -1,4 +1,3 @@
-import { act } from "@testing-library/react";
 import { IPrompt } from "../models/prompt";
 import { Actions } from "../types";
 

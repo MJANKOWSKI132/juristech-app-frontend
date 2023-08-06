@@ -1,10 +1,11 @@
 import LinearProgress, { LinearProgressProps } from '@material-ui/core/LinearProgress';
 import Typography from '@material-ui/core/Typography';
 import Box from '@material-ui/core/Box';
-import { useDarkModeContext } from '../DarkModeContextProvider';
+import { useSelector } from 'react-redux';
+import { RootState } from '../reducers';
 
 const LinearProgressWithLabel = (props: LinearProgressProps & { value: number }) => {
-  const { darkMode } = useDarkModeContext();
+  const { darkMode } = useSelector((state: RootState) => state.theme)
 
   return (
     <Box display="flex" alignItems="center">

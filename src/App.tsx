@@ -15,8 +15,12 @@ import { Color } from '@material-ui/lab';
 import GenericSnackbar from './components/GenericSnackbar';
 import { SnackbarOpenEventType } from './utils/event-types';
 import InitialStepper from './components/InitialStepper';
-import { useDarkModeContext } from './DarkModeContextProvider';
 import { dark } from '@material-ui/core/styles/createPalette';
+import { useSelector } from 'react-redux';
+import { RootState } from './reducers';
+import { useDispatch } from 'react-redux';
+import { changeTheme } from './actions/change-theme.action';
+import { auth } from './firebase';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -34,7 +38,9 @@ const App = () => {
   const [snackbarUndo, setSnackbarUndo] = useState<(() => Promise<any>) | null>(null);
   const [autoHideDuration, setAutoHideDuration] = useState(4000);
 
-  const { darkMode, toggleDarkMode } = useDarkModeContext();
+  const dispatch = useDispatch();
+
+  const { darkMode } = useSelector((state: RootState) => state.theme);
 
   const darkTheme = createMuiTheme({
     palette: {
@@ -109,6 +115,10 @@ const App = () => {
       setAutoHideDuration(autoHideDuration || 4000)
     })    
   }, [])
+
+  const toggleDarkMode = () => {
+    dispatch<any>(changeTheme(!darkMode, auth.currentUser!.uid))
+  }
 
   return (
     <AuthProvider>

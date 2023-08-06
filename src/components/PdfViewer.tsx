@@ -17,7 +17,6 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
 import { Actions } from '../types';
 import { loadPdfFile } from '../actions/load-pdf-file.action';
-import { useDarkModeContext } from '../DarkModeContextProvider';
 
 const useStyles = makeStyles({
     zoomIcon: {
@@ -175,7 +174,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
     const thumbnailPluginInstance = thumbnailPlugin();
     const { Thumbnails } = thumbnailPluginInstance;
 
-    const { darkMode } = useDarkModeContext();
+    const { darkMode } = useSelector((state: RootState) => state.theme)
 
     return (
         <div style={{width: '100%', height: '100%', overflowY: 'hidden'}}>
