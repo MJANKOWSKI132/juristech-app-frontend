@@ -435,7 +435,7 @@ const InitialStepper = () => {
             return (
               <Step key={label} {...stepProps} style={{display: 'flex'}}>
                 {
-                  (index === 1 || index === 2) &&
+                  (index === 1 || index === 2) && (activeStep === index) &&
                   <ConditionalTooltip title='Previous step' condition={activeStep === 1 || activeStep === 2}>
                     <IconButton
                       onClick={handleBack}
@@ -448,7 +448,7 @@ const InitialStepper = () => {
                 }
                 <StepLabel {...labelProps}>{label}</StepLabel>
                 {
-                  (index === 1 || index === 2) &&
+                  (index === 1 || index === 2) && (activeStep === index) &&
                   <ConditionalTooltip title={activeStep === 1 ? 'Next step' : 'Finish'} condition={activeStep === 1 || activeStep === 2}>
                     <IconButton
                       onClick={handleForward}
