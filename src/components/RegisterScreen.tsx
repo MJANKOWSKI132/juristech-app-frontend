@@ -31,7 +31,6 @@ const useStyles = makeStyles((theme) => ({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    height: '100vh'
   },
   title: {
     marginBottom: theme.spacing(4),
@@ -166,9 +165,6 @@ const RegisterScreen: React.FC = () => {
   return (
     <Container maxWidth="xs">
       <Box className={classes.container}>
-        <Typography variant="h4" className={classes.title}>
-          Register
-        </Typography>
         <form onSubmit={handleSubmit}>
           <TextField
             label="Email"
@@ -227,12 +223,6 @@ const RegisterScreen: React.FC = () => {
           >
             Continue with email
           </Button>
-          <Typography variant="body2" align="center" style={{marginTop: '20px'}}>
-            Already registered?{' '}
-            <Link to="/login" className={classes.link}>
-              Login here
-            </Link>
-          </Typography>
         </form>
         <Grid container alignItems="center" spacing={3} style={{marginTop: '5px'}}>
           <Grid item xs>

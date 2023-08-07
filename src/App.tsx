@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Route, Switch, Redirect } from 'react-router-dom';
-import { createMuiTheme, CssBaseline, ThemeProvider } from '@material-ui/core';
+import { Box, Button, createMuiTheme, CssBaseline, ThemeProvider } from '@material-ui/core';
 import * as pdfjs from 'pdfjs-dist';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
@@ -10,7 +10,7 @@ import { AuthProvider } from './AuthProvider';
 import AnalysisHistory from './components/AnalysisHistory';
 import CustomPromptsView from './components/CustomPromptsView';
 import { eventBus } from './utils/event-bus';
-import { Color } from '@material-ui/lab';
+import { Color, ToggleButton, ToggleButtonGroup } from '@material-ui/lab';
 import GenericSnackbar from './components/GenericSnackbar';
 import { SnackbarOpenEventType } from './utils/event-types';
 import InitialStepper from './components/InitialStepper';
@@ -121,6 +121,12 @@ const App = () => {
     dispatch<any>(changeTheme(!darkMode, auth.currentUser!.uid))
   }
 
+  const [alignment, setAlignment] = React.useState<string | null>('login');
+
+  const handleAlignment = (event: React.MouseEvent<HTMLElement>, newAlignment: string | null) => {
+    setAlignment(newAlignment);
+  };
+
   return (
     <AuthProvider>
       <ThemeProvider theme={darkMode ? darkTheme : lightTheme}>
@@ -128,10 +134,25 @@ const App = () => {
         <Router>
           <Switch>
             <Route path="/login">
-              <LoginScreen />
-            </Route>
-            <Route path="/register">
-              <RegisterScreen />
+              <Box display="flex" justifyContent="center" height="100vh" marginTop="40vh">
+                <Box width="444px">
+                  <ToggleButtonGroup
+                    value={alignment}
+                    exclusive
+                    onChange={handleAlignment}
+                    aria-label="text alignment"
+                    style={{ width: '100%', marginBottom: '20px' }}
+                  >
+                    <ToggleButton style={{ width: '50%', marginLeft: '24px', backgroundColor: alignment === 'login' ? 'rgba(25, 118, 210, 0.08)' : '' }} value="login" aria-label="left aligned">
+                      Login
+                    </ToggleButton>
+                    <ToggleButton style={{ width: '50%', marginRight: '24px', backgroundColor: alignment === 'register' ? 'rgba(25, 118, 210, 0.08)' : '' }} value="register" aria-label="centered">
+                      Create Account
+                    </ToggleButton>
+                  </ToggleButtonGroup>
+                  {alignment === 'login' ? <LoginScreen /> : <RegisterScreen />}
+                </Box>
+              </Box>
             </Route>
             <Route path="/app">
                 <Router>

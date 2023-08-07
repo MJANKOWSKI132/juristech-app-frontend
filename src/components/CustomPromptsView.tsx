@@ -16,8 +16,6 @@ import { auth, firestore } from '../firebase';
 import { IPrompt } from '../models/prompt';
 import CustomDialog from './CustomDialog';
 import formatDate from '../utils/format-date';
-import { eventBus } from '../utils/event-bus';
-import { SnackbarOpenEventType } from '../utils/event-types';
 import showSnackbar from '../utils/show-snackbar';
 import EditOutlinedIcon from '@material-ui/icons/EditOutlined';
 import DeleteOutlineOutlinedIcon from '@material-ui/icons/DeleteOutlineOutlined';
