@@ -450,9 +450,17 @@ const InitialStepper = () => {
         <Stepper activeStep={activeStep}>
           {getSteps().map((label, index) => {
             const stepProps: { completed?: boolean } = {};
-            const labelProps: { optional?: React.ReactNode } = {};
+            const labelProps: { optional?: React.ReactNode, error?: boolean } = {};
+            if (index === 2 && !prompts) {
+              labelProps.optional = (
+                <Typography variant="caption" color="error">
+                  No custom prompts added
+                </Typography>
+              )
+              labelProps.error = true;
+            }
             return (
-              <Step key={label} {...stepProps} style={{display: (index === 2 && !prompts) ? 'none' : 'flex'}}>
+              <Step key={label} {...stepProps} style={{ display: 'flex' }}>
                 {
                   (index === 1 || index === 2) && (activeStep === index) &&
                   <ConditionalTooltip title='Previous step' condition={activeStep === 1 || activeStep === 2}>
