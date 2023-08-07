@@ -1,5 +1,5 @@
 import { Tooltip } from "@material-ui/core";
-import React, { ReactElement, ReactNode } from "react";
+import React, { ReactElement } from "react";
 
 interface ConditionalTooltipProps {
     condition: boolean;

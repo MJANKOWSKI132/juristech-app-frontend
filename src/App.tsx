@@ -4,7 +4,6 @@ import { createMuiTheme, CssBaseline, ThemeProvider } from '@material-ui/core';
 import * as pdfjs from 'pdfjs-dist';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
-import Upload from './components/Upload';
 import LoginScreen from './components/LoginScreen';
 import RegisterScreen from './components/RegisterScreen';
 import { AuthProvider } from './AuthProvider';
@@ -15,7 +14,6 @@ import { Color } from '@material-ui/lab';
 import GenericSnackbar from './components/GenericSnackbar';
 import { SnackbarOpenEventType } from './utils/event-types';
 import InitialStepper from './components/InitialStepper';
-import { dark } from '@material-ui/core/styles/createPalette';
 import { useSelector } from 'react-redux';
 import { RootState } from './reducers';
 import { useDispatch } from 'react-redux';
@@ -24,11 +22,6 @@ import { auth } from './firebase';
 import { Actions } from './types';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
-
-const customColors = {
-  primary: '#007bff', // Change this to your desired primary color
-  secondary: '#f50057', // Change this to your desired secondary color
-};
 
 const App = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);

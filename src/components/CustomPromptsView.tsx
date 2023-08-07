@@ -7,7 +7,6 @@ import { Avatar, Backdrop, Box, Button, CircularProgress, IconButton, LinearProg
 import HelpOutlineOutlinedIcon from '@material-ui/icons/HelpOutlineOutlined';
 import '../index.css';
 import FormDialog from './FormDialog';
-import { Color } from '@material-ui/lab';
 import Lottie from 'react-lottie';
 import lawScalesAnimationData from '../lottie/law-scales.json';
 import { defaultOptions } from '../utils/default-lottie-options';

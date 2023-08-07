@@ -1,19 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { Theme, alpha, createStyles, makeStyles, withStyles } from '@material-ui/core/styles';
-import Accordion from '@material-ui/core/Accordion';
-import AccordionSummary from '@material-ui/core/AccordionSummary';
-import AccordionDetails from '@material-ui/core/AccordionDetails';
-import Checkbox from '@material-ui/core/Checkbox';
-import FormControlLabel from '@material-ui/core/FormControlLabel';
 import Typography from '@material-ui/core/Typography';
-import ExpandMoreIcon from '@material-ui/icons/ExpandMore';
 import { collection, query, where, getDocs, Timestamp, orderBy } from 'firebase/firestore';
 import { auth, firestore } from '../firebase'
 import { User } from 'firebase/auth';
 import { Backdrop, Box, CircularProgress, Collapse, Grid, LinearProgress, Paper, SvgIcon, SvgIconProps } from '@material-ui/core';
 import { IAnalysisJobHistory } from '../models/analysis-job-history';
 import "../index.css";
-import { generateRandomKey } from '../utils/generate-random-key';
 import formatDate from '../utils/format-date';
 import { TreeItem, TreeItemProps, TreeView } from '@material-ui/lab';
 import { TransitionProps } from '@material-ui/core/transitions';
