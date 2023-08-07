@@ -239,7 +239,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       status: payload.data.status,
       timeDispatched: new Date(payload.data.timeDispatched),
       userId: payload.data.userId,
-      content: payload.data.content
+      content: payload.data.content,
     } as IInAppNotification;
     if ('link' in payload.data) {
       newNotification.link = payload.data.link;
