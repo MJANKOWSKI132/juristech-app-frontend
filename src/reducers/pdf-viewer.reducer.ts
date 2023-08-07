@@ -131,7 +131,18 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
             }
         }
         case 'COMPLETE_REFRESH_PDF_VIEWER': {
-            return initialState;
+            return {
+                ...state,
+                loading: false,
+                tokenInformationMap: new Map(),
+                defaultPrompts: [],
+                customUserPrompts: [],
+                fileArray: null,
+                pageToSelectionMap: {},
+                currentSelectedIndex: -1,
+                activeStep: 0,
+                caseStudySubmissionInProgress: false
+            }
         }
         case 'RETRIEVE_CUSTOM_PROMPTS_INITIATE': {
             return {

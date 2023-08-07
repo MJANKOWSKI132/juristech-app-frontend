@@ -107,6 +107,11 @@ const InitialStepper = () => {
     dispatch({
       type: 'COMPLETE_REFRESH_PDF_VIEWER'
     } as Actions)
+    return () => {
+      dispatch({
+        type: 'COMPLETE_REFRESH_PDF_VIEWER'
+      } as Actions)
+    }
   }, []);
 
   const submitJobRequests = async () => {
@@ -205,6 +210,10 @@ const InitialStepper = () => {
         dispatch({
           type: 'CHANGE_ACTIVE_STEP',
           activeStep: 1
+        } as Actions)
+        dispatch({
+          type: 'CHANGE_INDEX',
+          index: 0
         } as Actions)
         return;
       }
@@ -453,7 +462,6 @@ const InitialStepper = () => {
                   <ConditionalTooltip title='Previous step' condition={activeStep === 1 || activeStep === 2}>
                     <IconButton
                       onClick={handleBack}
-                      disabled={!(activeStep === 1 || activeStep === 2) || loading || (activeStep !== index)}
                       style={{ fontSize: '20px' }}
                     >
                       <ArrowBackIosOutlinedIcon />
@@ -466,7 +474,6 @@ const InitialStepper = () => {
                   <ConditionalTooltip title={activeStep === 1 ? 'Next step' : 'Finish'} condition={activeStep === 1 || activeStep === 2}>
                     <IconButton
                       onClick={handleForward}
-                      disabled={!(activeStep === 1 || activeStep === 2) || loading || (activeStep !== index)}
                     >
                       <ArrowForwardIosOutlinedIcon  />
                     </IconButton>
