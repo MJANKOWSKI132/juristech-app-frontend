@@ -25,6 +25,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
 import { useDispatch } from 'react-redux';
 import { Actions } from '../types';
+import { retrieveCustomPrompts } from '../actions/retrieve-custom-prompts.action';
 
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
@@ -91,7 +92,8 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const [modalTitle, setModalTitle] = useState('');
     const [proceedText, setProceedText] = useState('');
     const [onProceed, setOnProceed] = useState<(() => Promise<void>) | null>(null);
-    
+    const [initPromptsLoaded, setInitLoadedPromptsLoaded] = useState(false);
+
     const { customUserPrompts: prompts } = useSelector((state: RootState) => state.prompts);
     const dispatch = useDispatch();
 
@@ -147,44 +149,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             };
         })
     }, [mostRecentDocRefAddedId])
-
-    const retrieveCustomPrompts = async (user: User | null, setOriginal: boolean) => {
-        if (!user)
-            return;
-        setLoading(true);
-        try {
-            const q = query(
-                collection(firestore, 'PROMPTS'),
-                where('userId', '==', user.uid),
-                orderBy('order', 'asc')
-            )
-            const querySnapshot = await getDocs(q);
-            const parsedLoadedPrompts = querySnapshot.docs.map(doc => {
-                const data = doc.data();
-                const date = (data.timeAdded as Timestamp).toDate();
-                return {
-                    id: doc.id,
-                    timeAddedStr: formatDate(date),
-                    prompt: data.prompt,
-                    order: data.order,
-                }
-            });
-            dispatch({
-                type: 'CHANGE_CUSTOM_PROMPTS',
-                newCustomPrompts: parsedLoadedPrompts
-            } as Actions)
-            if (setOriginal) {
-                setOriginalLoadedPrompts(parsedLoadedPrompts);
-                setOriginalLoaded(true);
-                setPromptsModified(false)
-            }
-        } catch (error) {
-            console.error(error);
-        } finally {
-            setInitialLoading(false);
-            setLoading(false);
-        }
-    }
 
     const addPrompt = async (prompt: string) => {
         if (!currentUser)
@@ -281,7 +245,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     }
 
     useEffect(() => {
-        if (!auth.currentUser?.uid)
+        if (!currentUser)
             return;
         if (!!prompts) {
             setInitialLoading(false);
@@ -289,10 +253,30 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             setOriginalLoaded(true);
             setPromptsModified(false);
             setOriginalLoadedPrompts(prompts);
+            setInitLoadedPromptsLoaded(true);
+        } else {
+            dispatch<any>(retrieveCustomPrompts(currentUser));
+        }
+    }, [currentUser]);
+
+    useEffect(() => {
+        if (!prompts) {
+            setInitialLoading(false);
+            setLoading(false);
+            setOriginalLoaded(true);
+            setPromptsModified(false);
+            setInitLoadedPromptsLoaded(true);
             return;
         }
-        retrieveCustomPrompts(currentUser, !originalLoaded);
-    }, [currentUser]);
+        if (!initPromptsLoaded && prompts) {
+            setInitialLoading(false);
+            setLoading(false);
+            setOriginalLoaded(true);
+            setPromptsModified(false);
+            setOriginalLoadedPrompts(prompts);
+            setInitLoadedPromptsLoaded(true);
+        }
+    }, [prompts])
 
     useEffect(() => {
         const unsubscribe = auth.onAuthStateChanged(async user => {

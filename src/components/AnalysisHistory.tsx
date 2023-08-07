@@ -181,6 +181,10 @@ const AnalysisHistory = () => {
     }, [caseIdentifier, currentUser])
 
     useEffect(() => {
+        retrieveHistory(currentUser);
+    }, [])
+
+    useEffect(() => {
         const unsubscribe = auth.onAuthStateChanged(async user => {
             if (!user)
                 return;

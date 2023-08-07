@@ -27,6 +27,8 @@ import ArrowBackIosOutlinedIcon from '@material-ui/icons/ArrowBackIosOutlined';
 import ArrowForwardIosOutlinedIcon from '@material-ui/icons/ArrowForwardIosOutlined';
 import ConditionalTooltip from './ConditionalTooltip';
 import ImportExportOutlinedIcon from '@material-ui/icons/ImportExportOutlined';
+import { User } from 'firebase/auth';
+import { retrieveCustomPrompts } from '../actions/retrieve-custom-prompts.action';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -72,14 +74,11 @@ const useStyles = makeStyles((theme: Theme) =>
   }),
 );
 
-function getSteps() {
-  return ['Upload case study', 'Select pages for default case summary', 'Select pages/prompts for customised answering', 'Wait for analysis to complete'];
-}
+const STEPS = ['Upload case study', 'Select pages for default case summary', 'Select pages/prompts for customised answering', 'Wait for analysis to complete'];
 
 const InitialStepper = () => {
   const classes = useStyles();
   const [activeStep, setActiveStep] = useState(0);
-  const steps = getSteps();
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
   const [currentSelectedPrompt, setCurrentSelectedPrompt] = useState(0);
 
@@ -89,6 +88,11 @@ const InitialStepper = () => {
   const [onProceed, setOnProceed] = useState<(() => Promise<void>) | null>(null);
   const [modalTitle, setModalTitle] = useState('');
   const [onCancel, setOnCancel] = useState<(() => void) | null>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+
+  function getSteps() {
+    return STEPS;
+  }
 
   const { 
       loading, 
@@ -114,9 +118,22 @@ const InitialStepper = () => {
     }
   }, []);
 
-  const submitJobRequests = async () => {
-    if (!prompts)
+  useEffect(() => {
+    if (!currentUser || !!prompts)
       return;
+    dispatch<any>(retrieveCustomPrompts(currentUser));
+  }, [currentUser]) 
+
+  useEffect(() => {
+    const unsubscribe = auth.onAuthStateChanged(async user => {
+        if (!user)
+            return;
+        setCurrentUser(user);
+    })
+    return unsubscribe;
+  })
+
+  const submitJobRequests = async () => {
     dispatch({
       type: 'SUBMIT_CASE_STUDY_JOB_INITIATE'
     } as Actions)
@@ -127,17 +144,19 @@ const InitialStepper = () => {
         defaultCaseSummary: true,
         prompts: []
       } as IJobRequest)
-      for (let i = 1; i <= prompts.length; ++i) {
-        if (!pageToSelectionMap[i] || !pageToSelectionMap[i].selectedPages || pageToSelectionMap[i].selectedPages.length === 0)
-          continue;
-        jobRequests.push({
-          content: pageToSelectionMap[i].selectedContent,
-          defaultCaseSummary: false,
-          prompts: [{
-            isolated: true,
-            prompt: prompts[i - 1].prompt
-          }]
-        } as IJobRequest)
+      if (prompts) {
+        for (let i = 1; i <= prompts.length; ++i) {
+          if (!pageToSelectionMap[i] || !pageToSelectionMap[i].selectedPages || pageToSelectionMap[i].selectedPages.length === 0)
+            continue;
+          jobRequests.push({
+            content: pageToSelectionMap[i].selectedContent,
+            defaultCaseSummary: false,
+            prompts: [{
+              isolated: true,
+              prompt: prompts[i - 1].prompt
+            }]
+          } as IJobRequest)
+        }
       }
 
       const res = await  httpsCallable(functions, 'startCaseStudyAnalysis')(jobRequests);
@@ -154,41 +173,6 @@ const InitialStepper = () => {
         type: 'SUBMIT_CASE_STUDY_JOB_FAILURE'
       } as Actions)
     }
-  }
-
-  const retrieveCustomPrompts = async () => {
-    if (!!prompts)
-      return;
-    dispatch({
-      type: 'RETRIEVE_CUSTOM_PROMPTS_INITIATE'
-    } as Actions)
-    try {
-      const q = query(
-        collection(firestore, 'PROMPTS'),
-        where('userId', '==', auth.currentUser!.uid),
-        orderBy('order', 'asc')
-      )
-      const querySnapshot = await getDocs(q);
-      const parsedLoadedPrompts = querySnapshot.docs.map(doc => {
-          const data = doc.data();
-          const date = (data.timeAdded as Timestamp).toDate();
-          return {
-              id: doc.id,
-              timeAddedStr: formatDate(date),
-              prompt: data.prompt,
-              order: data.order,
-          }
-      });
-      dispatch({
-        type: 'RETRIEVE_CUSTOM_PROMPTS_SUCCESS',
-        customUserPrompts: parsedLoadedPrompts
-      } as Actions)
-    } catch (error) {
-      dispatch({
-        type: 'RETRIEVE_CUSTOM_PROMPTS_FAILURE'
-      } as Actions);
-      showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
-    } 
   }
 
   useEffect(() => {
@@ -217,9 +201,16 @@ const InitialStepper = () => {
         } as Actions)
         return;
       }
-      retrieveCustomPrompts().then(() => {
+      if (!prompts) {
+        dispatch({
+          type: "CHANGE_ACTIVE_STEP",
+          activeStep: 4
+        } as Actions)
+        setActiveStep(3)
+        submitJobRequests();
+      } else {
         setActiveStep(2);
-      })
+      }
     } else if (currActiveStep === 3) {
       if (!prompts)
         return;
@@ -279,20 +270,25 @@ const InitialStepper = () => {
   }
 
   const getSubmitButtonText = () => {
-    return activeStep === 1 ? "Next" : "Finish"
+    if (activeStep === 1) {
+      return !!prompts ? "Next" : "Finish"
+    } 
+    return "Finish"
   }
 
   const handleBack = () => {
-    if ((activeStep !== 1 && activeStep !== 2) || !prompts)
+    if ((activeStep !== 1 && activeStep !== 2))
       return;
     if (activeStep === 1) {
       let anyPagesSelected = false;
-      for (let i = 0; i <= prompts.length; ++i) {
-        if (pageToSelectionMap[i] && pageToSelectionMap[i].selectedPages && pageToSelectionMap[i].selectedPages.length !== 0) {
-          anyPagesSelected = true;
-          break;
+      if (prompts) {
+        for (let i = 0; i <= prompts.length; ++i) {
+          if (pageToSelectionMap[i] && pageToSelectionMap[i].selectedPages && pageToSelectionMap[i].selectedPages.length !== 0) {
+            anyPagesSelected = true;
+            break;
+          }
         }
-      }
+      } 
       if (!anyPagesSelected) {
         dispatch({
           type: 'COMPLETE_REFRESH_PDF_VIEWER'
@@ -452,11 +448,11 @@ const InitialStepper = () => {
       }
       <Box width="100%" flexGrow={1}>
         <Stepper activeStep={activeStep}>
-          {steps.map((label, index) => {
+          {getSteps().map((label, index) => {
             const stepProps: { completed?: boolean } = {};
             const labelProps: { optional?: React.ReactNode } = {};
             return (
-              <Step key={label} {...stepProps} style={{display: 'flex'}}>
+              <Step key={label} {...stepProps} style={{display: (index === 2 && !prompts) ? 'none' : 'flex'}}>
                 {
                   (index === 1 || index === 2) && (activeStep === index) &&
                   <ConditionalTooltip title='Previous step' condition={activeStep === 1 || activeStep === 2}>
