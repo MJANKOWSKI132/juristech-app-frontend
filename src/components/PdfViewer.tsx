@@ -208,7 +208,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                                 >
                                     {`${pageToSelectionMap[currentSelectedIndex].numWordsSelected ? (pageToSelectionMap[currentSelectedIndex].numWordsSelected) : 0} words selected`}
                                 </Typography>
-                                <LinearProgressWithLabel value={Math.round(pageToSelectionMap[currentSelectedIndex] ? (pageToSelectionMap[currentSelectedIndex].numWordsSelected / 135) : 0)} />
+                                <LinearProgressWithLabel value={Math.round(pageToSelectionMap[currentSelectedIndex] ? (pageToSelectionMap[currentSelectedIndex].numTokensSelected / 135) : 0)} />
                             </div>
                             <div
                                 style={{

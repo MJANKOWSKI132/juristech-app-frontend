@@ -224,8 +224,7 @@ const AnalysisHistory = () => {
         setSelectedAnswer(history[jobIdx]!.customPromptAnswers![customAnswerIdx - 1].answer)
     }
       
-    const firstSplit = selectedAnswer.split('\n\n');
-
+    const firstSplit = selectedAnswer.split("\n");
     return (
         <>
             <div style={{width: '100%', height: '100vh', overflowY: 'auto', display: 'flex', justifyContent: 'center', marginTop: '10px', overflow: 'hidden'}}>
@@ -286,25 +285,10 @@ const AnalysisHistory = () => {
                                 {
                                     selectedAnswer && selectedAnswer.trim().length !== 0 ?
                                     firstSplit.map((splitTxt, splitTxtIndex) => {
-                                        const indentSplit = splitTxt.split('\n');
                                         return (
                                             <React.Fragment key={splitTxtIndex}>
-                                                {indentSplit.map(t => {
-                                                    return (
-                                                        <>
-                                                            {t}
-                                                            <br />
-                                                        </>
-                                                    )
-                                                })}
-                                                {
-                                                    splitTxtIndex !== firstSplit.length - 1 &&
-                                                    <React.Fragment >
-                                                        <br />
-                                                        <hr />
-                                                        <br />
-                                                    </React.Fragment>
-                                                }
+                                                {splitTxt}
+                                                <br />
                                             </React.Fragment>
                                         )
                                     }) :
