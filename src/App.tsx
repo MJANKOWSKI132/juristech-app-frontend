@@ -186,7 +186,7 @@ const App = () => {
                   </div>
                 </Router>
             </Route>
-            <Redirect to="/register" />
+            <Redirect to="/login" />
           </Switch>
         </Router>
         <GenericSnackbar
