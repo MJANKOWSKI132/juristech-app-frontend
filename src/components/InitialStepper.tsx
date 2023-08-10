@@ -137,8 +137,8 @@ const InitialStepper = () => {
     dispatch({
       type: 'SUBMIT_CASE_STUDY_JOB_INITIATE'
     } as Actions)
+    let jobRequests = [] as IJobRequest[];
     try {
-      let jobRequests = [] as IJobRequest[];
       jobRequests.push({
         content: pageToSelectionMap[0].selectedContent,
         defaultCaseSummary: true,
@@ -158,7 +158,12 @@ const InitialStepper = () => {
           } as IJobRequest)
         }
       }
+    } catch (error) {
+      showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
+      return;
+    }
 
+    try {
       const res = await  httpsCallable(functions, 'startCaseStudyAnalysis')(jobRequests);
       dispatch({
         type: 'SUBMIT_CASE_STUDY_JOB_SUCCESS'
@@ -168,7 +173,7 @@ const InitialStepper = () => {
         caseIdentifier: (res.data as any).caseIdentifier
       } as Actions)
     } catch (error) {
-      showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
+      showSnackbar("An error occurred whilst submitting your case study for analysis", 'error', false, 5000);
       dispatch({
         type: 'SUBMIT_CASE_STUDY_JOB_FAILURE'
       } as Actions)
