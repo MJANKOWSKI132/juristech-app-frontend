@@ -174,6 +174,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       })
       const newUser = {
         userId: user.uid,
+        username: user.email,
         deviceFcmToken
       };
       await addDoc(collection(firestore, 'USERS'), newUser)
@@ -184,7 +185,9 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })
       await updateDoc(docRef, {
-        deviceFcmToken
+        deviceFcmToken,
+        username: user.email,
+        userId: user.uid
       })
     }
   }
