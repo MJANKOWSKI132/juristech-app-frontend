@@ -228,13 +228,13 @@ const InitialStepper = () => {
       }
       setActiveStep(2);
     } else if (currActiveStep === 3) {
-      if (!prompts)
-        return;
       let anyPromptsEmpty = false;
-      for (let i = 1; i <= prompts.length; ++i) {
-        if (!pageToSelectionMap[i] || !pageToSelectionMap[i].selectedPages || pageToSelectionMap[i].selectedPages.length === 0) {
-          anyPromptsEmpty = true;
-          break;
+      if (prompts) {
+        for (let i = 1; i <= prompts.length; ++i) {
+          if (!pageToSelectionMap[i] || !pageToSelectionMap[i].selectedPages || pageToSelectionMap[i].selectedPages.length === 0) {
+            anyPromptsEmpty = true;
+            break;
+          }
         }
       }
       if (!anyPromptsEmpty) {
