@@ -19,6 +19,9 @@ import { ChangeTheme } from "./change-theme.type";
 import { EditCustomPromptInitiate } from "./edit-custom-prompt-initiate.type";
 import { EditCustomPromptSuccess } from "./edit-custom-prompt-success.type";
 import { EditCustomPromptFailure } from "./edit-custom-prompt-failure.type";
+import { AddCustomPromptInitiate } from "./add-custom-prompt-initiate.type";
+import { AddCustomPromptFailure } from "./add-custom-prompt-failure.type";
+import { AddCustomPromptSuccess } from "./add-custom-prompt-success.type";
 
 export type Actions = StartExtractFileInformation
     | FinishExtractFileInformation
@@ -40,4 +43,7 @@ export type Actions = StartExtractFileInformation
     | ChangeTheme
     | EditCustomPromptInitiate
     | EditCustomPromptSuccess
-    | EditCustomPromptFailure;
+    | EditCustomPromptFailure
+    | AddCustomPromptInitiate
+    | AddCustomPromptFailure
+    | AddCustomPromptSuccess;

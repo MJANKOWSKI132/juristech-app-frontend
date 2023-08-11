@@ -99,7 +99,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const [initPromptsLoaded, setInitLoadedPromptsLoaded] = useState(false);
 
     const { customUserPrompts: prompts } = useSelector((state: RootState) => state.prompts);
-    const { darkMode } = useSelector((root: RootState) => root.theme);
 
     const dispatch = useDispatch();
 

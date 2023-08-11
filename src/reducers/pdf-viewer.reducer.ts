@@ -1,13 +1,10 @@
 import { IPageSelectionInformation } from "../models/page-selection-information";
-import { IPrompt } from "../models/prompt";
 import { ITokenInformation } from "../models/token-information";
 import { Actions } from "../types";
 
 interface PdfViewerState {
     loading: boolean;
     tokenInformationMap: Map<number, ITokenInformation>;
-    defaultPrompts: IPrompt[];
-    customUserPrompts: IPrompt[];
     fileArray: Uint8Array | null;
     pageToSelectionMap: {[index: number]: IPageSelectionInformation};
     currentSelectedIndex: number;
@@ -18,8 +15,6 @@ interface PdfViewerState {
 const initialState = {
     loading: false,
     tokenInformationMap: new Map(),
-    defaultPrompts: [],
-    customUserPrompts: [],
     fileArray: null,
     pageToSelectionMap: {},
     currentSelectedIndex: -1,
@@ -136,24 +131,6 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                 ...initialState
             }
         }
-        case 'RETRIEVE_CUSTOM_PROMPTS_INITIATE': {
-            return {
-                ...state,
-                loading: true
-            }
-        }
-        case 'RETRIEVE_CUSTOM_PROMPTS_SUCCESS': {
-            return {
-                ...state,
-                loading: false
-            }
-        }
-        case 'RETRIEVE_CUSTOM_PROMPTS_FAILURE': {
-            return {
-                ...state,
-                loading: false
-            }
-        }
         case 'CHANGE_ACTIVE_STEP': {
             return {
                 ...state,
@@ -176,24 +153,6 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
             return {
                 ...state,
                 ...initialState
-            }
-        }
-        case 'EDIT_CUSTOM_PROMPT_INITIATE': {
-            return {
-                ...state,
-                loading: true
-            }
-        }
-        case 'EDIT_CUSTOM_PROMPT_SUCCESS': {
-            return {
-                ...state,
-                loading: false
-            }
-        }
-        case 'EDIT_CUSTOM_PROMPT_FAILURE': {
-            return {
-                ...state,
-                loading: false
             }
         }
         default:

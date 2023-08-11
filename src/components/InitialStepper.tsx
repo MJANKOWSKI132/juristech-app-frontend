@@ -12,7 +12,7 @@ import { defaultOptions } from '../utils/default-lottie-options';
 import aiBasedIntelligenceLottie from '../lottie/ai-based-intelligence.json';
 import { httpsCallable } from 'firebase/functions';
 import { auth, firestore, functions } from '../firebase';
-import { Timestamp, collection, doc, getDocs, orderBy, query, updateDoc, where } from 'firebase/firestore';
+import { Timestamp, addDoc, collection, doc, getDocs, orderBy, query, updateDoc, where } from 'firebase/firestore';
 import formatDate from '../utils/format-date';
 import showSnackbar from '../utils/show-snackbar';
 import { IPrompt } from '../models/prompt';
@@ -29,8 +29,10 @@ import ConditionalTooltip from './ConditionalTooltip';
 import ImportExportOutlinedIcon from '@material-ui/icons/ImportExportOutlined';
 import { User } from 'firebase/auth';
 import { retrieveCustomPrompts } from '../actions/retrieve-custom-prompts.action';
-import { EditOutlined } from '@material-ui/icons';
+import { AddOutlined, EditOutlined } from '@material-ui/icons';
 import FormDialog from './FormDialog';
+import { addCustomPrompt } from '../actions/add-custom-prompt.action';
+import { editCustomPrompt } from '../actions/edit-custom-prompt.action';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -101,6 +103,9 @@ const InitialStepper = () => {
   const [formDialogModalInitialValue, setFormDialogModalInitialValue] = useState('');
   const [formDialogModalProceedText, setFormDialogModalProceedText] = useState('');
 
+  const [addCustomPromptMode, setAddCustomPromptMode] = useState(false);
+  const [editCustomPromptMode, setEditCustomPromptMode] = useState(false);
+
   function getSteps() {
     return STEPS;
   }
@@ -111,6 +116,10 @@ const InitialStepper = () => {
       activeStep: currActiveStep,
       caseStudySubmissionInProgress
   } = useSelector((state: RootState) => state.pdfViewer);
+
+  const {
+    loading: customPromptsLoading
+  } = useSelector((state: RootState) => state.prompts)
 
   const {
     customUserPrompts: prompts
@@ -217,16 +226,7 @@ const InitialStepper = () => {
         } as Actions)
         return;
       }
-      if (!prompts) {
-        dispatch({
-          type: "CHANGE_ACTIVE_STEP",
-          activeStep: 4
-        } as Actions)
-        setActiveStep(3)
-        submitJobRequests();
-      } else {
-        setActiveStep(2);
-      }
+      setActiveStep(2);
     } else if (currActiveStep === 3) {
       if (!prompts)
         return;
@@ -287,7 +287,7 @@ const InitialStepper = () => {
 
   const getSubmitButtonText = () => {
     if (activeStep === 1) {
-      return !!prompts ? "Next" : "Finish"
+      return "Next";
     } 
     return "Finish"
   }
@@ -394,13 +394,27 @@ const InitialStepper = () => {
         setFormDialogModalHelperText("Prompt cannot be empty")
         return;
     }
-    setFormDialogModalOpen(false);
-    await editPrompt(prompt)
-    setFormDialogModalOpen(false);
+    if (editCustomPromptMode) {
+      setFormDialogModalOpen(false);
+      await editPrompt(prompt)
+      setFormDialogModalOpen(false);
+      setAddCustomPromptMode(false);
+      setEditCustomPromptMode(false);
+      return;
+    }
+    if (addCustomPromptMode) {
+      setFormDialogModalOpen(false);
+      await addPrompt(prompt)
+      setFormDialogModalOpen(false);
+      setAddCustomPromptMode(false);
+      setEditCustomPromptMode(false);
+    }
   }
 
   const initiatePromptModalEdit = (prompt: IPrompt) => {
-    setFormDialogModalContent('Modify existing prompt ');
+    setAddCustomPromptMode(false);
+    setEditCustomPromptMode(true);
+    setFormDialogModalContent('Modify existing prompt');
     setFormDialogModalTitle('Edit prompt')
     setFormDialogModalProceedText('Submit');
     setFormDialogModalInitialValue(prompt.prompt);
@@ -408,37 +422,31 @@ const InitialStepper = () => {
     setFormDialogModalOpen(true);
   }
 
+  const initiateCustomPromptAdd = () => {
+    setAddCustomPromptMode(true);
+    setEditCustomPromptMode(false);
+    setFormDialogModalContent('Add new custom prompt');
+    setFormDialogModalTitle('Add')
+    setFormDialogModalProceedText('Submit');
+    setFormDialogModalInitialValue('');
+    setFormDialogModalHasError(false);
+    setFormDialogModalOpen(true);
+  }
+
   const editPrompt = async (newPromptStr: string) => {
     if (!currentUser)
         return;
-    dispatch({
-      type: 'EDIT_CUSTOM_PROMPT_INITIATE'
-    } as Actions)
-    try {
-        const promptDocRef = doc(firestore, 'PROMPTS', prompts![currentSelectedPrompt].id);
-        await updateDoc(promptDocRef, {
-            prompt: newPromptStr
-        })
+    setFormDialogModalOpen(false);
+    dispatch<any>(editCustomPrompt(prompts![currentSelectedPrompt].id, newPromptStr));
+    setFormDialogModalOpen(false);
+  }
 
-        const newPrompts = [...prompts!];
-        const matching = newPrompts.find(p => p.id === prompts![currentSelectedPrompt].id);
-        if (!matching)
-            throw new Error(`Could not find prompt with ID: ${prompts![currentSelectedPrompt].id}`);
-        matching.prompt = newPromptStr;
-        dispatch({
-          type: 'EDIT_CUSTOM_PROMPT_SUCCESS'
-        } as Actions)
-        dispatch({
-            type: 'CHANGE_CUSTOM_PROMPTS',
-            newCustomPrompts: newPrompts
-        } as Actions)
-        showSnackbar("Successfully edited custom prompt", 'success', false);
-    } catch (error) {
-        showSnackbar("An error occurred whilst editing custom prompt. Please try again later", 'error', false);
-        dispatch({
-          type: 'EDIT_CUSTOM_PROMPT_FAILURE'
-        } as Actions)
-    } 
+  const addPrompt = async (prompt: string) => {
+    if (!currentUser)
+        return;
+    setFormDialogModalOpen(false);
+    dispatch<any>(addCustomPrompt(prompts, currentUser.uid, prompt));
+    setFormDialogModalOpen(false);
   }
 
   return (
@@ -491,6 +499,16 @@ const InitialStepper = () => {
                       )
                     })
                   }
+                  <Box width="100%" display="flex" justifyContent="center" alignItems="center" marginTop="10px">
+                    <Button 
+                        variant="contained" 
+                        onClick={initiateCustomPromptAdd}
+                        startIcon={<AddOutlined />}
+                        color="primary"
+                    >
+                        Add custom prompt
+                    </Button>
+                  </Box>
               </List>
             </Grid>
           }
@@ -623,7 +641,7 @@ const InitialStepper = () => {
           initialValue={formDialogModalInitialValue}
       />
       {
-        loading &&
+        (loading || customPromptsLoading) &&
         <Backdrop className={classes.backdrop} open={loading}>
             <CircularProgress color="inherit" />
         </Backdrop>
