@@ -1,0 +1,3 @@
+export interface EditCustomPromptSuccess {
+    type: 'EDIT_CUSTOM_PROMPT_SUCCESS'
+}

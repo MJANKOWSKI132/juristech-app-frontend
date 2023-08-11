@@ -178,6 +178,24 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                 ...initialState
             }
         }
+        case 'EDIT_CUSTOM_PROMPT_INITIATE': {
+            return {
+                ...state,
+                loading: true
+            }
+        }
+        case 'EDIT_CUSTOM_PROMPT_SUCCESS': {
+            return {
+                ...state,
+                loading: false
+            }
+        }
+        case 'EDIT_CUSTOM_PROMPT_FAILURE': {
+            return {
+                ...state,
+                loading: false
+            }
+        }
         default:
             return state;
     }

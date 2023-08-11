@@ -16,6 +16,9 @@ import { RetrieveCustomPromptsFailure } from "./retrieve-custom-prompts-failure.
 import { ChangeCustomPrompts } from "./change-custom-prompts.type";
 import { ApplyPageSelectionToAll } from "./apply-page-selection-to-all.type";
 import { ChangeTheme } from "./change-theme.type";
+import { EditCustomPromptInitiate } from "./edit-custom-prompt-initiate.type";
+import { EditCustomPromptSuccess } from "./edit-custom-prompt-success.type";
+import { EditCustomPromptFailure } from "./edit-custom-prompt-failure.type";
 
 export type Actions = StartExtractFileInformation
     | FinishExtractFileInformation
@@ -34,4 +37,7 @@ export type Actions = StartExtractFileInformation
     | RetrieveCustomPromptsFailure
     | ChangeCustomPrompts
     | ApplyPageSelectionToAll
-    | ChangeTheme;
+    | ChangeTheme
+    | EditCustomPromptInitiate
+    | EditCustomPromptSuccess
+    | EditCustomPromptFailure;

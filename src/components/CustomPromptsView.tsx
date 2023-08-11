@@ -33,14 +33,16 @@ interface CustomPromptsViewProps {
 
 const useStyles = makeStyles((theme: Theme) => createStyles({
     draggingListItem: {
-        opacity: 0.6
+        opacity: 0.6,
+        borderBottom: `1px solid ${theme.palette.grey[500]}`
     },
     promptDraggableItem: {
         opacity: 1,
         '&:hover': {
             transition: '0.6s',
             backgroundColor: theme.palette.action.hover
-        }
+        },
+        borderBottom: `1px solid ${theme.palette.grey[500]}`
     },
     container: {
         // Set a fixed height for the parent container to prevent buttons from moving
@@ -51,7 +53,9 @@ const useStyles = makeStyles((theme: Theme) => createStyles({
     },
     listContainer: {
         flex: 1, // Make the list container take the remaining height
-        overflowY: 'auto', // Add vertical scroll if the list overflows
+        overflowY: 'auto', // Add vertical scroll if the list overflows,
+        marginLeft: '10px',
+        marginRight: '10px'
     },
     buttonsContainer: {
         display: 'flex',
@@ -95,6 +99,8 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const [initPromptsLoaded, setInitLoadedPromptsLoaded] = useState(false);
 
     const { customUserPrompts: prompts } = useSelector((state: RootState) => state.prompts);
+    const { darkMode } = useSelector((root: RootState) => root.theme);
+
     const dispatch = useDispatch();
 
     const handleDragEnd = (result: DropResult) => {

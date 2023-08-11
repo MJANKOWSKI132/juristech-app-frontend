@@ -12,7 +12,7 @@ import { defaultOptions } from '../utils/default-lottie-options';
 import aiBasedIntelligenceLottie from '../lottie/ai-based-intelligence.json';
 import { httpsCallable } from 'firebase/functions';
 import { auth, firestore, functions } from '../firebase';
-import { Timestamp, collection, getDocs, orderBy, query, where } from 'firebase/firestore';
+import { Timestamp, collection, doc, getDocs, orderBy, query, updateDoc, where } from 'firebase/firestore';
 import formatDate from '../utils/format-date';
 import showSnackbar from '../utils/show-snackbar';
 import { IPrompt } from '../models/prompt';
@@ -29,6 +29,8 @@ import ConditionalTooltip from './ConditionalTooltip';
 import ImportExportOutlinedIcon from '@material-ui/icons/ImportExportOutlined';
 import { User } from 'firebase/auth';
 import { retrieveCustomPrompts } from '../actions/retrieve-custom-prompts.action';
+import { EditOutlined } from '@material-ui/icons';
+import FormDialog from './FormDialog';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -62,7 +64,8 @@ const useStyles = makeStyles((theme: Theme) =>
         backgroundColor: `${theme.palette.action.hover} !important`,
         opacity: 0.8,
         transition: '0.4s'
-      }
+      },
+      borderBottom: `1px solid ${theme.palette.grey[500]}`,
     },
     submitButton: {
       '&:hover': {
@@ -89,6 +92,14 @@ const InitialStepper = () => {
   const [modalTitle, setModalTitle] = useState('');
   const [onCancel, setOnCancel] = useState<(() => void) | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+
+  const [formDialogModalOpen, setFormDialogModalOpen] = useState(false);
+  const [formDialogModalTitle, setFormDialogModalTitle] = useState('');
+  const [formDialogModalContent, setFormDialogModalContent] = useState('');
+  const [formDialogModalHasError, setFormDialogModalHasError] = useState(false);
+  const [formDialogModalHelperText, setFormDialogModalHelperText] = useState('');
+  const [formDialogModalInitialValue, setFormDialogModalInitialValue] = useState('');
+  const [formDialogModalProceedText, setFormDialogModalProceedText] = useState('');
 
   function getSteps() {
     return STEPS;
@@ -377,6 +388,59 @@ const InitialStepper = () => {
     } as Actions)
   };
 
+  const proceedWithPrompt = async (prompt: string) => {
+    if (!prompt || prompt.trim() === "") {
+        setFormDialogModalHasError(true);
+        setFormDialogModalHelperText("Prompt cannot be empty")
+        return;
+    }
+    setFormDialogModalOpen(false);
+    await editPrompt(prompt)
+    setFormDialogModalOpen(false);
+  }
+
+  const initiatePromptModalEdit = (prompt: IPrompt) => {
+    setFormDialogModalContent('Modify existing prompt ');
+    setFormDialogModalTitle('Edit prompt')
+    setFormDialogModalProceedText('Submit');
+    setFormDialogModalInitialValue(prompt.prompt);
+    setFormDialogModalHasError(false);
+    setFormDialogModalOpen(true);
+  }
+
+  const editPrompt = async (newPromptStr: string) => {
+    if (!currentUser)
+        return;
+    dispatch({
+      type: 'EDIT_CUSTOM_PROMPT_INITIATE'
+    } as Actions)
+    try {
+        const promptDocRef = doc(firestore, 'PROMPTS', prompts![currentSelectedPrompt].id);
+        await updateDoc(promptDocRef, {
+            prompt: newPromptStr
+        })
+
+        const newPrompts = [...prompts!];
+        const matching = newPrompts.find(p => p.id === prompts![currentSelectedPrompt].id);
+        if (!matching)
+            throw new Error(`Could not find prompt with ID: ${prompts![currentSelectedPrompt].id}`);
+        matching.prompt = newPromptStr;
+        dispatch({
+          type: 'EDIT_CUSTOM_PROMPT_SUCCESS'
+        } as Actions)
+        dispatch({
+            type: 'CHANGE_CUSTOM_PROMPTS',
+            newCustomPrompts: newPrompts
+        } as Actions)
+        showSnackbar("Successfully edited custom prompt", 'success', false);
+    } catch (error) {
+        showSnackbar("An error occurred whilst editing custom prompt. Please try again later", 'error', false);
+        dispatch({
+          type: 'EDIT_CUSTOM_PROMPT_FAILURE'
+        } as Actions)
+    } 
+  }
+
   return (
     <div className={classes.root}>
       {
@@ -404,11 +468,17 @@ const InitialStepper = () => {
                         selected={index === currentSelectedPrompt}
                         className={classes.listItemHover}
                         key={prompt.id}
+                        onDoubleClick={() => initiatePromptModalEdit(prompt)}
                       >
                           <ListItemText 
                             primary={prompt.prompt} 
                             secondary={pageToSelectionMap[index + 1]?.selectedPages?.length > 0 ? `Pages ${pageToSelectionMap[index + 1]!.selectedPages.sort((a, b) => a - b)!.join(', ')}` : 'No pages selected'} 
                           />
+                          <IconButton edge="end" aria-label="apply" onClick={() => initiatePromptModalEdit(prompt)}>
+                            <Tooltip title="Edit prompt">
+                                <EditOutlined />
+                            </Tooltip>
+                          </IconButton>
                           {
                             index === currentSelectedPrompt && pageToSelectionMap[index + 1]?.selectedPages?.length > 0 &&
                             <IconButton edge="end" aria-label="apply" onClick={applyPageSelectionToAll}>
@@ -535,6 +605,22 @@ const InitialStepper = () => {
               if (onProceed)
                   await onProceed();
           }}
+      />
+      <FormDialog
+          open={formDialogModalOpen}
+          setOpen={setFormDialogModalOpen}
+          title={formDialogModalTitle}
+          content={formDialogModalContent}
+          handleProceed={proceedWithPrompt}
+          handleCancel={() => setFormDialogModalOpen(false)}
+          hasError={formDialogModalHasError}
+          setHasError={setFormDialogModalHasError}
+          helperText={formDialogModalHelperText}
+          setHelperText={setFormDialogModalHelperText}
+          proceedText={formDialogModalProceedText}
+          cancelText='Cancel'
+          contentPlaceholder='prompt'
+          initialValue={formDialogModalInitialValue}
       />
       {
         loading &&
