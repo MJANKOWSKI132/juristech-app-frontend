@@ -501,10 +501,9 @@ const InitialStepper = () => {
                   }
                   <Box width="100%" display="flex" justifyContent="center" alignItems="center" marginTop="10px">
                     <Button 
-                        variant="contained" 
                         onClick={initiateCustomPromptAdd}
                         startIcon={<AddOutlined />}
-                        color="primary"
+                        variant="outlined"
                     >
                         Add custom prompt
                     </Button>
