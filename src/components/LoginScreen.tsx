@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Box,
   Button,
@@ -49,6 +49,7 @@ const LoginScreen: React.FC = () => {
   const [modalTitle, setModalTitle] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowpassword] = useState(false);
+  const { user } = useAuth();
 
   const handleClickShowPassword = () => setShowpassword(prev => !prev);
 
@@ -62,6 +63,11 @@ const LoginScreen: React.FC = () => {
     setPassword(event.target.value);
   };
 
+  useEffect(() => {
+    if (user)
+      history.push('/app/upload')
+  }, [user]);
+  
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (username.trim() === '') {

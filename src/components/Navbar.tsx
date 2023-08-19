@@ -26,6 +26,7 @@ import { useDispatch } from 'react-redux';
 import { Actions } from '../types';
 import { changeTheme } from '../actions/change-theme.action';
 import { getTheme } from '../actions/get-theme.action';
+import { useHistory } from 'react-router-dom';
 
 type NavbarProps = {
   darkMode: boolean;
@@ -118,6 +119,8 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const { caseIdentifier: caseInProgressIdentifier } = useSelector((state: RootState) => state.caseStudyAnalysis);
   const dispatch = useDispatch();
 
+  const history = useHistory();
+  
   const isMenuOpen = Boolean(anchorEl);
   const isMobileMenuOpen = Boolean(mobileMoreAnchorEl);
 

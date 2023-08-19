@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Button,
@@ -74,6 +74,8 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit }) => {
   const handleClickShowPassword = () => setShowPassword(prev => !prev);
   const handleClickShowConfirmPassword = () => setShowConfirmPassword(prev => !prev);
   
+  const { user } = useAuth();
+
   const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setUsernameError(false);
     setPasswordError(false);
@@ -165,6 +167,11 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit }) => {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (user)
+      history.push('/app/upload')
+  }, [user]);
 
   return (
     <Container maxWidth="xs">
