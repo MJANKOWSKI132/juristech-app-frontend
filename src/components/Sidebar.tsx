@@ -61,7 +61,7 @@ const useStyles = makeStyles((theme) => ({
     },
     sidebarTab: {
       marginBottom: '2px',
-      borderRadius: '0px 5px 5px 0px'
+      borderRadius: (props: SidebarProps) => (props.sidebarOpen ? '0px 5px 5px 0px' : '0px 0px 0px 0px') 
     }
 }));
 
