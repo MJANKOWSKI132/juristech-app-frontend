@@ -93,6 +93,8 @@ const AnalysisHistory = () => {
     const [selectedAnswer, setSelectedAnswer] = useState('');
     const [selectedAnswerTitle, setSelectedAnswerTitle] = useState('');
     const [expandedNodes, setExpandedNodes] = useState(['-1']);
+    const [selectedNodes, setSelectedNodes] = useState([] as string[]);
+
     const location = useLocation();
 
     const classes = useStyles();
@@ -112,6 +114,7 @@ const AnalysisHistory = () => {
         setSelectedAnswer(mainJobs[matchingMainJobIdx].result)
         setSelectedAnswerTitle(`Default case summary for ${mainJobs[matchingMainJobIdx].caseIdentifier}`)
         setExpandedNodes(prev => ['-1', `${matchingMainJobIdx}`])
+        setSelectedNodes([`${matchingMainJobIdx}`])
     }
 
     const retrieveHistory = async (user: User | null) => {
@@ -208,11 +211,13 @@ const AnalysisHistory = () => {
         if (customAnswerIdx === -1) {
             setExpandedNodes(prev => {
                 if (prev.includes(`${jobIdx}`))
-                    return prev.filter(idx => idx !== `${jobIdx}`);
-                return [...prev, `${jobIdx}`];
+                    return ['-1'];
+                return ['-1', `${jobIdx}`];
             })
+            setSelectedNodes([`${jobIdx}`])
             return;
         }
+        setSelectedNodes([`${jobIdx}-${customAnswerIdx}`])
         if (customAnswerIdx === 0) {
             setSelectedAnswer(history[jobIdx].result)
             setSelectedAnswerTitle(`Default case summary for ${caseIdentifier}`)
@@ -236,6 +241,8 @@ const AnalysisHistory = () => {
                                 defaultExpandIcon={<PlusSquare />}
                                 defaultEndIcon={<CloseSquare />}
                                 style={{overflowY: 'auto', height: '100vh'}}
+                                defaultSelected={['-1']}
+                                selected={selectedNodes}
                             >
                                 <StyledTreeItem defaultChecked={true} nodeId="-1" label="Case studies" onClick={() => {
                                     setSelectedAnswer('');
@@ -243,7 +250,7 @@ const AnalysisHistory = () => {
                                 }}>
                                     {history.map((job, jobIdx) => {
                                         return (
-                                            <StyledTreeItem onClick={() => handleAnswerClick(jobIdx, -1, job.caseIdentifier)} key={job.id} nodeId={`${jobIdx}`} label={
+                                            <StyledTreeItem onClick={() => handleAnswerClick(jobIdx, -1, job.caseIdentifier)} key={`${jobIdx}`} nodeId={`${jobIdx}`} label={
                                                 <>
                                                     <strong>Case Study: </strong>{job.caseIdentifier}
                                                     <br />
@@ -252,12 +259,13 @@ const AnalysisHistory = () => {
                                                     </span>
                                                 </>
                                             }>
-                                                <StyledTreeItem nodeId={`${jobIdx}${0}`} label="Default case summary" onClick={() => handleAnswerClick(jobIdx, 0, job.caseIdentifier)} />
+                                                <StyledTreeItem key={`${jobIdx}-0`}  nodeId={`${jobIdx}-0`} label="Default case summary" onClick={() => handleAnswerClick(jobIdx, 0, job.caseIdentifier)} />
                                                 {
                                                     job.customPromptAnswers?.map((customAnswer, customAnswerIdx) => {
                                                         return (
                                                             <StyledTreeItem 
-                                                                nodeId={`${jobIdx}${customAnswerIdx + 1}`} 
+                                                                nodeId={`${jobIdx}-${customAnswerIdx + 1}`} 
+                                                                key={`${jobIdx}-${customAnswerIdx + 1}`}
                                                                 label={
                                                                     <>
                                                                         <strong>Answer to: </strong>{customAnswer.prompt}
