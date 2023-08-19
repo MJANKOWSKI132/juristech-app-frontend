@@ -427,17 +427,20 @@ const InitialStepper = () => {
   const handleDragEnd = (result: DropResult) => {
     if (!prompts)
         return;
-    if (!result.destination) return; // Not dropped in a valid location
+    if (!result.destination) 
+      return; // Not dropped in a valid location
 
     const reorderedPrompts = Array.from(prompts);
     const [reorderedPrompt] = reorderedPrompts.splice(result.source.index, 1);
     reorderedPrompts.splice(result.destination.index, 0, reorderedPrompt);
+
+    setPrompts(reorderedPrompts);
   };
 
-  const addNewCustomPrompt = () => {
-    if (editCustomPromptModalOpen)
-      return;
+  const addNewCustomPrompt = (validate: boolean) => {
     if (!newCustomPromptValue || newCustomPromptValue.trim() === "") {
+      if (!validate)
+        return;
       setNewCustomPromptHasError(true);
       setNewCustomPromptHelperText('Prompt cannot be empty');
       return;
@@ -482,6 +485,7 @@ const InitialStepper = () => {
     setEditCustomPromptModalHelperText('');
     setEditCustomPromptModalOpen(false);
   }
+
   return (
     <div className={classes.root}>
       {
@@ -532,7 +536,7 @@ const InitialStepper = () => {
                         startIcon={<SettingsOutlinedIcon />}
                         variant="outlined"
                     >
-                        Manage
+                        Add/Remove/Edit prompts
                     </Button>
                   </Box>
               </List>
@@ -666,14 +670,12 @@ const InitialStepper = () => {
           contentPlaceholder='prompt'
           initialValue={prompts.find(p => p.id === currentSelectedCustomPromptId)?.prompt || ''}
       />
-      <Dialog onSubmit={e => {
-        e.preventDefault();
-      }} onKeyUp={e => {
+      <Dialog onKeyUp={e => {
         if (e.keyCode === 13) {
           e.preventDefault();
-          addNewCustomPrompt();
+          addNewCustomPrompt(false);
         }
-      }} open={managePromptsModalOpen} onClose={() => setManagePromptsModalOpen(false)} classes={{paper: classes.promptModalManagerPaper }} aria-labelledby="form-dialog-title">
+      }} open={managePromptsModalOpen && activeStep === 2} onClose={() => setManagePromptsModalOpen(false)} classes={{paper: classes.promptModalManagerPaper }} aria-labelledby="form-dialog-title">
         <DialogTitle id="form-dialog-title">Custom Prompt Manager</DialogTitle>
         <DialogContent>
           <DialogContentText>
@@ -694,7 +696,7 @@ const InitialStepper = () => {
               endAdornment: (
                 <InputAdornment position="end">
                   <Tooltip title="Add">
-                    <IconButton onClick={addNewCustomPrompt}>
+                    <IconButton onClick={() => addNewCustomPrompt(true)}>
                       <AddOutlined />
                     </IconButton>
                   </Tooltip>
@@ -702,52 +704,60 @@ const InitialStepper = () => {
               )
             }}
           />
-          <DragDropContext onDragEnd={handleDragEnd}>
-            <Droppable droppableId="draggable-list">
-              {
-                provided => (
-                  <div ref={provided.innerRef} {...provided.droppableProps}>
-                    <List>
-                      {
-                        (prompts || ([] as IPrompt[])).map((prompt, index) => {
-                          return (
-                            <Draggable key={prompt.id} draggableId={prompt.id} index={index}>
-                              {
-                                (provided, snapshot) => (
-                                  <ListItem
-                                    {...provided.draggableProps}
-                                    {...provided.dragHandleProps}
-                                    className={snapshot.isDragging ? classes.draggingListItem : classes.promptDraggableItem}
-                                    key={prompt.id}
-                                    ref={provided.innerRef}
-                                    onDoubleClick={() => initiateEditCustomPrompt(prompt.id)}
-                                  >
-                                    <ListItemText 
-                                      primary={prompt.prompt} 
-                                    />
-                                    <IconButton edge="end" aria-label="delete" onClick={() => initiateEditCustomPrompt(prompt.id)}>
-                                        <Tooltip title="Edit">
-                                            <EditOutlined />
-                                        </Tooltip>
-                                    </IconButton>
-                                    <IconButton edge="end" aria-label="delete" onClick={() => deleteCustomPrompt(prompt.id)}>
-                                        <Tooltip title="Remove">
-                                            <DeleteOutlineOutlined />
-                                        </Tooltip>
-                                    </IconButton>
-                                  </ListItem>
-                                )
-                              }
-                            </Draggable>
-                          )
-                        })
-                      }
-                    </List>
-                  </div>
-                )
-              }
-            </Droppable>
-          </DragDropContext>
+          <Box overflow="auto" height="40vh">
+            {
+              prompts?.length > 0 ?
+              <DragDropContext onDragEnd={handleDragEnd}>
+                <Droppable droppableId="draggable-list">
+                  {
+                    provided => (
+                      <div ref={provided.innerRef} {...provided.droppableProps}>
+                        <List>
+                          {
+                            (prompts || ([] as IPrompt[])).map((prompt, index) => {
+                              return (
+                                <Draggable key={prompt.id} draggableId={prompt.id} index={index}>
+                                  {
+                                    (provided, snapshot) => (
+                                      <ListItem
+                                        {...provided.draggableProps}
+                                        {...provided.dragHandleProps}
+                                        className={snapshot.isDragging ? classes.draggingListItem : classes.promptDraggableItem}
+                                        key={prompt.id}
+                                        ref={provided.innerRef}
+                                        onDoubleClick={() => initiateEditCustomPrompt(prompt.id)}
+                                      >
+                                        <ListItemText 
+                                          primary={prompt.prompt} 
+                                        />
+                                        <IconButton edge="end" aria-label="delete" onClick={() => initiateEditCustomPrompt(prompt.id)}>
+                                            <Tooltip title="Edit">
+                                                <EditOutlined />
+                                            </Tooltip>
+                                        </IconButton>
+                                        <IconButton edge="end" aria-label="delete" onClick={() => deleteCustomPrompt(prompt.id)}>
+                                            <Tooltip title="Remove">
+                                                <DeleteOutlineOutlined />
+                                            </Tooltip>
+                                        </IconButton>
+                                      </ListItem>
+                                    )
+                                  }
+                                </Draggable>
+                              )
+                            })
+                          }
+                        </List>
+                      </div>
+                    )
+                  }
+                </Droppable>
+              </DragDropContext> :
+              <Box height="100%" width="100%" display="flex" justifyContent="center" alignItems="center">
+                <Typography variant='h6' style={{ textAlign: 'center' }}>No custom prompts added yet</Typography>
+              </Box>
+            }
+          </Box>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setManagePromptsModalOpen(false)}>
