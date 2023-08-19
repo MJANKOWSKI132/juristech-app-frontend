@@ -26,9 +26,7 @@ const useStyles = makeStyles((theme: Theme) =>
     },
     smallText: {
         fontSize: '0.7rem', // Adjust the font size as per your requirement
-    },
-    root: {
-    },
+    }
   }),
 );
 
@@ -232,7 +230,6 @@ const AnalysisHistory = () => {
                     <Grid container>
                         <Grid item xs={5}>
                             <TreeView
-                                className={classes.root}
                                 defaultExpanded={['-1']}
                                 expanded={expandedNodes}
                                 defaultCollapseIcon={<MinusSquare />}
@@ -281,7 +278,7 @@ const AnalysisHistory = () => {
                             <Typography variant="h6" style={{textAlign: 'center'}}>
                                 {selectedAnswerTitle}
                             </Typography>
-                            <Paper elevation={3} style={{ padding: '10px', height: '90vh', overflowY: 'auto' }}>
+                            <Paper elevation={3} style={{ padding: '10px', height: 'calc(100vh - 140px)', overflowY: 'auto' }}>
                                 {
                                     selectedAnswer && selectedAnswer.trim().length !== 0 ?
                                     firstSplit.map((splitTxt, splitTxtIndex) => {

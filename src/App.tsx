@@ -182,7 +182,7 @@ const App = () => {
                         options={{...defaultOptions, animationData: emailVerificationLottieData}} 
                         width={600} 
                         height={300}
-                    />
+                  />
                     <Typography variant="h6" style={{ textAlign: 'center' }}>
                         We've sent you an email to verify your account
                     </Typography>

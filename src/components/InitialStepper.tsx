@@ -530,7 +530,13 @@ const InitialStepper = () => {
                       )
                     })
                   }
-                  <Box width="100%" display="flex" justifyContent="center" alignItems="center" marginTop="10px">
+                  <Box width="100%" display="flex" flexDirection="column" justifyContent="center" alignItems="center" marginTop="10px">
+                    {
+                      (!prompts || prompts.length === 0) &&
+                      <Typography variant='h6' style={{ textAlign: 'center', marginBottom: '10px' }}>
+                        No custom prompts added
+                      </Typography>
+                    }
                     <Button 
                         onClick={initiateManagePrompts}
                         startIcon={<SettingsOutlinedIcon />}

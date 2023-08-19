@@ -1,4 +1,4 @@
-import { Box, Divider, Drawer, List, ListItem, ListItemIcon, ListItemText, Popover, Theme, Tooltip, Typography, makeStyles } from '@material-ui/core'
+import { Box, Button, Divider, Drawer, List, ListItem, ListItemIcon, ListItemText, Popover, Theme, Tooltip, Typography, makeStyles } from '@material-ui/core'
 import React from 'react'
 import { IInAppNotification } from '../models/in-app-notification';
 import formatDate from '../utils/format-date';
@@ -6,7 +6,7 @@ import CloseIcon from '@material-ui/icons/Close';
 import { Timestamp } from 'firebase/firestore';
 import NotificationsOutlinedIcon from '@material-ui/icons/NotificationsOutlined';
 import DeleteOutlineOutlinedIcon from '@material-ui/icons/DeleteOutlineOutlined';
-import { Link } from 'react-router-dom';
+import { Link, useHistory } from 'react-router-dom';
 interface PopoutNotificationsProps {
     notificationsMenuOpen: boolean;
     setNotificationsMenuOpen: (open: boolean) => void;
@@ -38,15 +38,13 @@ const useStyles = makeStyles((theme: Theme) => ({
             opacity: 0.6,
             transition: '0.4s'
         }
-    },
-    link: {
-        textDecoration: 'none',
-        color: theme.palette.primary.main,
     }
 }));
   
 const PopoutNotifications: React.FC<PopoutNotificationsProps> = ({ notificationsMenuOpen, setNotificationsMenuOpen, notifications,setNotificationToRead }) => {
     const classes = useStyles();
+
+    const history = useHistory();
 
     return (
         <Drawer anchor="right" open={notificationsMenuOpen} onClose={() => setNotificationsMenuOpen(false)} PaperProps={{ style: { width: '50vw' } }}>
@@ -70,7 +68,20 @@ const PopoutNotifications: React.FC<PopoutNotificationsProps> = ({ notifications
                             <ListItemText
                                 primary={
                                     <>
-                                        {notification.content}{!!notification.link && <Link onClick={() => setNotificationsMenuOpen(false)} className={classes.link} to={notification.link}> View</Link>}
+                                        {notification.content}
+                                        {
+                                            !!notification.link && 
+                                            <Button 
+                                                variant='outlined' 
+                                                onClick={() => {
+                                                    setNotificationsMenuOpen(false);
+                                                    history.push(notification.link!)
+                                                }} 
+                                                style={{ marginLeft: '10px' }}
+                                            >
+                                                View
+                                            </Button>
+                                        }
                                     </>
                                 }
                                 secondary={formatDate(date)}
