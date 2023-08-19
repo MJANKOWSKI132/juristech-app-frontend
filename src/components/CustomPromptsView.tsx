@@ -127,12 +127,14 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             return;
         }
         if (addMode) {
+            setPromptModalOpen(false);
             await addPrompt(prompt);
             setPromptModalOpen(false);
             setAddMode(false);
             return;
         } 
         if (editMode) {
+            setPromptModalOpen(false);
             await editPrompt(prompt);
             setPromptModalOpen(false);
             setEditMode(false);

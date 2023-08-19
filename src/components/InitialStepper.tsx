@@ -466,7 +466,6 @@ const InitialStepper = () => {
 
   const finishEditCustomPrompt = (promptStr: string) => {
     if (!promptStr || promptStr.trim() === "") {
-      console.log("here");
       setEditCustomPromptModalHasError(true);
       setEditCustomPromptModalHelperText('Prompt cannot be empty');
       return;
@@ -721,7 +720,7 @@ const InitialStepper = () => {
                                     className={snapshot.isDragging ? classes.draggingListItem : classes.promptDraggableItem}
                                     key={prompt.id}
                                     ref={provided.innerRef}
-                                    onDoubleClick={() => console.log("Edit via double click initiated!")}
+                                    onDoubleClick={() => initiateEditCustomPrompt(prompt.id)}
                                   >
                                     <ListItemText 
                                       primary={prompt.prompt} 

@@ -93,7 +93,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
         setInitialising(false);
     })
     return unsubscribe
-  }, [])
+  }, [initialising])
 
   const values = {
     signUp,

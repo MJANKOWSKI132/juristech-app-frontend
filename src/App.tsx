@@ -24,6 +24,7 @@ import Lottie from 'react-lottie';
 import { defaultOptions } from './utils/default-lottie-options';
 import emailVerificationLottieData from './lottie/email-verification.json';
 import ArrowBackIosOutlinedIcon from '@material-ui/icons/ArrowBackIosOutlined';
+import ProtectedRoute from './components/ProtectedRoute';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -198,7 +199,7 @@ const App = () => {
               </Box>
             }
           </Route>
-          <Route path="/app">
+          <ProtectedRoute path="/app">
               <Router>
                 <Navbar 
                   setSidebarOpen={setSidebarOpen} 
@@ -229,7 +230,7 @@ const App = () => {
                   </Switch>
                 </div>
               </Router>
-          </Route>
+          </ProtectedRoute>
           <Redirect to="/login" />
         </Switch>
       </Router>
