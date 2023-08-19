@@ -149,56 +149,62 @@ const App = () => {
       </ThemeProvider>
     )
   }
+
+  if (emailVerificationInProgress) {
+    return (
+      <ThemeProvider theme={darkMode ? darkTheme : lightTheme}>
+        <CssBaseline />
+        <Box display="flex" justifyContent="center" height="100vh" alignItems="center">
+          <Box display="flex" flexDirection="column">
+            <Lottie 
+                isClickToPauseDisabled={true} 
+                options={{...defaultOptions, animationData: emailVerificationLottieData}} 
+                width={600} 
+                height={300}
+          />
+            <Typography variant="h6" style={{ textAlign: 'center' }}>
+                We've sent you an email to verify your account
+            </Typography>
+            <Box display="flex" alignItems="center" justifyContent="center" marginTop="20px">
+              <Button 
+                onClick={() => window.location.replace('/login')}
+                startIcon={<ArrowBackIosOutlinedIcon />}
+                variant="outlined"
+              >
+                Back to login
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      </ThemeProvider>
+    )
+  }
+
   return (
     <ThemeProvider theme={darkMode ? darkTheme : lightTheme}>
       <CssBaseline />
       <Router>
         <Switch>
           <Route path="/login">
-            {
-              !emailVerificationInProgress ?
-              <Box display="flex" justifyContent="center" height="100vh" marginTop="40vh">
-                <Box width="444px">
-                  <ToggleButtonGroup
-                    value={alignment}
-                    exclusive
-                    onChange={handleAlignment}
-                    aria-label="text alignment"
-                    style={{ width: '100%', marginBottom: '20px' }}
-                  >
-                    <ToggleButton style={{ width: '50%', marginLeft: '24px', backgroundColor: alignment === 'login' ? 'rgba(25, 118, 210, 0.08)' : '' }} value="login" aria-label="left aligned">
-                      Login
-                    </ToggleButton>
-                    <ToggleButton style={{ width: '50%', marginRight: '24px', backgroundColor: alignment === 'register' ? 'rgba(25, 118, 210, 0.08)' : '' }} value="register" aria-label="centered">
-                      Create Account
-                    </ToggleButton>
-                  </ToggleButtonGroup>
-                  {alignment === 'login' ? <LoginScreen /> : <RegisterScreen onSubmit={() => setEmailVerificationInProgress(true)} />}
-                </Box>
-              </Box> :
-              <Box display="flex" justifyContent="center" height="100vh" alignItems="center">
-                  <Box display="flex" flexDirection="column">
-                    <Lottie 
-                        isClickToPauseDisabled={true} 
-                        options={{...defaultOptions, animationData: emailVerificationLottieData}} 
-                        width={600} 
-                        height={300}
-                  />
-                    <Typography variant="h6" style={{ textAlign: 'center' }}>
-                        We've sent you an email to verify your account
-                    </Typography>
-                    <Box display="flex" alignItems="center" justifyContent="center" marginTop="20px">
-                      <Button 
-                        onClick={() => setEmailVerificationInProgress(false)}
-                        startIcon={<ArrowBackIosOutlinedIcon />}
-                        variant="outlined"
-                      >
-                        Back to login
-                      </Button>
-                    </Box>
-                  </Box>
+            <Box display="flex" justifyContent="center" height="100vh" marginTop="40vh">
+              <Box width="444px">
+                <ToggleButtonGroup
+                  value={alignment}
+                  exclusive
+                  onChange={handleAlignment}
+                  aria-label="text alignment"
+                  style={{ width: '100%', marginBottom: '20px' }}
+                >
+                  <ToggleButton style={{ width: '50%', marginLeft: '24px', backgroundColor: alignment === 'login' ? 'rgba(25, 118, 210, 0.08)' : '' }} value="login" aria-label="left aligned">
+                    Login
+                  </ToggleButton>
+                  <ToggleButton style={{ width: '50%', marginRight: '24px', backgroundColor: alignment === 'register' ? 'rgba(25, 118, 210, 0.08)' : '' }} value="register" aria-label="centered">
+                    Create Account
+                  </ToggleButton>
+                </ToggleButtonGroup>
+                {alignment === 'login' ? <LoginScreen /> : <RegisterScreen onSubmit={() => setEmailVerificationInProgress(true)} />}
               </Box>
-            }
+            </Box>
           </Route>
           <Route path="/forgot-password">
             <Box
@@ -208,7 +214,7 @@ const App = () => {
               justifyContent="center"
               alignItems="center"
             >
-                <ForgotPassword />
+                <ForgotPassword onSubmit={() => setEmailVerificationInProgress(true)} />
             </Box>
           </Route>
           <ProtectedRoute path="/app">

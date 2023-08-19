@@ -15,7 +15,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, ...rest }) =>
       render={({ location }) =>
         initialising ? (
           <div>Loading...</div>
-        ) : user ? (
+        ) : user && user.emailVerified ? (
           children
         ) : (
           <Redirect

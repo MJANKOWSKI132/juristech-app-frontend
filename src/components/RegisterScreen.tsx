@@ -169,7 +169,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit }) => {
   }
 
   useEffect(() => {
-    if (user)
+    if (user && user.emailVerified)
       history.push('/app/upload')
   }, [user]);
 

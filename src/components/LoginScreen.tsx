@@ -65,7 +65,7 @@ const LoginScreen: React.FC = () => {
   };
 
   useEffect(() => {
-    if (user)
+    if (user && user.emailVerified)
       history.push('/app/upload')
   }, [user]);
 
