@@ -42,6 +42,7 @@ export interface AuthContextModel {
   signOutUser: () => Promise<void>;
   signInWithGoogle: () => Promise<UserCredential>;
   initialising: boolean;
+  forgotPassword: (email: string) => Promise<void>
 }
 
 export const AuthContext = React.createContext<AuthContextModel>(
@@ -85,6 +86,10 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     return signInWithPopup(auth, provider)
   }
 
+  function forgotPassword(email: string): Promise<void> {
+    return sendPasswordResetEmail(auth, email);
+  }
+
   useEffect(() => {
     //function that firebase notifies you if a user is set
     const unsubscribe = auth.onAuthStateChanged((user) => {
@@ -103,7 +108,8 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     auth,
     signOutUser,
     signInWithGoogle,
-    initialising
+    initialising,
+    forgotPassword
   }
   return (
       <AuthContext.Provider 

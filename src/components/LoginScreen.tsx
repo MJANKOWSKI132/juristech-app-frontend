@@ -34,6 +34,7 @@ const useStyles = makeStyles((theme) => ({
   link: {
     textDecoration: 'none',
     color: theme.palette.primary.main,
+    marginTop: '10px'
   }
 }));
 
@@ -67,7 +68,7 @@ const LoginScreen: React.FC = () => {
     if (user)
       history.push('/app/upload')
   }, [user]);
-  
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (username.trim() === '') {
@@ -185,6 +186,9 @@ const LoginScreen: React.FC = () => {
         >
           Log in with Google
         </Button>
+        <Link to="/forgot-password" className={classes.link}>
+          Forgot password?
+        </Link>
         <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} onProceed={() => setModalOpen(false)} />
       </Box>
     </Container>

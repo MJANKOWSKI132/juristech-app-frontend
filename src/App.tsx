@@ -25,6 +25,7 @@ import { defaultOptions } from './utils/default-lottie-options';
 import emailVerificationLottieData from './lottie/email-verification.json';
 import ArrowBackIosOutlinedIcon from '@material-ui/icons/ArrowBackIosOutlined';
 import ProtectedRoute from './components/ProtectedRoute';
+import ForgotPassword from './components/ForgotPassword';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -198,6 +199,17 @@ const App = () => {
                   </Box>
               </Box>
             }
+          </Route>
+          <Route path="/forgot-password">
+            <Box
+              display="flex"
+              width="100%"
+              height="100vh"
+              justifyContent="center"
+              alignItems="center"
+            >
+                <ForgotPassword />
+            </Box>
           </Route>
           <ProtectedRoute path="/app">
               <Router>
