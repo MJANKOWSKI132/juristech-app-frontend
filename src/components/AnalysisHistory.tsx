@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react'
 import { Theme, alpha, createStyles, makeStyles, withStyles } from '@material-ui/core/styles';
 import Typography from '@material-ui/core/Typography';
-import { collection, query, where, getDocs, Timestamp, orderBy } from 'firebase/firestore';
+import { collection, query, where, getDocs, Timestamp, orderBy, doc, updateDoc } from 'firebase/firestore';
 import { auth, firestore } from '../firebase'
 import { User } from 'firebase/auth';
-import { Backdrop, Box, CircularProgress, Collapse, Grid, LinearProgress, Paper, SvgIcon, SvgIconProps } from '@material-ui/core';
+import { Backdrop, Box, CircularProgress, Collapse, Grid, IconButton, LinearProgress, Paper, SvgIcon, SvgIconProps, Tooltip } from '@material-ui/core';
 import { IAnalysisJobHistory } from '../models/analysis-job-history';
 import "../index.css";
 import formatDate from '../utils/format-date';
@@ -17,6 +17,9 @@ import { defaultOptions } from '../utils/default-lottie-options';
 import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
 import { useLocation } from 'react-router-dom';
+import { EditOutlined } from '@material-ui/icons';
+import FormDialog from './FormDialog';
+import showSnackbar from '../utils/show-snackbar';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -94,6 +97,17 @@ const AnalysisHistory = () => {
     const [selectedAnswerTitle, setSelectedAnswerTitle] = useState('');
     const [expandedNodes, setExpandedNodes] = useState(['-1']);
     const [selectedNodes, setSelectedNodes] = useState([] as string[]);
+
+    const [formDialogOpen, setFormDialogOpen] = useState(false);
+    const [formDialogTitle, setFormDialogTitle] = useState('');
+    const [formDialogContent, setFormDialogContent] = useState('');
+    const [formDialogHasError, setFormDialogHasError] = useState(false);
+    const [formDialogHelperText, setFormDialogHelperText] = useState('');
+    const [formDialogInitialValue, setFormDialogInitialValue] = useState('');
+    const [formDialogProceedText, setFormDialogProceedText] = useState('');
+    const [formDialogContentPlaceholder, setFormDialogContentPlaceholder] = useState('');
+
+    const [currentSelectedJobId, setCurrentSelectedJobId] = useState('');
 
     const location = useLocation();
 
@@ -228,6 +242,48 @@ const AnalysisHistory = () => {
     }
       
     const firstSplit = selectedAnswer.split("\n");
+
+    const changeCaseIdentifier = (job: IAnalysisJobHistory, e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        setCurrentSelectedJobId(job.id);
+        setFormDialogTitle('Edit');
+        setFormDialogContent("Edit this jobs case identifier");
+        setFormDialogHasError(false);
+        setFormDialogHelperText('');
+        setFormDialogInitialValue(job.caseIdentifier);
+        setFormDialogProceedText('Proceed');
+        setFormDialogContentPlaceholder('Case identifier')
+        setFormDialogOpen(true);
+    }
+    
+    const proceedWithFormDialog = async (inputtedStr: string) => {
+        if (!inputtedStr || inputtedStr.trim() === "") {
+            setFormDialogHasError(true);
+            setFormDialogHelperText('Case identifier cannot be empty');
+            return;
+        }
+        setFormDialogHasError(false);
+        setFormDialogHelperText('');
+        setFormDialogOpen(false);
+        setLoading(true);
+        try {
+            const jobDocRef = doc(firestore, 'CASE_STUDY_ANALYSIS_JOBS', currentSelectedJobId);
+            await updateDoc(jobDocRef, {
+                caseIdentifier: inputtedStr
+            })
+            const matchingJob = history.find(job => job.id === currentSelectedJobId);
+            if (!matchingJob)
+                throw new Error(`Error, no job exists with ID: ${currentSelectedJobId}`);
+            matchingJob.caseIdentifier = inputtedStr;
+        } catch (error: any) {
+            showSnackbar('An error occurred whilst updating the case identifier for the selected job. Please try again later', 'error', false, 5000);
+        } finally {
+            setLoading(false);
+        }
+    }
+
     return (
         <>
             <div style={{width: '100%', height: '100vh', overflowY: 'auto', display: 'flex', justifyContent: 'center', marginTop: '10px', overflow: 'hidden'}}>
@@ -251,13 +307,20 @@ const AnalysisHistory = () => {
                                     {history.map((job, jobIdx) => {
                                         return (
                                             <StyledTreeItem onClick={() => handleAnswerClick(jobIdx, -1, job.caseIdentifier)} key={`${jobIdx}`} nodeId={`${jobIdx}`} label={
-                                                <>
-                                                    <strong>Case Study: </strong>{job.caseIdentifier}
-                                                    <br />
-                                                    <span style={{fontSize: '13px'}}>
-                                                        <strong>Completed: </strong>{job.timeFinishedStr}
-                                                    </span>
-                                                </>
+                                                <Box display='flex' justifyContent='space-between'>
+                                                    <Box>
+                                                        <strong>Case Study: </strong>{job.caseIdentifier}
+                                                        <br />
+                                                        <span style={{fontSize: '13px'}}>
+                                                            <strong>Completed: </strong>{job.timeFinishedStr}
+                                                        </span>
+                                                    </Box>
+                                                    <IconButton edge="end" aria-label="delete" onClick={e => changeCaseIdentifier(job, e)}>
+                                                        <Tooltip title="Change case study name">
+                                                            <EditOutlined />
+                                                        </Tooltip>
+                                                    </IconButton>
+                                                </Box>
                                             }>
                                                 <StyledTreeItem key={`${jobIdx}-0`}  nodeId={`${jobIdx}-0`} label="Default case summary" onClick={() => handleAnswerClick(jobIdx, 0, job.caseIdentifier)} />
                                                 {
@@ -314,6 +377,25 @@ const AnalysisHistory = () => {
                     </Grid>
                 </div>
             </div>
+            {
+                formDialogOpen &&
+                <FormDialog
+                    open={formDialogOpen}
+                    setOpen={setFormDialogOpen}
+                    title={formDialogTitle}
+                    content={formDialogContent}
+                    handleProceed={proceedWithFormDialog}
+                    handleCancel={() => setFormDialogOpen(false)}
+                    hasError={formDialogHasError}
+                    setHasError={setFormDialogHasError}
+                    helperText={formDialogHelperText}
+                    setHelperText={setFormDialogHelperText}
+                    proceedText={formDialogProceedText}
+                    cancelText='Cancel'
+                    contentPlaceholder={formDialogContentPlaceholder}
+                    initialValue={formDialogInitialValue}
+                />
+            }
             <Backdrop className={classes.backdrop} open={loading}>
                 <CircularProgress color="inherit" />
             </Backdrop>

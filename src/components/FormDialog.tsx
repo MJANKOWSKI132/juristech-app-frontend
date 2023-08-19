@@ -80,7 +80,13 @@ const FormDialog: React.FC<FormDialogProps> = ({
   }, [open])
 
   return (
-      <Dialog open={open} onClose={handleCancel} classes={{paper: classes.paper}} aria-labelledby="form-dialog-title">
+      <Dialog onKeyUp={e => {
+        if (e.keyCode === 13) {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(false)
+        }
+      }} open={open} onClose={handleCancel} classes={{paper: classes.paper}} aria-labelledby="form-dialog-title">
         <DialogTitle id="form-dialog-title">{title}</DialogTitle>
         <DialogContent>
           <DialogContentText>
