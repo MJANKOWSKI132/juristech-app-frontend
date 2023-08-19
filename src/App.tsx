@@ -23,6 +23,7 @@ import { Actions } from './types';
 import Lottie from 'react-lottie';
 import { defaultOptions } from './utils/default-lottie-options';
 import emailVerificationLottieData from './lottie/email-verification.json';
+import ArrowBackIosOutlinedIcon from '@material-ui/icons/ArrowBackIosOutlined';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -170,6 +171,15 @@ const App = () => {
                       <Typography variant="h6" style={{ textAlign: 'center' }}>
                           We've sent you an email to verify your account
                       </Typography>
+                      <Box display="flex" alignItems="center" justifyContent="center" marginTop="20px">
+                        <Button 
+                          onClick={() => setEmailVerificationInProgress(false)}
+                          startIcon={<ArrowBackIosOutlinedIcon />}
+                          variant="outlined"
+                        >
+                          Back to login
+                        </Button>
+                      </Box>
                     </Box>
                 </Box>
               }
