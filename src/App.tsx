@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Route, Switch, Redirect } from 'react-router-dom';
-import { Box, Button, createMuiTheme, CssBaseline, ThemeProvider } from '@material-ui/core';
+import { Box, Button, createMuiTheme, CssBaseline, ThemeProvider, Typography } from '@material-ui/core';
 import * as pdfjs from 'pdfjs-dist';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
@@ -20,6 +20,9 @@ import { useDispatch } from 'react-redux';
 import { changeTheme } from './actions/change-theme.action';
 import { auth } from './firebase';
 import { Actions } from './types';
+import Lottie from 'react-lottie';
+import { defaultOptions } from './utils/default-lottie-options';
+import emailVerificationLottieData from './lottie/email-verification.json';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -31,6 +34,7 @@ const App = () => {
   const [showSnackbarUndo, setShowSnackbarUndo] = useState(false);
   const [snackbarUndo, setSnackbarUndo] = useState<(() => Promise<any>) | null>(null);
   const [autoHideDuration, setAutoHideDuration] = useState(4000);
+  const [emailVerificationInProgress, setEmailVerificationInProgress] = useState(false);
 
   const dispatch = useDispatch();
 
@@ -134,25 +138,41 @@ const App = () => {
         <Router>
           <Switch>
             <Route path="/login">
-              <Box display="flex" justifyContent="center" height="100vh" marginTop="40vh">
-                <Box width="444px">
-                  <ToggleButtonGroup
-                    value={alignment}
-                    exclusive
-                    onChange={handleAlignment}
-                    aria-label="text alignment"
-                    style={{ width: '100%', marginBottom: '20px' }}
-                  >
-                    <ToggleButton style={{ width: '50%', marginLeft: '24px', backgroundColor: alignment === 'login' ? 'rgba(25, 118, 210, 0.08)' : '' }} value="login" aria-label="left aligned">
-                      Login
-                    </ToggleButton>
-                    <ToggleButton style={{ width: '50%', marginRight: '24px', backgroundColor: alignment === 'register' ? 'rgba(25, 118, 210, 0.08)' : '' }} value="register" aria-label="centered">
-                      Create Account
-                    </ToggleButton>
-                  </ToggleButtonGroup>
-                  {alignment === 'login' ? <LoginScreen /> : <RegisterScreen />}
+              {
+                !emailVerificationInProgress ?
+                <Box display="flex" justifyContent="center" height="100vh" marginTop="40vh">
+                  <Box width="444px">
+                    <ToggleButtonGroup
+                      value={alignment}
+                      exclusive
+                      onChange={handleAlignment}
+                      aria-label="text alignment"
+                      style={{ width: '100%', marginBottom: '20px' }}
+                    >
+                      <ToggleButton style={{ width: '50%', marginLeft: '24px', backgroundColor: alignment === 'login' ? 'rgba(25, 118, 210, 0.08)' : '' }} value="login" aria-label="left aligned">
+                        Login
+                      </ToggleButton>
+                      <ToggleButton style={{ width: '50%', marginRight: '24px', backgroundColor: alignment === 'register' ? 'rgba(25, 118, 210, 0.08)' : '' }} value="register" aria-label="centered">
+                        Create Account
+                      </ToggleButton>
+                    </ToggleButtonGroup>
+                    {alignment === 'login' ? <LoginScreen /> : <RegisterScreen onSubmit={() => setEmailVerificationInProgress(true)} />}
+                  </Box>
+                </Box> :
+                <Box display="flex" justifyContent="center" height="100vh" alignItems="center">
+                    <Box display="flex" flexDirection="column">
+                      <Lottie 
+                          isClickToPauseDisabled={true} 
+                          options={{...defaultOptions, animationData: emailVerificationLottieData}} 
+                          width={600} 
+                          height={300}
+                      />
+                      <Typography variant="h6" style={{ textAlign: 'center' }}>
+                          We've sent you an email to verify your account
+                      </Typography>
+                    </Box>
                 </Box>
-              </Box>
+              }
             </Route>
             <Route path="/app">
                 <Router>

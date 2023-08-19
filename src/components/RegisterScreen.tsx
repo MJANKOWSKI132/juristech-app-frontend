@@ -47,7 +47,11 @@ const useStyles = makeStyles((theme) => ({
   }
 }));
 
-const RegisterScreen: React.FC = () => {
+interface RegisterScreenProps {
+  onSubmit: () => void;
+}
+
+const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit }) => {
   const classes = useStyles();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -129,8 +133,8 @@ const RegisterScreen: React.FC = () => {
           userId: userCredentials.user.uid,
           deviceFcmToken: ''
         }
-        const docRef = await addDoc(collection(firestore, 'USERS'), newUser);
-        history.push("/login");
+        await addDoc(collection(firestore, 'USERS'), newUser);
+        onSubmit();
     } catch (error: any) {
         let errorStr = "Failed to register";
         // if ('code' in error) {
