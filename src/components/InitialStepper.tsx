@@ -4,7 +4,7 @@ import Stepper from '@material-ui/core/Stepper';
 import Step from '@material-ui/core/Step';
 import StepLabel from '@material-ui/core/StepLabel';
 import Upload from './Upload';
-import { Backdrop, Box, Button, CircularProgress, Grid, IconButton, LinearProgress, List, ListItem, ListItemText, Tooltip, Typography } from '@material-ui/core';
+import { Backdrop, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Grid, IconButton, InputAdornment, LinearProgress, List, ListItem, ListItemText, TextField, Tooltip, Typography } from '@material-ui/core';
 // import { Document, Page, pdfjs } from 'react-pdf';
 import PdfViewer from './PdfViewer';
 import Lottie from 'react-lottie';
@@ -29,10 +29,13 @@ import ConditionalTooltip from './ConditionalTooltip';
 import ImportExportOutlinedIcon from '@material-ui/icons/ImportExportOutlined';
 import { User } from 'firebase/auth';
 import { retrieveCustomPrompts } from '../actions/retrieve-custom-prompts.action';
-import { AddOutlined, EditOutlined } from '@material-ui/icons';
+import { AddOutlined, DeleteOutlineOutlined, EditOutlined } from '@material-ui/icons';
 import FormDialog from './FormDialog';
 import { addCustomPrompt } from '../actions/add-custom-prompt.action';
 import { editCustomPrompt } from '../actions/edit-custom-prompt.action';
+import SettingsOutlinedIcon from '@material-ui/icons/SettingsOutlined';
+import { DragDropContext, Draggable, DropResult, Droppable } from 'react-beautiful-dnd';
+import { generateRandomKey } from '../utils/generate-random-key';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -43,6 +46,18 @@ const useStyles = makeStyles((theme: Theme) =>
       justifyContent: 'space-between',
       flexDirection: 'column',
       alignItems: 'center'
+    },
+    draggingListItem: {
+      opacity: 0.6,
+      borderBottom: `1px solid ${theme.palette.grey[500]}`
+    },
+    promptDraggableItem: {
+      opacity: 1,
+      '&:hover': {
+          transition: '0.6s',
+          backgroundColor: theme.palette.action.hover
+      },
+      borderBottom: `1px solid ${theme.palette.grey[500]}`
     },
     button: {
       marginRight: theme.spacing(1),
@@ -75,6 +90,9 @@ const useStyles = makeStyles((theme: Theme) =>
           opacity: 0.8,
           scale: 1.1
       }
+    },
+    promptModalManagerPaper: {
+      minWidth: '90vw'
     }
   }),
 );
@@ -95,19 +113,26 @@ const InitialStepper = () => {
   const [onCancel, setOnCancel] = useState<(() => void) | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
 
-  const [formDialogModalOpen, setFormDialogModalOpen] = useState(false);
-  const [formDialogModalTitle, setFormDialogModalTitle] = useState('');
-  const [formDialogModalContent, setFormDialogModalContent] = useState('');
-  const [formDialogModalHasError, setFormDialogModalHasError] = useState(false);
-  const [formDialogModalHelperText, setFormDialogModalHelperText] = useState('');
-  const [formDialogModalInitialValue, setFormDialogModalInitialValue] = useState('');
-  const [formDialogModalProceedText, setFormDialogModalProceedText] = useState('');
+  const [managePromptsModalOpen, setManagePromptsModalOpen] = useState(false);
+  const [newCustomPromptValue, setNewCustomPromptValue] = useState('');
+  const [newCustomPromptHasError, setNewCustomPromptHasError] = useState(false);
+  const [newCustomPromptHelperText, setNewCustomPromptHelperText] = useState('');;
 
-  const [addCustomPromptMode, setAddCustomPromptMode] = useState(false);
-  const [editCustomPromptMode, setEditCustomPromptMode] = useState(false);
+  const [editCustomPromptModalOpen, setEditCustomPromptModalOpen] = useState(false);
+  const [editCustomPromptModalhasError, setEditCustomPromptModalHasError] = useState(false);
+  const [currentSelectedCustomPromptId, setCurrentSelectedCustomPromptId] = useState('');
+  const [editCustomPromptModalHelperText, setEditCustomPromptModalHelperText] = useState('');
 
+  const [prompts, setPrompts] = useState<IPrompt[]>([]);
+  
   function getSteps() {
     return STEPS;
+  }
+
+  const onChangeNewCustomPrompt = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setNewCustomPromptHasError(false);
+    setNewCustomPromptHelperText('');
+    setNewCustomPromptValue(event.target.value);
   }
 
   const { 
@@ -122,8 +147,12 @@ const InitialStepper = () => {
   } = useSelector((state: RootState) => state.prompts)
 
   const {
-    customUserPrompts: prompts
+    customUserPrompts
   } = useSelector((state: RootState) => state.prompts);
+
+  useEffect(() => {
+    setPrompts(customUserPrompts || []);
+  }, [customUserPrompts])
 
   const dispatch = useDispatch();
 
@@ -139,7 +168,7 @@ const InitialStepper = () => {
   }, []);
 
   useEffect(() => {
-    if (!currentUser || !!prompts)
+    if (!currentUser)
       return;
     dispatch<any>(retrieveCustomPrompts(currentUser));
   }, [currentUser]) 
@@ -388,67 +417,72 @@ const InitialStepper = () => {
     } as Actions)
   };
 
-  const proceedWithPrompt = async (prompt: string) => {
-    if (!prompt || prompt.trim() === "") {
-        setFormDialogModalHasError(true);
-        setFormDialogModalHelperText("Prompt cannot be empty")
+  const initiateManagePrompts = () => {
+    setManagePromptsModalOpen(true);
+    setNewCustomPromptHasError(false);
+    setNewCustomPromptHelperText('');
+    setNewCustomPromptValue('');
+  }
+
+  const handleDragEnd = (result: DropResult) => {
+    if (!prompts)
         return;
-    }
-    if (editCustomPromptMode) {
-      setFormDialogModalOpen(false);
-      await editPrompt(prompt)
-      setFormDialogModalOpen(false);
-      setAddCustomPromptMode(false);
-      setEditCustomPromptMode(false);
+    if (!result.destination) return; // Not dropped in a valid location
+
+    const reorderedPrompts = Array.from(prompts);
+    const [reorderedPrompt] = reorderedPrompts.splice(result.source.index, 1);
+    reorderedPrompts.splice(result.destination.index, 0, reorderedPrompt);
+  };
+
+  const addNewCustomPrompt = () => {
+    if (editCustomPromptModalOpen)
+      return;
+    if (!newCustomPromptValue || newCustomPromptValue.trim() === "") {
+      setNewCustomPromptHasError(true);
+      setNewCustomPromptHelperText('Prompt cannot be empty');
       return;
     }
-    if (addCustomPromptMode) {
-      setFormDialogModalOpen(false);
-      await addPrompt(prompt)
-      setFormDialogModalOpen(false);
-      setAddCustomPromptMode(false);
-      setEditCustomPromptMode(false);
+    setNewCustomPromptHasError(false);
+    setNewCustomPromptHelperText('');
+    setPrompts(prev => [...prev, {
+      id: generateRandomKey(),
+      prompt: newCustomPromptValue,
+      timeAddedStr: formatDate(new Date()),
+      order: prev.length
+    }])
+    setNewCustomPromptValue('');
+  }
+
+  const deleteCustomPrompt = (promptId: string) => {
+    setPrompts(prev => prev.filter(p => p.id !== promptId));
+  }
+
+  const initiateEditCustomPrompt = (promptId: string) => {
+    setCurrentSelectedCustomPromptId(promptId)
+    setEditCustomPromptModalHasError(false);
+    setEditCustomPromptModalHelperText('');
+    setEditCustomPromptModalOpen(true);
+  }
+
+  const finishEditCustomPrompt = (promptStr: string) => {
+    if (!promptStr || promptStr.trim() === "") {
+      console.log("here");
+      setEditCustomPromptModalHasError(true);
+      setEditCustomPromptModalHelperText('Prompt cannot be empty');
+      return;
     }
+    setPrompts(prev => {
+      const matchingPrompt = prev.find(p => p.id === currentSelectedCustomPromptId);
+      if (!matchingPrompt)
+        return prev;
+      matchingPrompt.prompt = promptStr;
+      return prev;
+    })
+    setCurrentSelectedCustomPromptId('')
+    setEditCustomPromptModalHasError(false);
+    setEditCustomPromptModalHelperText('');
+    setEditCustomPromptModalOpen(false);
   }
-
-  const initiatePromptModalEdit = (prompt: IPrompt) => {
-    setAddCustomPromptMode(false);
-    setEditCustomPromptMode(true);
-    setFormDialogModalContent('Modify existing prompt');
-    setFormDialogModalTitle('Edit prompt')
-    setFormDialogModalProceedText('Submit');
-    setFormDialogModalInitialValue(prompt.prompt);
-    setFormDialogModalHasError(false);
-    setFormDialogModalOpen(true);
-  }
-
-  const initiateCustomPromptAdd = () => {
-    setAddCustomPromptMode(true);
-    setEditCustomPromptMode(false);
-    setFormDialogModalContent('Add new custom prompt');
-    setFormDialogModalTitle('Add')
-    setFormDialogModalProceedText('Submit');
-    setFormDialogModalInitialValue('');
-    setFormDialogModalHasError(false);
-    setFormDialogModalOpen(true);
-  }
-
-  const editPrompt = async (newPromptStr: string) => {
-    if (!currentUser)
-        return;
-    setFormDialogModalOpen(false);
-    dispatch<any>(editCustomPrompt(prompts![currentSelectedPrompt].id, newPromptStr));
-    setFormDialogModalOpen(false);
-  }
-
-  const addPrompt = async (prompt: string) => {
-    if (!currentUser)
-        return;
-    setFormDialogModalOpen(false);
-    dispatch<any>(addCustomPrompt(prompts, currentUser.uid, prompt));
-    setFormDialogModalOpen(false);
-  }
-
   return (
     <div className={classes.root}>
       {
@@ -476,17 +510,11 @@ const InitialStepper = () => {
                         selected={index === currentSelectedPrompt}
                         className={classes.listItemHover}
                         key={prompt.id}
-                        onDoubleClick={() => initiatePromptModalEdit(prompt)}
                       >
                           <ListItemText 
                             primary={prompt.prompt} 
                             secondary={pageToSelectionMap[index + 1]?.selectedPages?.length > 0 ? `Pages ${pageToSelectionMap[index + 1]!.selectedPages.sort((a, b) => a - b)!.join(', ')}` : 'No pages selected'} 
                           />
-                          <IconButton edge="end" aria-label="apply" onClick={() => initiatePromptModalEdit(prompt)}>
-                            <Tooltip title="Edit prompt">
-                                <EditOutlined />
-                            </Tooltip>
-                          </IconButton>
                           {
                             index === currentSelectedPrompt && pageToSelectionMap[index + 1]?.selectedPages?.length > 0 &&
                             <IconButton edge="end" aria-label="apply" onClick={applyPageSelectionToAll}>
@@ -501,11 +529,11 @@ const InitialStepper = () => {
                   }
                   <Box width="100%" display="flex" justifyContent="center" alignItems="center" marginTop="10px">
                     <Button 
-                        onClick={initiateCustomPromptAdd}
-                        startIcon={<AddOutlined />}
+                        onClick={initiateManagePrompts}
+                        startIcon={<SettingsOutlinedIcon />}
                         variant="outlined"
                     >
-                        Add custom prompt
+                        Manage
                     </Button>
                   </Box>
               </List>
@@ -624,21 +652,110 @@ const InitialStepper = () => {
           }}
       />
       <FormDialog
-          open={formDialogModalOpen}
-          setOpen={setFormDialogModalOpen}
-          title={formDialogModalTitle}
-          content={formDialogModalContent}
-          handleProceed={proceedWithPrompt}
-          handleCancel={() => setFormDialogModalOpen(false)}
-          hasError={formDialogModalHasError}
-          setHasError={setFormDialogModalHasError}
-          helperText={formDialogModalHelperText}
-          setHelperText={setFormDialogModalHelperText}
-          proceedText={formDialogModalProceedText}
+          open={editCustomPromptModalOpen}
+          setOpen={setEditCustomPromptModalOpen}
+          title={'Edit'}
+          content={'Edit your custom prompt below'}
+          handleProceed={finishEditCustomPrompt}
+          handleCancel={() => setEditCustomPromptModalOpen(false)}
+          hasError={editCustomPromptModalhasError}
+          setHasError={setEditCustomPromptModalHasError}
+          helperText={editCustomPromptModalHelperText}
+          setHelperText={setEditCustomPromptModalHelperText}
+          proceedText={'Proceed'}
           cancelText='Cancel'
           contentPlaceholder='prompt'
-          initialValue={formDialogModalInitialValue}
+          initialValue={prompts.find(p => p.id === currentSelectedCustomPromptId)?.prompt || ''}
       />
+      <Dialog onSubmit={e => {
+        e.preventDefault();
+      }} onKeyUp={e => {
+        if (e.keyCode === 13) {
+          e.preventDefault();
+          addNewCustomPrompt();
+        }
+      }} open={managePromptsModalOpen} onClose={() => setManagePromptsModalOpen(false)} classes={{paper: classes.promptModalManagerPaper }} aria-labelledby="form-dialog-title">
+        <DialogTitle id="form-dialog-title">Custom Prompt Manager</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Input a new custom prompt below
+          </DialogContentText>
+          <TextField
+            autoFocus
+            margin="dense"
+            id="name"
+            label="prompt"
+            type="text"
+            fullWidth
+            value={newCustomPromptValue}
+            onChange={onChangeNewCustomPrompt}
+            error={newCustomPromptHasError}
+            helperText={newCustomPromptHelperText}
+            InputProps={{
+              endAdornment: (
+                <InputAdornment position="end">
+                  <Tooltip title="Add">
+                    <IconButton onClick={addNewCustomPrompt}>
+                      <AddOutlined />
+                    </IconButton>
+                  </Tooltip>
+                </InputAdornment>
+              )
+            }}
+          />
+          <DragDropContext onDragEnd={handleDragEnd}>
+            <Droppable droppableId="draggable-list">
+              {
+                provided => (
+                  <div ref={provided.innerRef} {...provided.droppableProps}>
+                    <List>
+                      {
+                        (prompts || ([] as IPrompt[])).map((prompt, index) => {
+                          return (
+                            <Draggable key={prompt.id} draggableId={prompt.id} index={index}>
+                              {
+                                (provided, snapshot) => (
+                                  <ListItem
+                                    {...provided.draggableProps}
+                                    {...provided.dragHandleProps}
+                                    className={snapshot.isDragging ? classes.draggingListItem : classes.promptDraggableItem}
+                                    key={prompt.id}
+                                    ref={provided.innerRef}
+                                    onDoubleClick={() => console.log("Edit via double click initiated!")}
+                                  >
+                                    <ListItemText 
+                                      primary={prompt.prompt} 
+                                    />
+                                    <IconButton edge="end" aria-label="delete" onClick={() => initiateEditCustomPrompt(prompt.id)}>
+                                        <Tooltip title="Edit">
+                                            <EditOutlined />
+                                        </Tooltip>
+                                    </IconButton>
+                                    <IconButton edge="end" aria-label="delete" onClick={() => deleteCustomPrompt(prompt.id)}>
+                                        <Tooltip title="Remove">
+                                            <DeleteOutlineOutlined />
+                                        </Tooltip>
+                                    </IconButton>
+                                  </ListItem>
+                                )
+                              }
+                            </Draggable>
+                          )
+                        })
+                      }
+                    </List>
+                  </div>
+                )
+              }
+            </Droppable>
+          </DragDropContext>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setManagePromptsModalOpen(false)}>
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
       {
         (loading || customPromptsLoading) &&
         <Backdrop className={classes.backdrop} open={loading}>

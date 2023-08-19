@@ -51,7 +51,6 @@ const FormDialog: React.FC<FormDialogProps> = ({
 
   const proceed = () => {
     handleProceed(value);
-    setOpen(false);
   }
 
   useEffect(() => {
@@ -71,8 +70,8 @@ const FormDialog: React.FC<FormDialogProps> = ({
   };
 
   const onCancel = () => {
-    handleCancel();
     setOpen(false)
+    handleCancel();
   }
 
   useEffect(() => {

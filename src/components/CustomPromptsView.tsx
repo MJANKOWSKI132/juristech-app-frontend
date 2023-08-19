@@ -265,14 +265,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     }, [currentUser]);
 
     useEffect(() => {
-        if (!prompts) {
-            setInitialLoading(false);
-            setLoading(false);
-            setOriginalLoaded(true);
-            setPromptsModified(false);
-            setInitLoadedPromptsLoaded(true);
-            return;
-        }
         if (!initPromptsLoaded && prompts) {
             setInitialLoading(false);
             setLoading(false);
@@ -366,6 +358,8 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         setPromptModalContent('Modify your existing prompt')
         setPromptModalProceedText('Submit');
         setPromptModalInitialValue(prompt.prompt);
+        setInputtedPromptHasError(false);
+        setInputtedPromptHelperText('');
         setPromptModalOpen(true);
         setCurrentSelectedPromptId(prompt.id)
     };
@@ -443,6 +437,8 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                             setPromptModalContent('Enter your custom prompt below')
                             setPromptModalProceedText('Add');
                             setPromptModalInitialValue('');
+                            setInputtedPromptHasError(false);
+                            setInputtedPromptHelperText('');
                             setPromptModalOpen(true);
                             setCurrentSelectedPromptId(null)
                         }}

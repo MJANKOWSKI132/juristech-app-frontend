@@ -16,14 +16,14 @@ const promptsReducer = (state = initialState, action: Actions): PromptsState => 
         case 'RETRIEVE_CUSTOM_PROMPTS_SUCCESS': {
             return {
                 ...state,
-                customUserPrompts: action.customUserPrompts?.length > 0 ? [...action.customUserPrompts] : null,
+                customUserPrompts: action.customUserPrompts,
                 loading: false
             }
         }
         case 'CHANGE_CUSTOM_PROMPTS': {
             return {
                 ...state,
-                customUserPrompts: action.newCustomPrompts.length > 0 ? [...action.newCustomPrompts] : null
+                customUserPrompts: action.newCustomPrompts
             }
         }
         case 'ADD_CUSTOM_PROMPT_INITIATE': {
