@@ -21,6 +21,7 @@ import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import { addDoc, collection } from 'firebase/firestore';
 import { auth, firestore } from '../firebase';
+import { updateProfile } from 'firebase/auth';
 import { EmailOutlined, Visibility, VisibilityOff, VisibilityOffOutlined, VisibilityOutlined } from '@material-ui/icons';
 import GoogleIcon from '../icons/GoogleIcon';
 import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
@@ -133,6 +134,9 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
     setLoading(true);
     try {
         const userCredentials = await signUp(username, password);
+        await updateProfile(userCredentials.user, {
+          displayName: userCredentials.user.uid
+        })
         const newUser = {
           userId: userCredentials.user.uid,
           deviceFcmToken: '',

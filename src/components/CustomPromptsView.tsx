@@ -26,7 +26,8 @@ import { RootState } from '../reducers';
 import { useDispatch } from 'react-redux';
 import { Actions } from '../types';
 import { retrieveCustomPrompts } from '../actions/retrieve-custom-prompts.action';
-
+import * as FingerprintJS from '@fingerprintjs/fingerprintjs';     
+import { useAuth } from '../AuthProvider';
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
 }
@@ -85,7 +86,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const [currentSelectedPromptId, setCurrentSelectedPromptId] = useState<string | null>('');
     
     const [loading, setLoading] = useState(true);
-    const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [mostRecentDocRefAddedId, setMostRecentDocRefAddedId] = useState<string | null>(null);
     const [inputtedPromptHasError, setInputtedPromptHasError] = useState(false);
     const [inputtedPromptHelperText, setInputtedPromptHelperText] = useState('');
@@ -99,6 +99,8 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const [initPromptsLoaded, setInitLoadedPromptsLoaded] = useState(false);
 
     const { customUserPrompts: prompts } = useSelector((state: RootState) => state.prompts);
+
+    const { user } = useAuth();
 
     const dispatch = useDispatch();
 
@@ -158,7 +160,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     }, [mostRecentDocRefAddedId])
 
     const addPrompt = async (prompt: string) => {
-        if (!currentUser)
+        if (!user)
             return;
         setLoading(true);
         try {
@@ -167,7 +169,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 default: false,
                 isolated: false,
                 timeAdded: new Date(),
-                userId: currentUser.uid,
+                userId: user.displayName,
                 order: prompts?.length || 0
             } as any;
             const docRef = await addDoc(collection(firestore, 'PROMPTS'), newPrompt);
@@ -195,7 +197,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     }
 
     const editPrompt = async (newPromptStr: string) => {
-        if (!currentUser)
+        if (!user)
             return;
         setLoading(true);
         try {
@@ -226,7 +228,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     }
 
     const deletePrompt = async (promptId: string, showConfirmationModal = false) => {
-        if (!currentUser)
+        if (!user)
             return;
         setLoading(false);
         try {
@@ -252,7 +254,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     }
 
     useEffect(() => {
-        if (!currentUser)
+        if (!user)
             return;
         if (!!prompts) {
             setInitialLoading(false);
@@ -262,9 +264,9 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             setOriginalLoadedPrompts(prompts);
             setInitLoadedPromptsLoaded(true);
         } else {
-            dispatch<any>(retrieveCustomPrompts(currentUser));
+            dispatch<any>(retrieveCustomPrompts(user));
         }
-    }, [currentUser]);
+    }, [user]);
 
     useEffect(() => {
         if (!initPromptsLoaded && prompts) {
@@ -276,15 +278,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             setInitLoadedPromptsLoaded(true);
         }
     }, [prompts])
-
-    useEffect(() => {
-        const unsubscribe = auth.onAuthStateChanged(async user => {
-            if (!user)
-                return;
-            setCurrentUser(user);
-        })
-        return unsubscribe;
-    })
 
     const resetPrompts = () => {
         if (!promptsModified)
@@ -299,7 +292,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     }
 
     const saveModifiedPrompts = async () => {
-        if (!currentUser || !promptsModified || !prompts)
+        if (!user || !promptsModified || !prompts)
             return;
         setLoading(true);
         const batch = writeBatch(firestore);

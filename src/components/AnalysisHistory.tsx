@@ -20,6 +20,8 @@ import { useLocation } from 'react-router-dom';
 import { EditOutlined } from '@material-ui/icons';
 import FormDialog from './FormDialog';
 import showSnackbar from '../utils/show-snackbar';
+import * as FingerprintJS from '@fingerprintjs/fingerprintjs';        
+import { useAuth } from '../AuthProvider';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -92,7 +94,6 @@ const AnalysisHistory = () => {
     const [history, setHistory] = useState<IAnalysisJobHistory[]>([]);
     const [initialLoading, setInitialLoading] = useState(true);
     const [loading, setLoading] = useState(true);
-    const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [selectedAnswer, setSelectedAnswer] = useState('');
     const [selectedAnswerTitle, setSelectedAnswerTitle] = useState('');
     const [expandedNodes, setExpandedNodes] = useState(['-1']);
@@ -114,6 +115,8 @@ const AnalysisHistory = () => {
     const classes = useStyles();
 
     const { caseIdentifier } = useSelector((state: RootState) => state.caseStudyAnalysis);
+
+    const { user } = useAuth();
 
     const initExpandedNodes = (mainJobs: IAnalysisJobHistory[]) => {
         if (!mainJobs)
@@ -138,7 +141,7 @@ const AnalysisHistory = () => {
         try {
             const q = query(
                 collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), 
-                where('userId', '==', user.uid), 
+                where('userId', '==', user.displayName), 
                 where('status', '==', 'COMPLETED'),
                 orderBy('timeStarted', 'desc')
                 // TODO: orderBy prompt order
@@ -190,24 +193,15 @@ const AnalysisHistory = () => {
     }, [location])
 
     useEffect(() => {
-        if (!currentUser)
+        if (!user)
             return;
         if (caseIdentifier) {
-            retrieveHistory(currentUser);
+            retrieveHistory(user);
             return;
         }
-        retrieveHistory(currentUser);
-    }, [caseIdentifier, currentUser])
-
-    useEffect(() => {
-        const unsubscribe = auth.onAuthStateChanged(async user => {
-            if (!user)
-                return;
-            setCurrentUser(user);
-        })
-        return unsubscribe;
-    })
-
+        retrieveHistory(user);
+    }, [caseIdentifier, user])
+    
     if (initialLoading) {
         return (
           <div style={{ width: '100%', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>

@@ -19,6 +19,7 @@ import { RootState } from './reducers';
 import { useDispatch } from 'react-redux';
 import { changeTheme } from './actions/change-theme.action';
 import { auth } from './firebase';
+import { getIdToken, reload } from 'firebase/auth';
 import { Actions } from './types';
 import Lottie from 'react-lottie';
 import { defaultOptions } from './utils/default-lottie-options';
@@ -41,7 +42,7 @@ const App = () => {
   const [emailVerificationInProgress, setEmailVerificationInProgress] = useState(false);
   const dispatch = useDispatch();
   const { darkMode } = useSelector((state: RootState) => state.theme);
-  const { initialising } = useAuth();
+  const { initialising, user } = useAuth();
 
   const darkTheme = createMuiTheme({
     palette: {
@@ -107,6 +108,13 @@ const App = () => {
   });
 
   useEffect(() => {
+    if (!initialising && user) {
+      getIdToken(user, true);
+      reload(user)
+    }
+  }, [initialising])
+
+  useEffect(() => {
     eventBus.subscribe(SnackbarOpenEventType, (message: string, severity: Color, showUndo: boolean, autoHideDuration?: number, undoFunction?: () => () => Promise<any>) => {
       setSnackbarOpen(true);
       setSnackbarMessage(message);
@@ -125,7 +133,7 @@ const App = () => {
   }, [])
 
   const toggleDarkMode = () => {
-    dispatch<any>(changeTheme(!darkMode, auth.currentUser!.uid))
+    dispatch<any>(changeTheme(!darkMode, auth.currentUser!.displayName!))
   }
 
   const [alignment, setAlignment] = React.useState<string | null>('login');

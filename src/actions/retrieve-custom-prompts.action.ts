@@ -5,16 +5,17 @@ import { Timestamp, collection, getDocs, orderBy, query, where } from 'firebase/
 import { User } from 'firebase/auth';
 import formatDate from '../utils/format-date';
 import { IPrompt } from '../models/prompt';
-import showSnackbar from '../utils/show-snackbar';
+import showSnackbar from '../utils/show-snackbar';     
 
 export const retrieveCustomPrompts = (user: User) => async (dispatch: Dispatch<Actions>) => {
     dispatch({
         type: 'RETRIEVE_CUSTOM_PROMPTS_INITIATE'
     } as Actions)
     try {
+        console.log('retrieveCustomPrompts user: ', user);
         const q = query(
             collection(firestore, 'PROMPTS'),
-            where('userId', '==', user.uid),
+            where('userId', '==', user.displayName),
             orderBy('order', 'asc')
         )
         const querySnapshot = await getDocs(q);

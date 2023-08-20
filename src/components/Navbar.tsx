@@ -27,6 +27,7 @@ import { Actions } from '../types';
 import { changeTheme } from '../actions/change-theme.action';
 import { getTheme } from '../actions/get-theme.action';
 import { useHistory } from 'react-router-dom';
+import * as FingerprintJS from '@fingerprintjs/fingerprintjs';     
 
 type NavbarProps = {
   darkMode: boolean;
@@ -112,7 +113,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   // const [snackbarOpen, setSnackbarOpen] = useState(false);
   // const [snackbarMessage, setSnackbarMessage] = useState('');
   // const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [notifications, setNotifications] = useState<IInAppNotification[]>([]);
   const [numLoadingDots, setNumLoadingDots] = useState(3);
 
@@ -123,6 +123,8 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   
   const isMenuOpen = Boolean(anchorEl);
   const isMobileMenuOpen = Boolean(mobileMoreAnchorEl);
+
+  const { user } = useAuth();
 
   const handleProfileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -165,7 +167,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const updateFcmToken = async (user: User) => {
     if (!user)
       return;
-    if (user.isAnonymous)
+    if (user.isAnonymous) //TODO: change
       return;
     const q = query(
       collection(firestore, 'USERS'),
@@ -185,13 +187,11 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       };
       await addDoc(collection(firestore, 'USERS'), newUser)
     } else {
-      console.log("here 2")
       const docId = querySnapshot.docs[0].id;
       const docRef = doc(firestore, 'USERS', docId);
       const deviceFcmToken = await getToken(messaging, {
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })
-      console.log((await getDoc(docRef)).data())
       await updateDoc(docRef, {
         deviceFcmToken,
         username: user.email,
@@ -207,7 +207,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     try {
       const q = query(
         collection(firestore, 'IN_APP_NOTIFICATIONS'),
-        where('userId', '==', user.uid),
+        where('userId', '==', user.displayName),
         where('read', '==', false),
         orderBy('timeDispatched', 'desc')
       );
@@ -268,7 +268,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       return;
     const q = query(
       collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), 
-      where('userId', '==', user.uid), 
+      where('userId', '==', user.displayName), 
       where('status', '==', 'IN_PROGRESS'),
       limit(1)
     );
@@ -282,10 +282,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   }
 
   useEffect(() => {
-    const authSubscription = auth.onAuthStateChanged(user => {
-      setCurrentUser(user)
-    })
-
     const interval = setInterval(() => {
       if (caseInProgressIdentifier) {
         setNumLoadingDots(prev => {
@@ -295,18 +291,17 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     }, 1000);
 
     return () => {
-      authSubscription();
       clearInterval(interval);
     }
   }, []);
 
   useEffect(() => {
-    if (!currentUser)
+    if (!user)
       return;
     let notificationSubscription: Unsubscribe | null = null;
     if ('Notification' in window) {
       if (Notification.permission === 'granted') {
-        updateFcmToken(currentUser)
+        updateFcmToken(user)
           .then(() => {
             notificationSubscription = onMessage(messaging, listenForMessage)
           })
@@ -316,7 +311,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       } else {
         Notification.requestPermission().then(permission => {
           if (permission === 'granted') {
-            updateFcmToken(currentUser)
+            updateFcmToken(user)
               .then(() => {
                 notificationSubscription = onMessage(messaging, listenForMessage)
               })
@@ -328,10 +323,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       }
     }
 
-    dispatch<any>(getTheme(currentUser.uid));
+    dispatch<any>(getTheme(user.displayName!));
 
-    retrieveNotifications(currentUser);
-    anyCaseStudyAnalysisInProgress(currentUser).then(res => {
+    retrieveNotifications(user);
+    anyCaseStudyAnalysisInProgress(user).then(res => {
       if (!res)
         return;
       dispatch({
@@ -343,7 +338,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       if (notificationSubscription)
         notificationSubscription();
     }
-  }, [currentUser])
+  }, [user])
 
   
   const menuId = 'primary-search-account-menu';
