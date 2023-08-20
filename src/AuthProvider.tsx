@@ -6,7 +6,7 @@ import React, {
   useContext,
   createContext,
 } from 'react'
-import { auth } from './firebase'
+import { auth, firestore } from './firebase'
 import {
   Auth,
   UserCredential,
@@ -17,8 +17,14 @@ import {
   signInWithPopup,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
-  sendEmailVerification
+  sendEmailVerification,
+  signInAnonymously,
+  updateProfile,
+  reload,
+  getIdToken
 } from 'firebase/auth'
+import * as FingerprintJS from '@fingerprintjs/fingerprintjs';
+import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy } from 'firebase/firestore';
 
 export interface AuthProviderProps {
   children?: ReactNode
@@ -93,12 +99,60 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     });
   }
 
+  function sleep(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
   useEffect(() => {
     //function that firebase notifies you if a user is set
-    const unsubscribe = auth.onAuthStateChanged((user) => {
-      setUser(user)
-      if (initialising)
+    const unsubscribe = auth.onAuthStateChanged(async user => {
+      if (!!user) {
+        console.log('user: ', user);
+        setUser(user)
+      } else {
+        const fp = await FingerprintJS.load();
+        const result = await fp.get();
+
+        const anonymousUserCredential = await signInAnonymously(auth);
+        await updateProfile(anonymousUserCredential.user, {
+          displayName: result.visitorId
+        })
+        await getIdToken(anonymousUserCredential.user, true)
+        await reload(anonymousUserCredential.user);
+        setUser(anonymousUserCredential.user)
+
+        const q = query(
+          collection(firestore, 'USERS'),
+          where('userId', '==', result.visitorId),
+          limit(1)
+        )
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+          await addDoc(collection(firestore, 'USERS'), {
+            deviceFingerprintId: result.visitorId,
+            userId: anonymousUserCredential.user.displayName,
+            isAnonymous: true
+          })
+        } else {
+          const docRef = querySnapshot.docs[0];
+          const docData = docRef.data();
+          if (docData.userId !== anonymousUserCredential.user.displayName) {
+            const docToUpdateRef = doc(firestore, 'USERS', docRef.id)
+            await updateDoc(docToUpdateRef, {
+              deviceFingerprintId: result.visitorId,
+              userId: anonymousUserCredential.user.displayName,
+              isAnonymous: true
+            })
+          }
+        }
+      }
+      if (initialising) {
+        while (!auth.currentUser?.displayName) {
+          await sleep(2000);
+        }
         setInitialising(false);
+      }
     })
     return unsubscribe
   }, [])

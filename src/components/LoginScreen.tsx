@@ -78,7 +78,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
   };
 
   useEffect(() => {
-    if (user && user.emailVerified)
+    if (user && (user.emailVerified || user.isAnonymous))
       history.push('/app/upload')
   }, [user]);
 

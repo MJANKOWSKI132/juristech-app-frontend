@@ -15,7 +15,7 @@ import NotificationsOutlinedIcon from '@material-ui/icons/NotificationsOutlined'
 import MoreIcon from '@material-ui/icons/MoreVert';
 import { MessagePayload, getToken, onMessage } from 'firebase/messaging';
 import { auth, firestore, messaging } from '../firebase';
-import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy } from 'firebase/firestore';
+import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy, getDoc } from 'firebase/firestore';
 import { Unsubscribe, User } from 'firebase/auth';
 import PopoutNotifications from './PopoutNotifications';
 import { IInAppNotification } from '../models/in-app-notification';
@@ -27,6 +27,7 @@ import { Actions } from '../types';
 import { changeTheme } from '../actions/change-theme.action';
 import { getTheme } from '../actions/get-theme.action';
 import { useHistory } from 'react-router-dom';
+import * as FingerprintJS from '@fingerprintjs/fingerprintjs';     
 
 type NavbarProps = {
   darkMode: boolean;
@@ -112,7 +113,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   // const [snackbarOpen, setSnackbarOpen] = useState(false);
   // const [snackbarMessage, setSnackbarMessage] = useState('');
   // const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [notifications, setNotifications] = useState<IInAppNotification[]>([]);
   const [numLoadingDots, setNumLoadingDots] = useState(3);
 
@@ -123,6 +123,8 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   
   const isMenuOpen = Boolean(anchorEl);
   const isMobileMenuOpen = Boolean(mobileMoreAnchorEl);
+
+  const { user } = useAuth();
 
   const handleProfileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -167,7 +169,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       return;
     const q = query(
       collection(firestore, 'USERS'),
-      where('userId', '==', user.uid),
+      where('userId', '==', user.displayName),
       limit(1)
     )
     const querySnapshot = await getDocs(q);
@@ -176,9 +178,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })
       const newUser = {
-        userId: user.uid,
-        username: user.email,
-        deviceFcmToken
+        userId: user.displayName,
+        username: user.isAnonymous ? null : user.email,
+        deviceFcmToken,
+        isAnonymous: user.isAnonymous
       };
       await addDoc(collection(firestore, 'USERS'), newUser)
     } else {
@@ -188,9 +191,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })
       await updateDoc(docRef, {
+        userId: user.displayName,
+        username: user.isAnonymous ? null : user.email,
         deviceFcmToken,
-        username: user.email,
-        userId: user.uid
+        isAnonymous: user.isAnonymous
       })
     }
   }
@@ -201,7 +205,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     try {
       const q = query(
         collection(firestore, 'IN_APP_NOTIFICATIONS'),
-        where('userId', '==', user.uid),
+        where('userId', '==', user.displayName),
         where('read', '==', false),
         orderBy('timeDispatched', 'desc')
       );
@@ -262,7 +266,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       return;
     const q = query(
       collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), 
-      where('userId', '==', user.uid), 
+      where('userId', '==', user.displayName), 
       where('status', '==', 'IN_PROGRESS'),
       limit(1)
     );
@@ -276,10 +280,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   }
 
   useEffect(() => {
-    const authSubscription = auth.onAuthStateChanged(user => {
-      setCurrentUser(user)
-    })
-
     const interval = setInterval(() => {
       if (caseInProgressIdentifier) {
         setNumLoadingDots(prev => {
@@ -289,18 +289,17 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     }, 1000);
 
     return () => {
-      authSubscription();
       clearInterval(interval);
     }
   }, []);
 
   useEffect(() => {
-    if (!currentUser)
+    if (!user)
       return;
     let notificationSubscription: Unsubscribe | null = null;
     if ('Notification' in window) {
       if (Notification.permission === 'granted') {
-        updateFcmToken(currentUser)
+        updateFcmToken(user)
           .then(() => {
             notificationSubscription = onMessage(messaging, listenForMessage)
           })
@@ -310,7 +309,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       } else {
         Notification.requestPermission().then(permission => {
           if (permission === 'granted') {
-            updateFcmToken(currentUser)
+            updateFcmToken(user)
               .then(() => {
                 notificationSubscription = onMessage(messaging, listenForMessage)
               })
@@ -322,10 +321,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       }
     }
 
-    dispatch<any>(getTheme(currentUser.uid));
+    dispatch<any>(getTheme(user.displayName!));
 
-    retrieveNotifications(currentUser);
-    anyCaseStudyAnalysisInProgress(currentUser).then(res => {
+    retrieveNotifications(user);
+    anyCaseStudyAnalysisInProgress(user).then(res => {
       if (!res)
         return;
       dispatch({
@@ -333,11 +332,26 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         caseIdentifier: res
       } as Actions)
     })
+    const checkCaseStudyInterval = setInterval(() => {
+      anyCaseStudyAnalysisInProgress(user).then(res => {
+        if (!res) {
+          dispatch({
+            type: 'FINISH_CASE_STUDY_ANALYSIS'
+          } as Actions)
+          return;
+        }
+        dispatch({
+          type: 'START_CASE_STUDY_ANALYSIS',
+          caseIdentifier: res
+        } as Actions)
+      })
+    }, 10000)
     return () => {
       if (notificationSubscription)
         notificationSubscription();
+      clearInterval(checkCaseStudyInterval);
     }
-  }, [currentUser])
+  }, [user])
 
   
   const menuId = 'primary-search-account-menu';

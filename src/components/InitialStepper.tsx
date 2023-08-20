@@ -36,6 +36,7 @@ import { editCustomPrompt } from '../actions/edit-custom-prompt.action';
 import SettingsOutlinedIcon from '@material-ui/icons/SettingsOutlined';
 import { DragDropContext, Draggable, DropResult, Droppable } from 'react-beautiful-dnd';
 import { generateRandomKey } from '../utils/generate-random-key';
+import { useAuth } from '../AuthProvider';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -111,7 +112,6 @@ const InitialStepper = () => {
   const [onProceed, setOnProceed] = useState<(() => Promise<void>) | null>(null);
   const [modalTitle, setModalTitle] = useState('');
   const [onCancel, setOnCancel] = useState<(() => void) | null>(null);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
 
   const [managePromptsModalOpen, setManagePromptsModalOpen] = useState(false);
   const [newCustomPromptValue, setNewCustomPromptValue] = useState('');
@@ -125,6 +125,8 @@ const InitialStepper = () => {
 
   const [prompts, setPrompts] = useState<IPrompt[]>([]);
   
+  const { user } = useAuth();
+
   function getSteps() {
     return STEPS;
   }
@@ -168,19 +170,10 @@ const InitialStepper = () => {
   }, []);
 
   useEffect(() => {
-    if (!currentUser)
+    if (!user)
       return;
-    dispatch<any>(retrieveCustomPrompts(currentUser));
-  }, [currentUser]) 
-
-  useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged(async user => {
-        if (!user)
-            return;
-        setCurrentUser(user);
-    })
-    return unsubscribe;
-  })
+    dispatch<any>(retrieveCustomPrompts(user));
+  }, [user]) 
 
   const submitJobRequests = async () => {
     dispatch({
@@ -191,7 +184,8 @@ const InitialStepper = () => {
       jobRequests.push({
         content: pageToSelectionMap[0].selectedContent,
         defaultCaseSummary: true,
-        prompts: []
+        prompts: [],
+        userId: auth.currentUser!.displayName
       } as IJobRequest)
       if (prompts) {
         for (let i = 1; i <= prompts.length; ++i) {
@@ -203,7 +197,8 @@ const InitialStepper = () => {
             prompts: [{
               isolated: true,
               prompt: prompts[i - 1].prompt
-            }]
+            }],
+            userId: auth.currentUser!.displayName
           } as IJobRequest)
         }
       }

@@ -6,7 +6,7 @@ import { doc, getDoc } from 'firebase/firestore';
 export const getTheme = (userId: string) => async (dispatch: Dispatch<Actions>) => {
     try {
         const darkModeLocalStore = localStorage.getItem('darkMode');
-        if (!!darkModeLocalStore && false) {
+        if (!!darkModeLocalStore) {
             dispatch({
                 type: 'CHANGE_THEME',
                 darkMode: darkModeLocalStore === 'true'
