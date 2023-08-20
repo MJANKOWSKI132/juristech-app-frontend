@@ -42,7 +42,7 @@ export interface AuthContextModel {
   signOutUser: () => Promise<void>;
   signInWithGoogle: () => Promise<UserCredential>;
   initialising: boolean;
-  forgotPassword: (email: string) => Promise<void>
+  forgotPassword: (email: string) => Promise<void>;
 }
 
 export const AuthContext = React.createContext<AuthContextModel>(
@@ -101,7 +101,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
         setInitialising(false);
     })
     return unsubscribe
-  }, [initialising])
+  }, [])
 
   const values = {
     signUp,

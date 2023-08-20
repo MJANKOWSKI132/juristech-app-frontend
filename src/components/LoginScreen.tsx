@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Backdrop,
   Box,
   Button,
+  CircularProgress,
   Container,
   Divider,
   Grid,
@@ -13,10 +15,12 @@ import {
   makeStyles,
 } from '@material-ui/core';
 import { useAuth } from '../AuthProvider';
-import { Link, useHistory } from 'react-router-dom';
+import { Link, useHistory, useLocation } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import GoogleIcon from '../icons/GoogleIcon';
 import { EmailOutlined, Visibility, VisibilityOff, VisibilityOffOutlined, VisibilityOutlined } from '@material-ui/icons';
+import { applyActionCode } from 'firebase/auth';
+import showSnackbar from '../utils/show-snackbar';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -35,6 +39,10 @@ const useStyles = makeStyles((theme) => ({
     textDecoration: 'none',
     color: theme.palette.primary.main,
     marginTop: '10px'
+  },
+  backdrop: {
+    zIndex: theme.zIndex.drawer + 1,
+    color: '#fff',
   }
 }));
 
@@ -50,7 +58,10 @@ const LoginScreen: React.FC = () => {
   const [modalTitle, setModalTitle] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowpassword] = useState(false);
-  const { user } = useAuth();
+  const { user, auth, signOutUser } = useAuth();
+  const location = useLocation();
+  
+  const [backdropOpen, setBackdropOpen] = useState(false);
 
   const handleClickShowPassword = () => setShowpassword(prev => !prev);
 
@@ -68,6 +79,33 @@ const LoginScreen: React.FC = () => {
     if (user && user.emailVerified)
       history.push('/app/upload')
   }, [user]);
+
+  const verifyEmail = async (oobCode: string) => {
+    setBackdropOpen(true);
+    try {
+      await applyActionCode(auth, oobCode);
+      showSnackbar('Successfully verified email', 'success', false, 5000);
+      if (user)
+        await signOutUser();
+    } catch (error) {
+      console.error(error);
+      showSnackbar('Unable to verify email', 'error', false, 5000);
+    } finally {
+      setBackdropOpen(false);
+    }
+  }
+
+  useEffect(() => {
+    const queryString = window.location.search;
+    const params = new URLSearchParams(queryString);
+    if (!params.has('oobCode') || !params.has('mode'))
+        return;
+    const oobCode = params.get('oobCode')!;
+    const mode = params.get('mode')!;
+    if (mode === 'verifyEmail') {
+      verifyEmail(oobCode);
+    }
+  }, [location])
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -190,6 +228,9 @@ const LoginScreen: React.FC = () => {
           Forgot password?
         </Link>
         <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} onProceed={() => setModalOpen(false)} />
+        <Backdrop className={classes.backdrop} open={backdropOpen}>
+          <CircularProgress color="inherit" />
+        </Backdrop>
       </Box>
     </Container>
   );

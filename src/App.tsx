@@ -40,8 +40,7 @@ const App = () => {
   const [emailVerificationInProgress, setEmailVerificationInProgress] = useState(false);
   const dispatch = useDispatch();
   const { darkMode } = useSelector((state: RootState) => state.theme);
-  const { user, initialising } = useAuth();
-  const history = useHistory();
+  const { initialising } = useAuth();
 
   const darkTheme = createMuiTheme({
     palette: {
@@ -140,10 +139,7 @@ const App = () => {
         <CssBaseline />
         <Box width="100%" height="100vh" display="flex" justifyContent="center" alignItems="center">
           <Box display="flex" flexDirection="column" alignItems="center">
-              <Typography variant="h4" style={{ textAlign: 'center' }}>
-                  Initialising App...
-                </Typography>
-                <LinearProgress style={{ width: '100%', minWidth: '200px' }} />
+              <LinearProgress style={{ width: '100%', minWidth: '200px' }} />
           </Box>
         </Box>
       </ThemeProvider>
@@ -202,7 +198,13 @@ const App = () => {
                     Create Account
                   </ToggleButton>
                 </ToggleButtonGroup>
-                {alignment === 'login' ? <LoginScreen /> : <RegisterScreen onSubmit={() => setEmailVerificationInProgress(true)} />}
+                {
+                  alignment === 'login' ? 
+                  <LoginScreen /> : 
+                  <RegisterScreen 
+                    onSubmit={() => setEmailVerificationInProgress(true)} 
+                  />
+                }
               </Box>
             </Box>
           </Route>
