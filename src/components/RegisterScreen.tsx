@@ -135,7 +135,9 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
         const userCredentials = await signUp(username, password);
         const newUser = {
           userId: userCredentials.user.uid,
-          deviceFcmToken: ''
+          deviceFcmToken: '',
+          username,
+          isAnonymous: false
         }
         await addDoc(collection(firestore, 'USERS'), newUser);
         onSubmit();
@@ -171,7 +173,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
   }
 
   useEffect(() => {
-    if (user && user.emailVerified)
+    if (user && (user.emailVerified || user.isAnonymous))
       history.push('/app/upload')
   }, [user]);
 

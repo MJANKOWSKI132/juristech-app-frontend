@@ -6,7 +6,7 @@ import React, {
   useContext,
   createContext,
 } from 'react'
-import { auth } from './firebase'
+import { auth, firestore } from './firebase'
 import {
   Auth,
   UserCredential,
@@ -17,8 +17,11 @@ import {
   signInWithPopup,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
-  sendEmailVerification
+  sendEmailVerification,
+  signInAnonymously
 } from 'firebase/auth'
+import * as FingerprintJS from '@fingerprintjs/fingerprintjs';
+import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy } from 'firebase/firestore';
 
 export interface AuthProviderProps {
   children?: ReactNode
@@ -95,8 +98,42 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
 
   useEffect(() => {
     //function that firebase notifies you if a user is set
-    const unsubscribe = auth.onAuthStateChanged((user) => {
-      setUser(user)
+    const unsubscribe = auth.onAuthStateChanged(async user => {
+      console.log('user: ', user);
+      if (!!user) {
+        setUser(user)
+      } else {
+        const fp = await FingerprintJS.load();
+        const result = await fp.get();
+
+        console.log("here 1");
+        const q = query(
+          collection(firestore, 'USERS'),
+          where('deviceFingerprintId', '==', result.visitorId),
+          limit(1)
+        )
+        const querySnapshot = await getDocs(q);
+        const anonymousUserCredential = await signInAnonymously(auth);
+        if (querySnapshot.empty) {
+          await addDoc(collection(firestore, 'USERS'), {
+            deviceFingerprintId: result.visitorId,
+            userId: anonymousUserCredential.user.uid,
+            isAnonymous: true
+          })
+        } else {
+          const docRef = querySnapshot.docs[0];
+          const docData = docRef.data();
+          console.log(docData)
+          if (docData.userId !== anonymousUserCredential.user.uid) {
+            const docToUpdateRef = doc(firestore, 'USERS', docRef.id)
+            await updateDoc(docToUpdateRef, {
+              userId: anonymousUserCredential.user.uid
+            })
+          }
+        }
+        console.log(anonymousUserCredential.user)
+        setUser(anonymousUserCredential.user)
+      }
       if (initialising)
         setInitialising(false);
     })

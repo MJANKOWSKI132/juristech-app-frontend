@@ -15,7 +15,7 @@ import NotificationsOutlinedIcon from '@material-ui/icons/NotificationsOutlined'
 import MoreIcon from '@material-ui/icons/MoreVert';
 import { MessagePayload, getToken, onMessage } from 'firebase/messaging';
 import { auth, firestore, messaging } from '../firebase';
-import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy } from 'firebase/firestore';
+import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy, getDoc } from 'firebase/firestore';
 import { Unsubscribe, User } from 'firebase/auth';
 import PopoutNotifications from './PopoutNotifications';
 import { IInAppNotification } from '../models/in-app-notification';
@@ -165,6 +165,8 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const updateFcmToken = async (user: User) => {
     if (!user)
       return;
+    if (user.isAnonymous)
+      return;
     const q = query(
       collection(firestore, 'USERS'),
       where('userId', '==', user.uid),
@@ -178,19 +180,23 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       const newUser = {
         userId: user.uid,
         username: user.email,
-        deviceFcmToken
+        deviceFcmToken,
+        isAnonymous: false
       };
       await addDoc(collection(firestore, 'USERS'), newUser)
     } else {
+      console.log("here 2")
       const docId = querySnapshot.docs[0].id;
       const docRef = doc(firestore, 'USERS', docId);
       const deviceFcmToken = await getToken(messaging, {
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })
+      console.log((await getDoc(docRef)).data())
       await updateDoc(docRef, {
         deviceFcmToken,
         username: user.email,
-        userId: user.uid
+        userId: user.uid,
+        isAnonymous: false
       })
     }
   }
