@@ -332,9 +332,24 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         caseIdentifier: res
       } as Actions)
     })
+    const checkCaseStudyInterval = setInterval(() => {
+      anyCaseStudyAnalysisInProgress(user).then(res => {
+        if (!res) {
+          dispatch({
+            type: 'FINISH_CASE_STUDY_ANALYSIS'
+          } as Actions)
+          return;
+        }
+        dispatch({
+          type: 'START_CASE_STUDY_ANALYSIS',
+          caseIdentifier: res
+        } as Actions)
+      })
+    }, 10000)
     return () => {
       if (notificationSubscription)
         notificationSubscription();
+      clearInterval(checkCaseStudyInterval);
     }
   }, [user])
 
