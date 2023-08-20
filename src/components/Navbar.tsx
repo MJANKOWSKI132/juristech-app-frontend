@@ -167,11 +167,9 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const updateFcmToken = async (user: User) => {
     if (!user)
       return;
-    if (user.isAnonymous) //TODO: change
-      return;
     const q = query(
       collection(firestore, 'USERS'),
-      where('userId', '==', user.uid),
+      where('userId', '==', user.displayName),
       limit(1)
     )
     const querySnapshot = await getDocs(q);
@@ -180,10 +178,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })
       const newUser = {
-        userId: user.uid,
-        username: user.email,
+        userId: user.displayName,
+        username: user.isAnonymous ? null : user.email,
         deviceFcmToken,
-        isAnonymous: false
+        isAnonymous: user.isAnonymous
       };
       await addDoc(collection(firestore, 'USERS'), newUser)
     } else {
@@ -193,10 +191,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })
       await updateDoc(docRef, {
+        userId: user.displayName,
+        username: user.isAnonymous ? null : user.email,
         deviceFcmToken,
-        username: user.email,
-        userId: user.uid,
-        isAnonymous: false
+        isAnonymous: user.isAnonymous
       })
     }
   }

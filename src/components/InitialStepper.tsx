@@ -184,7 +184,8 @@ const InitialStepper = () => {
       jobRequests.push({
         content: pageToSelectionMap[0].selectedContent,
         defaultCaseSummary: true,
-        prompts: []
+        prompts: [],
+        userId: auth.currentUser!.displayName
       } as IJobRequest)
       if (prompts) {
         for (let i = 1; i <= prompts.length; ++i) {
@@ -196,7 +197,8 @@ const InitialStepper = () => {
             prompts: [{
               isolated: true,
               prompt: prompts[i - 1].prompt
-            }]
+            }],
+            userId: auth.currentUser!.displayName
           } as IJobRequest)
         }
       }
