@@ -49,9 +49,10 @@ const useStyles = makeStyles((theme) => ({
 
 interface RegisterScreenProps {
   onSubmit: () => void;
+  visible: boolean;
 }
 
-const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit }) => {
+const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) => {
   const classes = useStyles();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -99,6 +100,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit }) => {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    event.stopPropagation();
     if (username.trim() === '') {
         setModalTitle('Error');
         setModalContent("Error, username must not be empty!");
@@ -174,7 +176,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit }) => {
   }, [user]);
 
   return (
-    <Container maxWidth="xs">
+    <Container maxWidth="xs" style={{ display: visible ? 'block' : 'none' }}>
       <Box className={classes.container}>
         <form onSubmit={handleSubmit}>
           <TextField

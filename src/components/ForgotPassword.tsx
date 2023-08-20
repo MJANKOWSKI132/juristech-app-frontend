@@ -70,18 +70,9 @@ const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSubmit }) => {
         <Container maxWidth="xs">
             <Box className={classes.container}>
                 <form onSubmit={e => handleSubmit(e)}>
-                    <Box display="flex">
-                        <IconButton onClick={() => history.push('/login')}>
-                            <Tooltip title="Back to login">
-                                <ArrowBackIosOutlined />
-                            </Tooltip>
-                        </IconButton>
-                        <Box display="flex" justifyContent="center" alignItems="center" flexGrow={1}>
-                            <Typography variant="h6" style={{ paddingRight: '20px' }}>
-                                Forgot Password
-                            </Typography>
-                        </Box>
-                    </Box>
+                    <Typography variant="h6" style={{ textAlign: 'center', marginBottom: '10px' }}>
+                        Forgot Password
+                    </Typography>
                     <TextField
                         label="Email"
                         variant="outlined"
@@ -102,6 +93,15 @@ const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSubmit }) => {
                         startIcon={<EmailOutlined />}
                     >
                         Send reset link
+                    </Button>
+                    <Button
+                        variant="outlined"
+                        fullWidth
+                        startIcon={<ArrowBackIosOutlined />}
+                        style={{ marginTop: '10px' }}
+                        onClick={() => history.push('/login')}
+                    >
+                        Back to login
                     </Button>
                 </form>
             </Box>

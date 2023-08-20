@@ -26,6 +26,7 @@ import emailVerificationLottieData from './lottie/email-verification.json';
 import ArrowBackIosOutlinedIcon from '@material-ui/icons/ArrowBackIosOutlined';
 import ProtectedRoute from './components/ProtectedRoute';
 import ForgotPassword from './components/ForgotPassword';
+import ResetPassword from './components/ResetPassword';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -198,13 +199,11 @@ const App = () => {
                     Create Account
                   </ToggleButton>
                 </ToggleButtonGroup>
-                {
-                  alignment === 'login' ? 
-                  <LoginScreen /> : 
-                  <RegisterScreen 
-                    onSubmit={() => setEmailVerificationInProgress(true)} 
-                  />
-                }
+                <LoginScreen visible={alignment === 'login'} />
+                <RegisterScreen 
+                  onSubmit={() => setEmailVerificationInProgress(true)} 
+                  visible={alignment === 'register'}
+                />
               </Box>
             </Box>
           </Route>
@@ -217,6 +216,17 @@ const App = () => {
               alignItems="center"
             >
                 <ForgotPassword onSubmit={() => setEmailVerificationInProgress(true)} />
+            </Box>
+          </Route>
+          <Route path="/reset-password">
+            <Box
+              display="flex"
+              width="100%"
+              height="100vh"
+              justifyContent="center"
+              alignItems="center"
+            >
+                <ResetPassword />
             </Box>
           </Route>
           <ProtectedRoute path="/app">

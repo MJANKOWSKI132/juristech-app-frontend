@@ -46,7 +46,10 @@ const useStyles = makeStyles((theme) => ({
   }
 }));
 
-const LoginScreen: React.FC = () => {
+interface LoginScreenProps {
+  visible: boolean;
+}
+const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
   const classes = useStyles();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -58,11 +61,10 @@ const LoginScreen: React.FC = () => {
   const [modalTitle, setModalTitle] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowpassword] = useState(false);
-  const { user, auth, signOutUser } = useAuth();
+  const { user, signOutUser, auth } = useAuth();
+  const [backdropOpen, setBackdropOpen] = useState(false);
   const location = useLocation();
   
-  const [backdropOpen, setBackdropOpen] = useState(false);
-
   const handleClickShowPassword = () => setShowpassword(prev => !prev);
 
   const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -104,6 +106,11 @@ const LoginScreen: React.FC = () => {
     const mode = params.get('mode')!;
     if (mode === 'verifyEmail') {
       verifyEmail(oobCode);
+    } else if (mode === 'resetPassword') {
+      history.push({
+        pathname: '/reset-password',
+        search: location.search
+      })
     }
   }, [location])
 
@@ -160,7 +167,7 @@ const LoginScreen: React.FC = () => {
   }
 
   return (
-    <Container maxWidth="xs">
+    <Container maxWidth="xs" style={{ display: visible ? 'block' : 'none' }}>
       <Box className={classes.container}>
         <form onSubmit={handleSubmit}>
           <TextField
