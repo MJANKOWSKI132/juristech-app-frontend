@@ -169,7 +169,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       return;
     const existingUserDocRef = doc(firestore, 'USERS', user.uid);
     const existingUserDoc = await getDoc(existingUserDocRef);
-    if (!existingUserDoc.exists) {
+    if (!existingUserDoc.exists()) {
       const deviceFcmToken = await getToken(messaging, {
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })

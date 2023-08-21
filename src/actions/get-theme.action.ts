@@ -15,7 +15,7 @@ export const getTheme = (userId: string) => async (dispatch: Dispatch<Actions>) 
         }
         const userThemeDocRef = doc(firestore, 'USER_THEME', userId);
         const userThemeSnapshot = await getDoc(userThemeDocRef);
-        if (!userThemeSnapshot.exists)
+        if (!userThemeSnapshot.exists())
             return;
         const data = userThemeSnapshot.data()!;
         const darkMode = data.darkMode as boolean;

@@ -99,6 +99,10 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     });
   }
 
+  async function sleep(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged(async user => {
       if (!!user) {
