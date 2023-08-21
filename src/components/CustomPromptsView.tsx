@@ -164,12 +164,22 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             return;
         setLoading(true);
         try {
+            let appId = user.uid as (string | null);
+            if (user.isAnonymous) {
+              appId = localStorage.getItem('id');
+              if (!appId) {
+                const fp = await FingerprintJS.load();
+                const result = await fp.get();
+                appId = result.visitorId;
+                localStorage.setItem('id', appId);
+              }
+            }
             const newPrompt = {
                 prompt,
                 default: false,
                 isolated: false,
                 timeAdded: new Date(),
-                userId: user.displayName,
+                userId: appId,
                 order: prompts?.length || 0
             } as any;
             const docRef = await addDoc(collection(firestore, 'PROMPTS'), newPrompt);

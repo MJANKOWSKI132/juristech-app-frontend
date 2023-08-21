@@ -19,7 +19,7 @@ import {
 import { useAuth } from '../AuthProvider';
 import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
-import { addDoc, collection } from 'firebase/firestore';
+import { addDoc, collection, doc, setDoc } from 'firebase/firestore';
 import { auth, firestore } from '../firebase';
 import { updateProfile } from 'firebase/auth';
 import { EmailOutlined, Visibility, VisibilityOff, VisibilityOffOutlined, VisibilityOutlined } from '@material-ui/icons';
@@ -134,16 +134,16 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
     setLoading(true);
     try {
         const userCredentials = await signUp(username, password);
-        await updateProfile(userCredentials.user, {
-          displayName: userCredentials.user.uid
-        })
+        const now = new Date();
         const newUser = {
-          userId: userCredentials.user.uid,
-          deviceFcmToken: '',
+          appId: userCredentials.user.uid,
+          timeCreated: now,
+          timeLastModified: now,
           username,
           isAnonymous: false
         }
-        await addDoc(collection(firestore, 'USERS'), newUser);
+        const newUserDocRef = doc(firestore, 'USERS', userCredentials.user.uid);
+        await setDoc(newUserDocRef, newUser);
         onSubmit();
     } catch (error: any) {
         let errorStr = "Failed to register";

@@ -15,7 +15,7 @@ import NotificationsOutlinedIcon from '@material-ui/icons/NotificationsOutlined'
 import MoreIcon from '@material-ui/icons/MoreVert';
 import { MessagePayload, getToken, onMessage } from 'firebase/messaging';
 import { auth, firestore, messaging } from '../firebase';
-import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy, getDoc } from 'firebase/firestore';
+import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy, getDoc, setDoc } from 'firebase/firestore';
 import { Unsubscribe, User } from 'firebase/auth';
 import PopoutNotifications from './PopoutNotifications';
 import { IInAppNotification } from '../models/in-app-notification';
@@ -167,35 +167,57 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const updateFcmToken = async (user: User) => {
     if (!user)
       return;
-    const q = query(
-      collection(firestore, 'USERS'),
-      where('userId', '==', user.displayName),
-      limit(1)
-    )
-    const querySnapshot = await getDocs(q);
-    if (querySnapshot.empty) {
+    const existingUserDocRef = doc(firestore, 'USERS', user.uid);
+    const existingUserDoc = await getDoc(existingUserDocRef);
+    if (!existingUserDoc.exists) {
       const deviceFcmToken = await getToken(messaging, {
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })
+      const now = new Date();
+      let appId = user.uid as (string | null);
+      if (user.isAnonymous) {
+        appId = localStorage.getItem('id');
+        if (!appId) {
+          const fp = await FingerprintJS.load();
+          const result = await fp.get();
+          appId = result.visitorId;
+          localStorage.setItem('id', appId);
+        }
+      }
       const newUser = {
-        userId: user.displayName,
-        username: user.isAnonymous ? null : user.email,
+        appId,
         deviceFcmToken,
+        timeCreated: now,
+        timeLastModified: now,
         isAnonymous: user.isAnonymous
-      };
-      await addDoc(collection(firestore, 'USERS'), newUser)
+      } as any;
+      if (!user.isAnonymous && !!user.email)
+        newUser.email = user.email;
+      const newUserDocRef = doc(firestore, 'USERS', user.uid);
+      await setDoc(newUserDocRef, newUser);
     } else {
-      const docId = querySnapshot.docs[0].id;
-      const docRef = doc(firestore, 'USERS', docId);
-      const deviceFcmToken = await getToken(messaging, {
-        vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
-      })
-      await updateDoc(docRef, {
-        userId: user.displayName,
-        username: user.isAnonymous ? null : user.email,
-        deviceFcmToken,
-        isAnonymous: user.isAnonymous
-      })
+      // const deviceFcmToken = await getToken(messaging, {
+      //   vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
+      // })
+      // let appId = user.uid as (string | null);
+      // if (user.isAnonymous) {
+      //   appId = localStorage.getItem('id');
+      //   if (!appId) {
+      //     const fp = await FingerprintJS.load();
+      //     const result = await fp.get();
+      //     appId = result.visitorId;
+      //     localStorage.setItem('id', appId);
+      //   }
+      // }
+      // const newUser = {
+      //   appId,
+      //   deviceFcmToken,
+      //   timeLastModified: new Date(),
+      //   isAnonymous: user.isAnonymous
+      // } as any;
+      // if (!user.isAnonymous && !!user.email)
+      //   newUser.email = user.email;
+      // await updateDoc(existingUserDocRef, newUser)
     }
   }
 
@@ -203,9 +225,19 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     if (!user)
       return;
     try {
+      let appId = user.uid as (string | null);
+      if (user.isAnonymous) {
+        appId = localStorage.getItem('id');
+        if (!appId) {
+          const fp = await FingerprintJS.load();
+          const result = await fp.get();
+          appId = result.visitorId;
+          localStorage.setItem('id', appId);
+        }
+      }
       const q = query(
         collection(firestore, 'IN_APP_NOTIFICATIONS'),
-        where('userId', '==', user.displayName),
+        where('userId', '==', appId),
         where('read', '==', false),
         orderBy('timeDispatched', 'desc')
       );
@@ -264,9 +296,19 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const anyCaseStudyAnalysisInProgress = async (user: User | null) => {
     if (!user)
       return;
+    let appId = user.uid as (string | null);
+    if (user.isAnonymous) {
+      appId = localStorage.getItem('id');
+      if (!appId) {
+        const fp = await FingerprintJS.load();
+        const result = await fp.get();
+        appId = result.visitorId;
+        localStorage.setItem('id', appId);
+      }
+    }
     const q = query(
       collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), 
-      where('userId', '==', user.displayName), 
+      where('userId', '==', appId), 
       where('status', '==', 'IN_PROGRESS'),
       limit(1)
     );
@@ -321,7 +363,19 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       }
     }
 
-    dispatch<any>(getTheme(user.displayName!));
+    (async () => {
+      let appId = user.uid as (string | null);
+      if (user.isAnonymous) {
+        appId = localStorage.getItem('id');
+        if (!appId) {
+          const fp = await FingerprintJS.load();
+          const result = await fp.get();
+          appId = result.visitorId;
+          localStorage.setItem('id', appId);
+        }
+      }
+      dispatch<any>(getTheme(appId!));
+    })();
 
     retrieveNotifications(user);
     anyCaseStudyAnalysisInProgress(user).then(res => {

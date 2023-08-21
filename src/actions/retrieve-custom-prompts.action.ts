@@ -6,16 +6,26 @@ import { User } from 'firebase/auth';
 import formatDate from '../utils/format-date';
 import { IPrompt } from '../models/prompt';
 import showSnackbar from '../utils/show-snackbar';     
+import * as FingerprintJS from '@fingerprintjs/fingerprintjs';  
 
 export const retrieveCustomPrompts = (user: User) => async (dispatch: Dispatch<Actions>) => {
     dispatch({
         type: 'RETRIEVE_CUSTOM_PROMPTS_INITIATE'
     } as Actions)
     try {
-        console.log('retrieveCustomPrompts user: ', user);
+        let appId = user.uid as (string | null);
+        if (user.isAnonymous) {
+          appId = localStorage.getItem('id');
+          if (!appId) {
+            const fp = await FingerprintJS.load();
+            const result = await fp.get();
+            appId = result.visitorId;
+            localStorage.setItem('id', appId);
+          }
+        }
         const q = query(
             collection(firestore, 'PROMPTS'),
-            where('userId', '==', user.displayName),
+            where('userId', '==', appId),
             orderBy('order', 'asc')
         )
         const querySnapshot = await getDocs(q);

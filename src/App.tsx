@@ -28,6 +28,7 @@ import ArrowBackIosOutlinedIcon from '@material-ui/icons/ArrowBackIosOutlined';
 import ProtectedRoute from './components/ProtectedRoute';
 import ForgotPassword from './components/ForgotPassword';
 import ResetPassword from './components/ResetPassword';
+import * as FingerprintJS from '@fingerprintjs/fingerprintjs';      
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -132,8 +133,18 @@ const App = () => {
     } 
   }, [])
 
-  const toggleDarkMode = () => {
-    dispatch<any>(changeTheme(!darkMode, auth.currentUser!.displayName!))
+  const toggleDarkMode = async () => {
+    let appId = auth.currentUser!.uid as (string | null);
+    if (auth.currentUser!.isAnonymous) {
+      appId = localStorage.getItem('id');
+      if (!appId) {
+        const fp = await FingerprintJS.load();
+        const result = await fp.get();
+        appId = result.visitorId;
+        localStorage.setItem('id', appId);
+      }
+    }
+    dispatch<any>(changeTheme(!darkMode, appId!))
   }
 
   const [alignment, setAlignment] = React.useState<string | null>('login');

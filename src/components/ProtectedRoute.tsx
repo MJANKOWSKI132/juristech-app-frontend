@@ -15,8 +15,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, ...rest }) =>
       {...rest}
     >
       {
-        initialising || (user && !user.displayName) ? (
-          <div>{user ? JSON.stringify(user) : 'Loading...1'}</div>
+        initialising ? (
+          <div>{user ? JSON.stringify(user) : 'Loading...'}</div>
         ) : user ? (
           children
         ) : (
