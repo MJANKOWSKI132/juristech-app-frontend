@@ -139,9 +139,19 @@ const AnalysisHistory = () => {
             return;
         setLoading(true);
         try {
+            let appId = user.uid as (string | null);
+            if (user.isAnonymous) {
+              appId = localStorage.getItem('id');
+              if (!appId) {
+                const fp = await FingerprintJS.load();
+                const result = await fp.get();
+                appId = result.visitorId;
+                localStorage.setItem('id', appId);
+              }
+            }
             const q = query(
                 collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), 
-                where('userId', '==', user.displayName), 
+                where('userId', '==', appId), 
                 where('status', '==', 'COMPLETED'),
                 orderBy('timeStarted', 'desc')
                 // TODO: orderBy prompt order

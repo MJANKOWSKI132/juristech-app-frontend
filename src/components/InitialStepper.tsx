@@ -37,6 +37,7 @@ import SettingsOutlinedIcon from '@material-ui/icons/SettingsOutlined';
 import { DragDropContext, Draggable, DropResult, Droppable } from 'react-beautiful-dnd';
 import { generateRandomKey } from '../utils/generate-random-key';
 import { useAuth } from '../AuthProvider';
+import * as FingerprintJS from '@fingerprintjs/fingerprintjs';      
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -181,11 +182,21 @@ const InitialStepper = () => {
     } as Actions)
     let jobRequests = [] as IJobRequest[];
     try {
+      let appId = auth.currentUser!.uid as (string | null);
+      if (auth.currentUser!.isAnonymous) {
+        appId = localStorage.getItem('id');
+        if (!appId) {
+          const fp = await FingerprintJS.load();
+          const result = await fp.get();
+          appId = result.visitorId;
+          localStorage.setItem('id', appId);
+        }
+      }
       jobRequests.push({
         content: pageToSelectionMap[0].selectedContent,
         defaultCaseSummary: true,
         prompts: [],
-        userId: auth.currentUser!.displayName
+        userId: appId
       } as IJobRequest)
       if (prompts) {
         for (let i = 1; i <= prompts.length; ++i) {
@@ -198,7 +209,7 @@ const InitialStepper = () => {
               isolated: true,
               prompt: prompts[i - 1].prompt
             }],
-            userId: auth.currentUser!.displayName
+            userId: appId
           } as IJobRequest)
         }
       }
