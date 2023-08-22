@@ -8,7 +8,7 @@ interface ProtectedRouteProps extends RouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, ...rest }) => {
-  const { user, initialising, auth } = useAuth();
+  const { user, initialising } = useAuth();
 
   return (
     <Route
@@ -16,7 +16,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, ...rest }) =>
     >
       {
         initialising ? (
-          <div>{user ? JSON.stringify(user) : 'Loading...'}</div>
+          <div>Loading...</div>
         ) : user ? (
           children
         ) : (

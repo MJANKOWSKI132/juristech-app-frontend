@@ -99,20 +99,22 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     });
   }
 
-  async function sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
-
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged(async user => {
       if (!!user) {
-        setUser(user)
+        if (!user.isAnonymous) {
+          setUser(user)
+          if (initialising)
+            setInitialising(false);
+        }
       } else {
         let deviceFingerprintId = localStorage.getItem('id');
         if (!deviceFingerprintId) {
           const fp = await FingerprintJS.load();
           const result = await fp.get();
           deviceFingerprintId = result.visitorId;
+          localStorage.setItem('id', deviceFingerprintId);
+        } else {
           localStorage.setItem('id', deviceFingerprintId);
         }
 
@@ -126,10 +128,10 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
           isAnonymous: true
         })
         setUser(anonymousUserCredential.user)
+        if (initialising)
+          setInitialising(false);
       }
-      if (initialising) {
-        setInitialising(false);
-      }
+
     })
     return unsubscribe
   }, [])

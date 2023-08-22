@@ -18,6 +18,7 @@ const Upload: React.FC<UploadProps> = ({ setFile }) => {
                     clearOnUnmount={true}
                     filesLimit={1}
                     onDrop={onProceed}
+                    maxFileSize={100000000000}
                 />
             </div>
         </div>
