@@ -7,6 +7,9 @@ import { Timestamp } from 'firebase/firestore';
 import NotificationsOutlinedIcon from '@material-ui/icons/NotificationsOutlined';
 import DeleteOutlineOutlinedIcon from '@material-ui/icons/DeleteOutlineOutlined';
 import { Link, useHistory } from 'react-router-dom';
+import Lottie from 'react-lottie';
+import noNotificationsData from '../lottie/no-notifications.json';
+import { defaultOptions } from '../utils/default-lottie-options';
 interface PopoutNotificationsProps {
     notificationsMenuOpen: boolean;
     setNotificationsMenuOpen: (open: boolean) => void;
@@ -58,40 +61,53 @@ const PopoutNotifications: React.FC<PopoutNotificationsProps> = ({ notifications
                     </Tooltip>
                 </Box>
                 <Divider />
-                {notifications.map(notification => {
-                    const date = notification.timeDispatched instanceof Timestamp ? notification.timeDispatched.toDate() : notification.timeDispatched;
-                    return (
-                        <ListItem key={notification.id} className={classes.notificationItem}>
-                            <ListItemIcon>
-                                <NotificationsOutlinedIcon />
-                            </ListItemIcon>
-                            <ListItemText
-                                primary={
-                                    <>
-                                        {notification.content}
-                                        {
-                                            !!notification.link && 
-                                            <Button 
-                                                variant='outlined' 
-                                                onClick={() => {
-                                                    setNotificationsMenuOpen(false);
-                                                    history.push(notification.link!)
-                                                }} 
-                                                style={{ marginLeft: '10px' }}
-                                            >
-                                                View
-                                            </Button>
-                                        }
-                                    </>
-                                }
-                                secondary={formatDate(date)}
-                            />
-                            <Tooltip title="Mark as read?">
-                                <DeleteOutlineOutlinedIcon onClick={async () => await setNotificationToRead(notification.id)} className={classes.trashIcon} />
-                            </Tooltip>
-                        </ListItem>
-                    )
-                })}
+                {
+                    notifications && notifications.length > 0 ? 
+                    notifications.map(notification => {
+                        const date = notification.timeDispatched instanceof Timestamp ? notification.timeDispatched.toDate() : notification.timeDispatched;
+                        return (
+                            <ListItem key={notification.id} className={classes.notificationItem}>
+                                <ListItemIcon>
+                                    <NotificationsOutlinedIcon />
+                                </ListItemIcon>
+                                <ListItemText
+                                    primary={
+                                        <>
+                                            {notification.content}
+                                            {
+                                                !!notification.link && 
+                                                <Button 
+                                                    variant='outlined' 
+                                                    onClick={() => {
+                                                        setNotificationsMenuOpen(false);
+                                                        history.push(notification.link!)
+                                                    }} 
+                                                    style={{ marginLeft: '10px' }}
+                                                >
+                                                    View
+                                                </Button>
+                                            }
+                                        </>
+                                    }
+                                    secondary={formatDate(date)}
+                                />
+                                <Tooltip title="Mark as read?">
+                                    <DeleteOutlineOutlinedIcon onClick={async () => await setNotificationToRead(notification.id)} className={classes.trashIcon} />
+                                </Tooltip>
+                            </ListItem>
+                        )
+                    }) :
+                    <Box width="100%" height="100%" display="flex" justifyContent="center" alignItems="center" flexDirection='column'>
+                        <Lottie 
+                            isClickToPauseDisabled={true} 
+                            options={{...defaultOptions, animationData: noNotificationsData }} 
+                            width={600} 
+                        />
+                        <Typography style={{ textAlign: 'center' }} variant='h6'>
+                            No notifications yet
+                        </Typography>
+                    </Box>
+                }
             </List>
         </Drawer>
     )

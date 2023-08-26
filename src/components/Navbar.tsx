@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Tooltip, Box } from '@material-ui/core';
-import Brightness4OutlinedIcon from '@material-ui/icons/Brightness4Outlined';
-import Brightness7OutlinedIcon from '@material-ui/icons/Brightness7Outlined';
+import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Tooltip, Box, Button, Avatar } from '@material-ui/core';
+import WbSunnyOutlinedIcon from '@material-ui/icons/WbSunnyOutlined';
+import Brightness2OutlinedIcon from '@material-ui/icons/Brightness2Outlined';
 import { makeStyles, alpha } from '@material-ui/core/styles';
 import { useAuth } from '../AuthProvider';
 import InputBase from '@material-ui/core/InputBase';
@@ -9,7 +9,6 @@ import Badge from '@material-ui/core/Badge';
 import MenuItem from '@material-ui/core/MenuItem';
 import Menu from '@material-ui/core/Menu';
 import SearchIcon from '@material-ui/icons/Search';
-import AccountCircleOutlinedIcon from '@material-ui/icons/AccountCircleOutlined';
 import MailIcon from '@material-ui/icons/Mail';
 import NotificationsOutlinedIcon from '@material-ui/icons/NotificationsOutlined';
 import MoreIcon from '@material-ui/icons/MoreVert';
@@ -28,6 +27,10 @@ import { changeTheme } from '../actions/change-theme.action';
 import { getTheme } from '../actions/get-theme.action';
 import { useHistory } from 'react-router-dom';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';     
+import EmailOutlinedIcon from '@material-ui/icons/EmailOutlined';
+import DeviceUnknownOutlinedIcon from '@material-ui/icons/DeviceUnknownOutlined';
+import Divider from '@material-ui/core/Divider';
+import { deepPurple } from '@material-ui/core/colors';
 
 type NavbarProps = {
   darkMode: boolean;
@@ -102,6 +105,10 @@ const useStyles = makeStyles((theme) => ({
       [theme.breakpoints.up('md')]: {
         display: 'none',
       },
+    },
+    purple: {
+      color: theme.palette.getContrastText(deepPurple[500]),
+      backgroundColor: deepPurple[500],
     }
 }));
 
@@ -162,6 +169,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
 
   const handleNotificationsMenuOpen = () => {
     setNotificationsMenuOpen(!notificationsMenuOpen);
+    setMobileMoreAnchorEl(null);
   };
 
   const updateFcmToken = async (user: User) => {
@@ -420,6 +428,8 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       open={isMenuOpen}
       onClose={handleMenuClose}
     >
+      {user && <MenuItem disabled>{user.email}</MenuItem>}
+      <Divider />
       <MenuItem onClick={handleMenuClose}>Profile</MenuItem>
       <MenuItem onClick={handleMenuClose}>My account</MenuItem>
       <MenuItem onClick={handleLogout}>Logout</MenuItem>
@@ -437,17 +447,9 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       open={isMobileMenuOpen}
       onClose={handleMobileMenuClose}
     >
-      <MenuItem>
-        <IconButton aria-label="show 4 new mails" style={{color: darkMode ? 'white' : 'black'}}>
-          <Badge badgeContent={4}>
-            <MailIcon />
-          </Badge>
-        </IconButton>
-        <p>Messages</p>
-      </MenuItem>
       <MenuItem onClick={handleNotificationsMenuOpen}>
         <IconButton aria-label="show 11 new notifications">
-          <Badge badgeContent={11} style={{color: darkMode ? 'white' : 'black'}}>
+          <Badge badgeContent={notifications.length} style={{color: darkMode ? 'white' : 'black'}}>
             <NotificationsOutlinedIcon />
           </Badge>
         </IconButton>
@@ -459,16 +461,19 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           notifications={notifications}
           setNotificationToRead={setNotificationToRead}
       />
-      <MenuItem onClick={handleProfileMenuOpen}>
-        <IconButton
-          aria-label="account of current user"
-          aria-controls="primary-search-account-menu"
-          aria-haspopup="true"
-        >
-          <AccountCircleOutlinedIcon />
-        </IconButton>
-        <p>Profile</p>
-      </MenuItem>
+      {
+        user && !user.isAnonymous &&
+        <MenuItem onClick={handleProfileMenuOpen}>
+          <IconButton
+            aria-label="account of current user"
+            aria-controls="primary-search-account-menu"
+            aria-haspopup="true"
+          >
+            <Avatar className={classes.purple}>{user.email!.substring(0, 1).toUpperCase()}</Avatar>
+          </IconButton>
+          <p>Profile</p>
+        </MenuItem>
+      }
     </Menu>
   );
 
@@ -506,35 +511,72 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           }
           <Tooltip title={darkMode ? "Light mode" : "Dark mode"}>
             <IconButton classes={{root: classes.listItemText}} onClick={toggleDarkMode}>
-              {darkMode ? <Brightness7OutlinedIcon /> : <Brightness4OutlinedIcon />}
+              {darkMode ? <WbSunnyOutlinedIcon /> : <Brightness2OutlinedIcon />}
             </IconButton>
           </Tooltip>
+          <Tooltip title="Notifications">
+            <IconButton style={{color: darkMode ? 'white' : 'black'}} onClick={handleNotificationsMenuOpen}>
+              <Badge badgeContent={notifications.length}>
+                <NotificationsOutlinedIcon />
+              </Badge>
+            </IconButton>
+          </Tooltip>
+          <PopoutNotifications 
+            notificationsMenuOpen={notificationsMenuOpen} 
+            setNotificationsMenuOpen={setNotificationsMenuOpen}
+            notifications={notifications}
+            setNotificationToRead={setNotificationToRead}
+          />
           <div className={classes.sectionDesktop}>
-              <Tooltip title="Notifications">
-                <IconButton style={{color: darkMode ? 'white' : 'black'}} onClick={handleNotificationsMenuOpen}>
-                  <Badge badgeContent={notifications.length}>
-                    <NotificationsOutlinedIcon />
-                  </Badge>
-                </IconButton>
-              </Tooltip>
-              <PopoutNotifications 
-                notificationsMenuOpen={notificationsMenuOpen} 
-                setNotificationsMenuOpen={setNotificationsMenuOpen}
-                notifications={notifications}
-                setNotificationToRead={setNotificationToRead}
-              />
-              <Tooltip title="Profile">
-                <IconButton
-                  edge="end"
-                  aria-label="account of current user"
-                  aria-controls={menuId}
-                  aria-haspopup="true"
-                  onClick={handleProfileMenuOpen}
-                  style={{color: darkMode ? 'white' : 'black'}}
+              {
+                user && !user.isAnonymous &&
+                <Tooltip title="Profile">
+                  <IconButton
+                    edge="end"
+                    aria-label="account of current user"
+                    aria-controls={menuId}
+                    aria-haspopup="true"
+                    onClick={handleProfileMenuOpen}
+                    style={{color: darkMode ? 'white' : 'black'}}
+                  >
+                    <Avatar className={classes.purple}>{user.email!.substring(0, 1).toUpperCase()}</Avatar>
+                  </IconButton>
+                </Tooltip>
+              }
+              {
+                user && user.isAnonymous &&
+                <Tooltip title="You are in anonymous mode">
+                  <IconButton
+                    edge="end"
+                    aria-label="Anonymous mode"
+                    aria-controls={menuId}
+                    aria-haspopup="true"
+                    style={{color: darkMode ? 'white' : 'black', cursor: 'default'}}
+                    disableRipple
+                    onClick={e => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                  >
+                    <DeviceUnknownOutlinedIcon />
+                  </IconButton>
+                </Tooltip>
+              }
+              {
+                user && user.isAnonymous &&
+                <Button
+                  variant="outlined"
+                  color="default"
+                  fullWidth
+                  style={{
+                    marginLeft: '20px'
+                  }}
+                  startIcon={<EmailOutlinedIcon />}
+                  onClick={() => window.location.replace('/login?alignment=register')}
                 >
-                  <AccountCircleOutlinedIcon />
-                </IconButton>
-              </Tooltip>
+                  Register
+                </Button>
+              }
             </div>
             <div className={classes.sectionMobile}>
               <IconButton

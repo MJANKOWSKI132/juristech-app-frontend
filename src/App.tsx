@@ -109,9 +109,15 @@ const App = () => {
   });
 
   useEffect(() => {
-    if (!initialising && user) {
-      getIdToken(user, true);
-      reload(user)
+    if (!initialising) {
+      const queryString = window.location.search;
+      const params = new URLSearchParams(queryString);
+      if (!params.has('alignment'))
+          return;
+      const queryParamAlignment = params.get('alignment');
+      if (queryParamAlignment !== 'login' && queryParamAlignment !== 'register')
+        return;
+      setAlignment(queryParamAlignment);
     }
   }, [initialising])
 
@@ -177,7 +183,7 @@ const App = () => {
                 options={{...defaultOptions, animationData: emailVerificationLottieData}} 
                 width={600} 
                 height={300}
-          />
+            />
             <Typography variant="h6" style={{ textAlign: 'center' }}>
                 We've sent you an email to verify your account
             </Typography>
