@@ -12,7 +12,7 @@ import SearchIcon from '@material-ui/icons/Search';
 import MailIcon from '@material-ui/icons/Mail';
 import NotificationsOutlinedIcon from '@material-ui/icons/NotificationsOutlined';
 import MoreIcon from '@material-ui/icons/MoreVert';
-import { MessagePayload, getToken, onMessage } from 'firebase/messaging';
+import { MessagePayload, deleteToken, getToken, onMessage } from 'firebase/messaging';
 import { auth, firestore, messaging } from '../firebase';
 import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy, getDoc, setDoc } from 'firebase/firestore';
 import { Unsubscribe, User } from 'firebase/auth';
@@ -181,6 +181,16 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       const deviceFcmToken = await getToken(messaging, {
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })
+      // if (deviceFcmToken) {
+      //   try {
+      //     const deletionSuccess = await deleteToken(messaging);
+      //     if (!deletionSuccess)
+      //       throw new Error('Error, failed to delete messaging token');
+      //     console.log('Successfully deleted messaging token')
+      //   } catch (err: any) {
+      //     console.error(err);
+      //   }
+      // }
       const now = new Date();
       let appId = user.uid as (string | null);
       if (user.isAnonymous) {
@@ -204,28 +214,38 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       const newUserDocRef = doc(firestore, 'USERS', user.uid);
       await setDoc(newUserDocRef, newUser);
     } else {
-      // const deviceFcmToken = await getToken(messaging, {
-      //   vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
-      // })
-      // let appId = user.uid as (string | null);
-      // if (user.isAnonymous) {
-      //   appId = localStorage.getItem('id');
-      //   if (!appId) {
-      //     const fp = await FingerprintJS.load();
-      //     const result = await fp.get();
-      //     appId = result.visitorId;
-      //     localStorage.setItem('id', appId);
+      const deviceFcmToken = await getToken(messaging, {
+        vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
+      })
+      // if (deviceFcmToken) {
+      //   try {
+      //     const deletionSuccess = await deleteToken(messaging);
+      //     if (!deletionSuccess)
+      //       throw new Error('Error, failed to delete messaging token');
+      //     console.log('Successfully deleted messaging token')
+      //   } catch (err: any) {
+      //     console.error(err);
       //   }
       // }
-      // const newUser = {
-      //   appId,
-      //   deviceFcmToken,
-      //   timeLastModified: new Date(),
-      //   isAnonymous: user.isAnonymous
-      // } as any;
-      // if (!user.isAnonymous && !!user.email)
-      //   newUser.email = user.email;
-      // await updateDoc(existingUserDocRef, newUser)
+      let appId = user.uid as (string | null);
+      if (user.isAnonymous) {
+        appId = localStorage.getItem('id');
+        if (!appId) {
+          const fp = await FingerprintJS.load();
+          const result = await fp.get();
+          appId = result.visitorId;
+          localStorage.setItem('id', appId);
+        }
+      }
+      const newUser = {
+        appId,
+        deviceFcmToken,
+        timeLastModified: new Date(),
+        isAnonymous: user.isAnonymous
+      } as any;
+      if (!user.isAnonymous && !!user.email)
+        newUser.email = user.email;
+      await updateDoc(existingUserDocRef, newUser)
     }
   }
 
@@ -314,15 +334,23 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         localStorage.setItem('id', appId);
       }
     }
-    const q = query(
+    const queryInProgress = query(
       collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), 
       where('userId', '==', appId), 
       where('status', '==', 'IN_PROGRESS'),
       limit(1)
     );
-    const querySnapshot = await getDocs(q);
-    if (querySnapshot.empty)
+    const querySnapshotInProgress = await getDocs(queryInProgress);
+    const queryPending = query(
+      collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), 
+      where('userId', '==', appId), 
+      where('status', '==', 'PENDING'),
+      limit(1)
+    );
+    const querySnapshotPending = await getDocs(queryPending);
+    if (querySnapshotInProgress.empty && querySnapshotPending.empty)
       return null;
+    const querySnapshot = querySnapshotInProgress.empty ? querySnapshotPending : querySnapshotInProgress;
     const nonLinked = querySnapshot.docs.map(doc => doc.data()).filter(data => !!!data.linkId);
     if (nonLinked?.length === 0)
       return null;
@@ -396,6 +424,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     })
     const checkCaseStudyInterval = setInterval(() => {
       anyCaseStudyAnalysisInProgress(user).then(res => {
+        console.log(res);
         if (!res) {
           dispatch({
             type: 'FINISH_CASE_STUDY_ANALYSIS'

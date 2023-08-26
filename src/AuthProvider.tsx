@@ -108,22 +108,16 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
           setInitialising(false);
         return;
       }
-      if (!user.isAnonymous) {
-        setUser(user);
-        if (initialising)
-          setInitialising(false);
-      } else {
-        try {
-          const userDocRef = doc(firestore, 'USERS', user.uid);
-          const userDoc = await getDoc(userDocRef);
-          if (userDoc.exists()) {
-            setUser(user);
-            if (initialising)
-              setInitialising(false);
-          }
-        } catch (error: any) {
-          console.error(error);
+      try {
+        const userDocRef = doc(firestore, 'USERS', user.uid);
+        const userDoc = await getDoc(userDocRef);
+        if (userDoc.exists()) {
+          setUser(user);
+          if (initialising)
+            setInitialising(false);
         }
+      } catch (error: any) {
+        console.error(error);
       }
     })
     return unsubscribe

@@ -19,7 +19,7 @@ import {
 import { useAuth } from '../AuthProvider';
 import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
-import { addDoc, collection, doc, setDoc } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, firestore } from '../firebase';
 import { updateProfile } from 'firebase/auth';
 import { EmailOutlined, Visibility, VisibilityOff, VisibilityOffOutlined, VisibilityOutlined } from '@material-ui/icons';
@@ -59,7 +59,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  const { signUp, signInWithGoogle } = useAuth();
+  const { signUp, signInWithGoogle, setInitialising, setUser } = useAuth();
   const history = useHistory();
   const [usernameError, setUsernameError] = useState(false);
   const [passwordError, setPasswordError] = useState(false);
@@ -139,7 +139,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
           appId: userCredentials.user.uid,
           timeCreated: now,
           timeLastModified: now,
-          username,
+          email: userCredentials.user.email,
           isAnonymous: false
         }
         const newUserDocRef = doc(firestore, 'USERS', userCredentials.user.uid);
@@ -167,8 +167,32 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
     event.preventDefault();
     setLoading(true);
     try {
-      await signInWithGoogle();
+      const userCredential = await signInWithGoogle();
+
+      const newUserDocRef = doc(firestore, 'USERS', userCredential.user.uid);
+      try {
+        const matchingNewUserDoc = await getDoc(newUserDocRef);
+        if (matchingNewUserDoc.exists()) {
+          history.push('/app/upload');
+          return;
+        }
+      } catch (retrieveUserDocError: any) {
+        
+      }
+      setInitialising(true);
+      const now = new Date();
+      const newUser = {
+        appId: userCredential.user.uid,
+        timeCreated: now,
+        timeLastModified: now,
+        email: userCredential.user.email,
+        isAnonymous: false
+      }
+      await setDoc(newUserDocRef, newUser);
+      setUser(userCredential.user);
+      setInitialising(false);
       history.push("/app/upload");
+
     } catch (error: any) {
       console.error(error);
     } finally {

@@ -23,7 +23,7 @@ import { applyActionCode, signInAnonymously } from 'firebase/auth';
 import showSnackbar from '../utils/show-snackbar';
 import DeviceUnknownOutlinedIcon from '@material-ui/icons/DeviceUnknownOutlined';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs'; 
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { firestore } from '../firebase';
 
 const useStyles = makeStyles((theme) => ({
@@ -162,8 +162,32 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
     event.stopPropagation();
     setLoading(true);
     try {
-      await signInWithGoogle();
+      const userCredential = await signInWithGoogle();
+
+      const newUserDocRef = doc(firestore, 'USERS', userCredential.user.uid);
+      try {
+        const matchingNewUserDoc = await getDoc(newUserDocRef);
+        if (matchingNewUserDoc.exists()) {
+          history.push('/app/upload');
+          return;
+        }
+      } catch (retrieveUserDocError: any) {
+
+      }
+      setInitialising(true);
+      const now = new Date();
+      const newUser = {
+        appId: userCredential.user.uid,
+        timeCreated: now,
+        timeLastModified: now,
+        email: userCredential.user.email,
+        isAnonymous: false
+      }
+      await setDoc(newUserDocRef, newUser);
+      setUser(userCredential.user);
+      setInitialising(false);
       history.push("/app/upload");
+
     } catch (error: any) {
       console.error(error);
     } finally {
