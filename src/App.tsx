@@ -128,7 +128,7 @@ const App = () => {
       setSnackbarSeverity(severity);
       setShowSnackbarUndo(showUndo);
       setSnackbarUndo(undoFunction || null);
-      setAutoHideDuration(autoHideDuration || 4000)
+      setAutoHideDuration(autoHideDuration || 2000)
     })
     const darkModeLocalStore = localStorage.getItem('darkMode');
     if (!!darkModeLocalStore) {

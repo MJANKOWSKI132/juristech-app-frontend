@@ -525,7 +525,7 @@ const InitialStepper = () => {
                             secondary={pageToSelectionMap[index + 1]?.selectedPages?.length > 0 ? `Pages ${pageToSelectionMap[index + 1]!.selectedPages.sort((a, b) => a - b)!.join(', ')}` : 'No pages selected'} 
                           />
                           {
-                            index === currentSelectedPrompt && pageToSelectionMap[index + 1]?.selectedPages?.length > 0 &&
+                            prompts.length > 1 && index === currentSelectedPrompt && pageToSelectionMap[index + 1]?.selectedPages?.length > 0 &&
                             <IconButton edge="end" aria-label="apply" onClick={applyPageSelectionToAll}>
                               <Tooltip title="Apply page selection to all">
                                   <ImportExportOutlinedIcon />

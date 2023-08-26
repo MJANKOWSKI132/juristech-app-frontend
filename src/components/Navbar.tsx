@@ -172,9 +172,29 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     setMobileMoreAnchorEl(null);
   };
 
+  const deleteFirebaseMessagingDB = () => {
+    return new Promise((resolve, reject) => {
+      const dbDeleteRequest = window.indexedDB.deleteDatabase("firebase-messaging-database");
+  
+      dbDeleteRequest.onerror = (event) => {
+        reject(new Error("Error deleting firebase-messaging-database"));
+      };
+  
+      dbDeleteRequest.onsuccess = (event) => {
+        resolve(true);
+      };
+    });
+  };
+
   const updateFcmToken = async (user: User) => {
     if (!user)
       return;
+    try {
+      await deleteFirebaseMessagingDB();
+    } catch (error) {
+      console.error("Error deleting firebase-messaging-database:", error);
+      return; // Decide if you want to exit the function on error or not.
+    }
     const existingUserDocRef = doc(firestore, 'USERS', user.uid);
     const existingUserDoc = await getDoc(existingUserDocRef);
     if (!existingUserDoc.exists()) {

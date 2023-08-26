@@ -1,7 +1,6 @@
 import React from 'react';
 import { Drawer, List, ListItem, ListItemIcon, ListItemText } from '@material-ui/core';
-import { Add, History  } from '@material-ui/icons';
-import HomeOutlinedIcon from '@material-ui/icons/HomeOutlined';
+import { History  } from '@material-ui/icons';
 import InfoOutlinedIcon from '@material-ui/icons/InfoOutlined';
 import ContactMailOutlinedIcon from '@material-ui/icons/ContactMailOutlined';
 import { Link, useLocation } from 'react-router-dom';
@@ -11,6 +10,9 @@ import Divider from '@material-ui/core/Divider';
 import IconButton from '@material-ui/core/IconButton';
 import ChevronLeftIcon from '@material-ui/icons/ChevronLeft';
 import ChevronRightIcon from '@material-ui/icons/ChevronRight';
+import ImageSearchOutlinedIcon from '@material-ui/icons/ImageSearchOutlined';
+import HelpOutlineOutlinedIcon from '@material-ui/icons/HelpOutlineOutlined';
+import QuestionAnswerOutlinedIcon from '@material-ui/icons/QuestionAnswerOutlined';
 
 const drawerWidth = 230;
 
@@ -114,15 +116,15 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
       <List>
         <ListItem style={{borderLeft: isTabSelected("/app/upload") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} button selected={isTabSelected("/app/upload")} className={classes.sidebarTab} component={Link} to="/app/upload">
           <ListItemIcon classes={{root: classes.listItemText}}>
-            <HomeOutlinedIcon />
+            <ImageSearchOutlinedIcon />
           </ListItemIcon>
-          <ListItemText classes={{primary: classes.listItemText}} primary="Home" />
+          <ListItemText classes={{primary: classes.listItemText}} primary="PDF Analysis" />
         </ListItem>
         <ListItem style={{borderLeft: isTabSelected("/app/prompts") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} selected={isTabSelected("/app/prompts")} className={classes.sidebarTab} button component={Link} to="/app/prompts">
           <ListItemIcon classes={{root: classes.listItemText}}>
-            <Add/>
+            <HelpOutlineOutlinedIcon />
           </ListItemIcon>
-          <ListItemText classes={{primary: classes.listItemText}} primary="Add" />
+          <ListItemText classes={{primary: classes.listItemText}} primary="Custom Prompts" />
         </ListItem>
         <ListItem style={{borderLeft: isTabSelected("/app/about") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} selected={isTabSelected("/app/about")} className={classes.sidebarTab} button component={Link} to="/app/about">
           <ListItemIcon classes={{root: classes.listItemText}}>
@@ -136,11 +138,17 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="Contact" />
         </ListItem>
+        <ListItem style={{borderLeft: isTabSelected("/app/chat") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/chat")} button component={Link} to="/app/chat">
+          <ListItemIcon classes={{root: classes.listItemText}}>
+            <QuestionAnswerOutlinedIcon />
+          </ListItemIcon>
+          <ListItemText classes={{primary: classes.listItemText}} primary="Chat with PDF" />
+        </ListItem>
         <ListItem style={{borderLeft: isTabSelected("/app/history") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/history")} button component={Link} to="/app/history">
           <ListItemIcon classes={{root: classes.listItemText}}>
             <History />
           </ListItemIcon>
-          <ListItemText classes={{primary: classes.listItemText}} primary="History" />
+          <ListItemText classes={{primary: classes.listItemText}} primary="Analysis History" />
         </ListItem>
       </List>
     </Drawer>

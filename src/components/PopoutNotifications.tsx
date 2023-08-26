@@ -10,6 +10,7 @@ import { Link, useHistory } from 'react-router-dom';
 import Lottie from 'react-lottie';
 import noNotificationsData from '../lottie/no-notifications.json';
 import { defaultOptions } from '../utils/default-lottie-options';
+import ErrorOutlinedIcon from '@material-ui/icons/ErrorOutlined';
 interface PopoutNotificationsProps {
     notificationsMenuOpen: boolean;
     setNotificationsMenuOpen: (open: boolean) => void;
@@ -68,7 +69,7 @@ const PopoutNotifications: React.FC<PopoutNotificationsProps> = ({ notifications
                         return (
                             <ListItem key={notification.id} className={classes.notificationItem}>
                                 <ListItemIcon>
-                                    <NotificationsOutlinedIcon />
+                                    {notification.status === 'FAILED' ? <ErrorOutlinedIcon color='error' /> : <NotificationsOutlinedIcon />}
                                 </ListItemIcon>
                                 <ListItemText
                                     primary={
