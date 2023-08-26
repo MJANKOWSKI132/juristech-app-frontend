@@ -193,7 +193,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       await deleteFirebaseMessagingDB();
     } catch (error) {
       console.error("Error deleting firebase-messaging-database:", error);
-      return; // Decide if you want to exit the function on error or not.
+      return;
     }
     const existingUserDocRef = doc(firestore, 'USERS', user.uid);
     const existingUserDoc = await getDoc(existingUserDocRef);

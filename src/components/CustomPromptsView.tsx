@@ -405,9 +405,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                             className={snapshot.isDragging ? classes.draggingListItem : classes.promptDraggableItem} 
                                                         >
                                                             <ListItemAvatar>
-                                                                <Avatar>
-                                                                    <HelpOutlineOutlinedIcon />
-                                                                </Avatar>
+                                                                <HelpOutlineOutlinedIcon />
                                                             </ListItemAvatar>
                                                             <ListItemText primary={prompt.prompt} secondary={`Added: ${prompt.timeAddedStr}`} />
                                                             <IconButton edge="end" aria-label="delete" onClick={() => initiateEdit(prompt)}>

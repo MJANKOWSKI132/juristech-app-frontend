@@ -39,7 +39,6 @@ const GenericSnackbar: React.FC<GenericSnackbarProps> = ({
     if (reason === 'clickaway') {
       return;
     }
-
     setOpen(false);
   };
 
