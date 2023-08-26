@@ -20,11 +20,12 @@ import { useAuth } from '../AuthProvider';
 import { Link, useHistory } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import { addDoc, collection, doc, getDoc, setDoc } from 'firebase/firestore';
-import { auth, firestore } from '../firebase';
+import { auth, firestore, functions } from '../firebase';
 import { updateProfile } from 'firebase/auth';
 import { EmailOutlined, Visibility, VisibilityOff, VisibilityOffOutlined, VisibilityOutlined } from '@material-ui/icons';
 import GoogleIcon from '../icons/GoogleIcon';
 import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
+import { httpsCallable } from 'firebase/functions';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -133,7 +134,36 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
     }
     setLoading(true);
     try {
+        const isAnonymousUserCurrentlyLoggedIn = user && user.isAnonymous;
+        let anonymousUserId = '';
+        let anonymousUserAppId = '';
+        if (isAnonymousUserCurrentlyLoggedIn) {
+          const newUserDocRef = doc(firestore, 'USERS', user.uid);
+          try {
+            const matchingNewUserDoc = await getDoc(newUserDocRef);
+            if (!matchingNewUserDoc.exists())
+              throw new Error( `No such user document exists with ID: ${user.uid}`);
+            anonymousUserId = user.uid;
+            anonymousUserAppId = matchingNewUserDoc.data()!.appId;
+          } catch (retrieveAnonymousUserDocError: any) {
+            console.error('Error whilst retrieving anonymous user doc: ', retrieveAnonymousUserDocError);
+          }
+        }
+
         const userCredentials = await signUp(username, password);
+
+        if (isAnonymousUserCurrentlyLoggedIn) {
+          try {
+            const mergeAnonymousUserResponse = await httpsCallable(functions, 'mergeAnonymousAccountWithNewlyRegisteredUser')({
+              anonymousUserId, 
+              appId: anonymousUserAppId
+            })
+            console.log(mergeAnonymousUserResponse);
+          } catch (mergeAnonymousUserError: any) {
+            console.error(mergeAnonymousUserError);
+          }
+        }
+
         const now = new Date();
         const newUser = {
           appId: userCredentials.user.uid,
@@ -159,14 +189,31 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
         setUsernameError(true);
         setPasswordError(true);
         setConfirmPasswordError(false);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const handleSignupWithGoogle = async (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
     event.preventDefault();
     setLoading(true);
     try {
+      const isAnonymousUserCurrentlyLoggedIn = user && user.isAnonymous;
+      let anonymousUserId = '';
+      let anonymousUserAppId = '';
+      if (isAnonymousUserCurrentlyLoggedIn) {
+        const newUserDocRef = doc(firestore, 'USERS', user.uid);
+        try {
+          const matchingNewUserDoc = await getDoc(newUserDocRef);
+          if (!matchingNewUserDoc.exists())
+            throw new Error( `No such user document exists with ID: ${user.uid}`);
+          anonymousUserId = user.uid;
+          anonymousUserAppId = matchingNewUserDoc.data()!.appId;
+        } catch (retrieveAnonymousUserDocError: any) {
+          console.error('Error whilst retrieving anonymous user doc: ', retrieveAnonymousUserDocError);
+        }
+      }
+
       const userCredential = await signInWithGoogle();
 
       const newUserDocRef = doc(firestore, 'USERS', userCredential.user.uid);
@@ -179,7 +226,21 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
       } catch (retrieveUserDocError: any) {
         
       }
+      
       setInitialising(true);
+      if (isAnonymousUserCurrentlyLoggedIn) {
+        try {
+          const mergeAnonymousUserResponse = await httpsCallable(functions, 'mergeAnonymousAccountWithNewlyRegisteredUser')({
+            anonymousUserId, 
+            appId: anonymousUserAppId
+          })
+          console.log(mergeAnonymousUserResponse);
+        } catch (mergeAnonymousUserError: any) {
+          console.error(mergeAnonymousUserError);
+        }
+      }
+      
+
       const now = new Date();
       const newUser = {
         appId: userCredential.user.uid,

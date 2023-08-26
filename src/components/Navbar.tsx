@@ -181,16 +181,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       const deviceFcmToken = await getToken(messaging, {
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })
-      // if (deviceFcmToken) {
-      //   try {
-      //     const deletionSuccess = await deleteToken(messaging);
-      //     if (!deletionSuccess)
-      //       throw new Error('Error, failed to delete messaging token');
-      //     console.log('Successfully deleted messaging token')
-      //   } catch (err: any) {
-      //     console.error(err);
-      //   }
-      // }
       const now = new Date();
       let appId = user.uid as (string | null);
       if (user.isAnonymous) {
@@ -217,16 +207,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       const deviceFcmToken = await getToken(messaging, {
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })
-      // if (deviceFcmToken) {
-      //   try {
-      //     const deletionSuccess = await deleteToken(messaging);
-      //     if (!deletionSuccess)
-      //       throw new Error('Error, failed to delete messaging token');
-      //     console.log('Successfully deleted messaging token')
-      //   } catch (err: any) {
-      //     console.error(err);
-      //   }
-      // }
       let appId = user.uid as (string | null);
       if (user.isAnonymous) {
         appId = localStorage.getItem('id');
@@ -424,7 +404,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     })
     const checkCaseStudyInterval = setInterval(() => {
       anyCaseStudyAnalysisInProgress(user).then(res => {
-        console.log(res);
         if (!res) {
           dispatch({
             type: 'FINISH_CASE_STUDY_ANALYSIS'
