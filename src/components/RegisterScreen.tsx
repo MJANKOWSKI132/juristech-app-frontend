@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import {
   Box,
   Button,
+  Checkbox,
   Container,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   Divider,
+  FormControlLabel,
   Grid,
   IconButton,
   InputAdornment,
@@ -77,6 +79,12 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
   const handleClickShowPassword = () => setShowPassword(prev => !prev);
   const handleClickShowConfirmPassword = () => setShowConfirmPassword(prev => !prev);
   
+  const [mergeAnonymousAccountChecked, setMergeAnonymousAccountChecked] = useState(true);
+
+  const handleMergeAnonymousAccountCheckedChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setMergeAnonymousAccountChecked(event.target.checked);
+  };
+
   const { user } = useAuth();
 
   const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -134,7 +142,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
     }
     setLoading(true);
     try {
-        const isAnonymousUserCurrentlyLoggedIn = user && user.isAnonymous;
+        const isAnonymousUserCurrentlyLoggedIn = user && user.isAnonymous && mergeAnonymousAccountChecked;
         let anonymousUserId = '';
         let anonymousUserAppId = '';
         if (isAnonymousUserCurrentlyLoggedIn) {
@@ -198,7 +206,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
     event.preventDefault();
     setLoading(true);
     try {
-      const isAnonymousUserCurrentlyLoggedIn = user && user.isAnonymous;
+      const isAnonymousUserCurrentlyLoggedIn = user && user.isAnonymous && mergeAnonymousAccountChecked;
       let anonymousUserId = '';
       let anonymousUserAppId = '';
       if (isAnonymousUserCurrentlyLoggedIn) {
@@ -352,6 +360,23 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
         </Button>
         <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} onProceed={() => setModalOpen(false)} />
       </Box>
+      {
+        user && user.isAnonymous &&
+        <Box display='flex' justifyContent='center' alignItems='center'>
+          <FormControlLabel
+            style={{ marginRight: '0px', marginTop: '20px' }}
+            control={
+              <Checkbox
+                checked={mergeAnonymousAccountChecked}
+                onChange={handleMergeAnonymousAccountCheckedChange}
+                name="mergeAnonymousChecked"
+                color="primary"
+              />
+            }
+            label="Merge anonymous account?"
+          />
+        </Box>
+    }
     </Container>
   );
 };
