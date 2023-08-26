@@ -202,7 +202,7 @@ const App = () => {
       <Router>
         <Switch>
           <Route path="/login">
-            <Box display="flex" justifyContent="center" height="100vh" marginTop="40vh">
+            <Box display="flex" justifyContent="center" height="100vh" marginTop="30vh">
               <Box width="444px">
                 <ToggleButtonGroup
                   value={alignment}

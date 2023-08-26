@@ -49,6 +49,8 @@ export interface AuthContextModel {
   signInWithGoogle: () => Promise<UserCredential>;
   initialising: boolean;
   forgotPassword: (email: string) => Promise<void>;
+  setUser: (user: User | null) => void;
+  setInitialising: (init: boolean) => void;
 }
 
 export const AuthContext = React.createContext<AuthContextModel>(
@@ -101,37 +103,28 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
 
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged(async user => {
-      if (!!user) {
-        if (!user.isAnonymous) {
-          setUser(user)
-          if (initialising)
-            setInitialising(false);
-        }
-      } else {
-        let deviceFingerprintId = localStorage.getItem('id');
-        if (!deviceFingerprintId) {
-          const fp = await FingerprintJS.load();
-          const result = await fp.get();
-          deviceFingerprintId = result.visitorId;
-          localStorage.setItem('id', deviceFingerprintId);
-        } else {
-          localStorage.setItem('id', deviceFingerprintId);
-        }
-
-        const anonymousUserCredential = await signInAnonymously(auth);
-        const newUserDocRef = doc(firestore, 'USERS', anonymousUserCredential.user.uid);
-        const now = new Date();
-        await setDoc(newUserDocRef, {
-          appId: deviceFingerprintId,
-          timeCreated: now,
-          timeLastModified: now,
-          isAnonymous: true
-        })
-        setUser(anonymousUserCredential.user)
+      if (!user) {
         if (initialising)
           setInitialising(false);
+        return;
       }
-
+      if (!user.isAnonymous) {
+        setUser(user);
+        if (initialising)
+          setInitialising(false);
+      } else {
+        try {
+          const userDocRef = doc(firestore, 'USERS', user.uid);
+          const userDoc = await getDoc(userDocRef);
+          if (userDoc.exists()) {
+            setUser(user);
+            if (initialising)
+              setInitialising(false);
+          }
+        } catch (error: any) {
+          console.error(error);
+        }
+      }
     })
     return unsubscribe
   }, [])
@@ -145,7 +138,9 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     signOutUser,
     signInWithGoogle,
     initialising,
-    forgotPassword
+    forgotPassword,
+    setUser,
+    setInitialising
   }
   return (
       <AuthContext.Provider 

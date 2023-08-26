@@ -19,8 +19,12 @@ import { Link, useHistory, useLocation } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import GoogleIcon from '../icons/GoogleIcon';
 import { EmailOutlined, Visibility, VisibilityOff, VisibilityOffOutlined, VisibilityOutlined } from '@material-ui/icons';
-import { applyActionCode } from 'firebase/auth';
+import { applyActionCode, signInAnonymously } from 'firebase/auth';
 import showSnackbar from '../utils/show-snackbar';
+import DeviceUnknownOutlinedIcon from '@material-ui/icons/DeviceUnknownOutlined';
+import * as FingerprintJS from '@fingerprintjs/fingerprintjs'; 
+import { doc, setDoc } from 'firebase/firestore';
+import { firestore } from '../firebase';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -61,7 +65,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
   const [modalTitle, setModalTitle] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowpassword] = useState(false);
-  const { user, signOutUser, auth } = useAuth();
+  const { user, signOutUser, auth, setUser, setInitialising } = useAuth();
   const [backdropOpen, setBackdropOpen] = useState(false);
   const location = useLocation();
   
@@ -78,7 +82,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
   };
 
   useEffect(() => {
-    if (user && (user.emailVerified || user.isAnonymous))
+    if (user && user.emailVerified)
       history.push('/app/upload')
   }, [user]);
 
@@ -155,6 +159,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
 
   const handleLoginWithGoogle = async (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
     event.preventDefault();
+    event.stopPropagation();
     setLoading(true);
     try {
       await signInWithGoogle();
@@ -164,6 +169,39 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
     } finally {
       setLoading(false);
     }
+  }
+
+  const handleLoginAnonymously = async (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (user) {
+      if (user.isAnonymous)
+        history.push('/app/upload');
+      return;
+    }
+    setInitialising(true);
+    let deviceFingerprintId = localStorage.getItem('id');
+    if (!deviceFingerprintId) {
+      const fp = await FingerprintJS.load();
+      const result = await fp.get();
+      deviceFingerprintId = result.visitorId;
+      localStorage.setItem('id', deviceFingerprintId);
+    } else {
+      localStorage.setItem('id', deviceFingerprintId);
+    }
+
+    const anonymousUserCredential = await signInAnonymously(auth);
+    const newUserDocRef = doc(firestore, 'USERS', anonymousUserCredential.user.uid);
+    const now = new Date();
+    await setDoc(newUserDocRef, {
+      appId: deviceFingerprintId,
+      timeCreated: now,
+      timeLastModified: now,
+      isAnonymous: true
+    })
+    setUser(anonymousUserCredential.user)
+    history.push('/app/upload')
+    setInitialising(false);
   }
 
   return (
@@ -230,6 +268,18 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
             onClick={e => handleLoginWithGoogle(e)}
         >
           Log in with Google
+        </Button>
+        <Button
+            variant="outlined"
+            color="default"
+            fullWidth
+            style={{
+              marginTop: '15px'
+            }}
+            startIcon={<DeviceUnknownOutlinedIcon />}
+            onClick={e => handleLoginAnonymously(e)}
+        >
+          Proceed as anonymous user
         </Button>
         <Link to="/forgot-password" className={classes.link}>
           Forgot password?

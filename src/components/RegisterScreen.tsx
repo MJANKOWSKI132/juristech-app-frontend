@@ -177,7 +177,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
   }
 
   useEffect(() => {
-    if (user && (user.emailVerified || user.isAnonymous))
+    if (user && user.emailVerified)
       history.push('/app/upload')
   }, [user]);
 

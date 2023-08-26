@@ -3,6 +3,7 @@ import { Route, Redirect, RouteProps } from 'react-router-dom';
 import { useAuth } from '../AuthProvider';
 import { User } from 'firebase/auth';
 import { reload } from 'firebase/auth';
+import { Box, LinearProgress } from '@material-ui/core';
 interface ProtectedRouteProps extends RouteProps {
   children?: React.ReactNode;
 }
@@ -16,11 +17,15 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, ...rest }) =>
     >
       {
         initialising ? (
-          <div>Loading...</div>
+          <Box width="100%" height="100vh" display="flex" justifyContent="center" alignItems="center">
+            <Box display="flex" flexDirection="column" alignItems="center">
+                <LinearProgress style={{ width: '100%', minWidth: '200px' }} />
+            </Box>
+          </Box>
         ) : user ? (
           children
         ) : (
-          <div>Loading...</div>
+          <Redirect to="/login" />
         )
       }
     </Route>
