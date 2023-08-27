@@ -473,7 +473,7 @@ const InitialStepper = () => {
     setEditCustomPromptModalOpen(true);
   }
 
-  const finishEditCustomPrompt = (promptStr: string) => {
+  const finishEditCustomPrompt = async (promptStr: string) => {
     if (!promptStr || promptStr.trim() === "") {
       setEditCustomPromptModalHasError(true);
       setEditCustomPromptModalHelperText('Prompt cannot be empty');

@@ -1,9 +1,22 @@
-import { Box, Button, Grid, List, ListItem, ListItemIcon, ListItemText, TextField, Theme, Tooltip, createStyles, darken, fade, lighten, makeStyles } from '@material-ui/core';
+import { Backdrop, Box, Button, CircularProgress, Grid, IconButton, LinearProgress, List, ListItem, ListItemIcon, ListItemText, TextField, Theme, Tooltip, Typography, createStyles, darken, fade, lighten, makeStyles } from '@material-ui/core';
 import React, { useState, useEffect } from 'react'
 import Upload from './Upload';
-import { AddOutlined, QuestionAnswerOutlined, SendOutlined } from '@material-ui/icons';
+import { AddOutlined, DeleteOutlineOutlined, EditOutlined, QuestionAnswerOutlined, SendOutlined } from '@material-ui/icons';
 import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
+import MenuCloseOutlinedIcon from '@material-ui/icons/MenuOpenOutlined';
+import MenuOpenOutlinedIcon from '@material-ui/icons/MenuOutlined';
+import { IChat } from '../models/chat';
+import CustomDialog from './CustomDialog';
+import showSnackbar from '../utils/show-snackbar';
+import FormDialog from './FormDialog';
+import PDFChatPDFViewer from './PDFChatPDFViewer';
+import { firestore, functions, storage } from '../firebase';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { addDoc, collection, getDocs, orderBy, query, where } from 'firebase/firestore';
+import * as FingerprintJS from '@fingerprintjs/fingerprintjs';     
+import { useAuth } from '../AuthProvider';
+import { httpsCallable } from 'firebase/functions';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -19,109 +32,374 @@ const useStyles = makeStyles((theme: Theme) =>
       backgroundColor: theme.palette.type === 'dark'
         ? `${darken(theme.palette.background.default, 0.2)}`
         : lighten(theme.palette.action.selected, 0.5),
+      height: '60px'
     },
     sendIcon: {
         '&:hover': {
             opacity: 0.6,
             transition: '0.3s'
         }
+    },
+    backdrop: {
+        zIndex: theme.zIndex.drawer + 1,
+        color: '#fff',
     }
   }),
 );
-
-interface IChat {
-    title: string;
-}
 
 const PDFChat: React.FC = () => {
     const [currentSelectedChatIndex, setCurrentSelectedChatIndex] = useState(-1);
     const classes = useStyles();
     const [chatHistory, setChatHistory] = useState<IChat[]>([]);
     const [userTypedMessage, setUserTypedMessage] = useState('');
+    const [chatHistoryMenuOpen, setChatHistoryMenuOpen] = useState(true);
+    const [currentPDFFile, setCurrentPDFFile] = useState<File | null>(null);
+
+    const [confirmationModalOpen, setConfirmationModalOpen] = useState(false);
+    const [confirmationModalContent, setConfirmationModalContent] = useState('');
+    const [confirmationModalTitle, setConfirmationModalTitle] = useState('');
+    const [confirmationModalProceedText, setConfirmationModalProceedText] = useState('');
+    const [onConfirmationModalCancel, setOnConfirmationModalCancel] = useState<(() => void) | null>(null);
+    const [onConfirmationModalProceed, setOnConfirmationModalProceed] = useState<(() => Promise<void>) | null>(null);
+
+    const [formDialogOpen, setFormDialogOpen] = useState(false);
+    const [formDialogTitle, setFormDialogTitle] = useState('');
+    const [formDialogContent, setFormDialogContent] = useState('');
+    const [formDialogOnProceed, setFormDialogOnProceed] = useState<(val: string) => Promise<void>>(async (val: string) => {});
+    const [formDialogOnCancel, setFormDialogOnCancel] = useState<() => void>(() => {});
+    const [formDialogHasError, setFormDialogHasError] = useState(false);
+    const [formDialogHelperText, setFormDialogHelperText] = useState('');
+    const [formDialogProceedText, setFormDialogProceedText] = useState('');
+    const [formDialogCancelText, setFormDialogCancelText] = useState('');
+    const [formDialogPlaceholder, setFormDialogPlaceholder] = useState('');
+    const [formDialogInitialValue, setFormDialogInitialValue] = useState('');
+
+    const [isUploadingFileToFirebase, setIsUploadingFileToFirebase] = useState<boolean>(false);
+    const [loading, setLoading] = useState(false);
+    const [initialisingChat, setInitialisingChat] = useState(false);
+
+    const { user } = useAuth();
+
+    const initiateEditChatTitle = async (chat: IChat) => {
+        setFormDialogTitle('Edit');
+        setFormDialogContent('Edit chat title below');
+        setFormDialogOnProceed((_: any) => {
+            return async (val: string) => {
+                if (!val || val.trim() === "") {
+                    setFormDialogHasError(true);
+                    setFormDialogHelperText('Chat title cannot be empty');
+                    return;
+                }
+                const matchingChat = chatHistory.find(c => c.id === chat.id);
+                if (matchingChat) {
+                    matchingChat.title = val;
+                }
+                setFormDialogHasError(false);
+                setFormDialogHelperText('');
+                setFormDialogOpen(false);
+            }
+        })
+        setFormDialogOnCancel(_ => {
+            return () => {
+                setFormDialogHasError(false);
+                setFormDialogHelperText('');
+                setFormDialogOpen(false);
+            }
+        })
+        setFormDialogHasError(false);
+        setFormDialogHelperText('');
+        setFormDialogProceedText('Proceed');
+        setFormDialogCancelText('Cancel');
+        setFormDialogPlaceholder('Chat title');
+        setFormDialogInitialValue(chat.title);
+        setFormDialogOpen(true);
+    }
 
     const { darkMode } = useSelector((root: RootState) => root.theme);
 
-    useEffect(() => {
-        setChatHistory(prev => {
-            const newChatHistory = [] as IChat[];
-            for (let i = 1; i <= 100; ++i) {
-                newChatHistory.push({
-                    title: `Chat ${i}`
-                })
+    const initiateDeleteChat = async (chat: IChat) => {
+        setConfirmationModalContent(`Are you sure you want to delete the chat with title: ${chat.title}. This operation cannot be reversed`);
+        setConfirmationModalTitle('Confirmation required');
+        setConfirmationModalProceedText('Proceed');
+        setOnConfirmationModalCancel(_ => {
+            return () => {
+                setConfirmationModalOpen(false);
             }
-            return newChatHistory;
         })
+        setOnConfirmationModalProceed(_ => {
+            return async () => {
+                setChatHistory(prev => prev.filter(c => c.id !== chat.id))
+                setCurrentSelectedChatIndex(-1);
+                showSnackbar('Successfully deleted chat!', 'success', false, 2000);
+                setConfirmationModalOpen(false);
+            };
+        })
+        setConfirmationModalOpen(true);
+    };
+
+    const handleDropFile = async (file: File) => {
+        if (!user)
+            return;
+        setInitialisingChat(true);
+        try {
+            let appId = user.uid as (string | null);
+            if (user.isAnonymous) {
+              appId = localStorage.getItem('id');
+              if (!appId) {
+                const fp = await FingerprintJS.load();
+                const result = await fp.get();
+                appId = result.visitorId;
+                localStorage.setItem('id', appId);
+              }
+            }
+            const now = new Date();
+            const newChat = {
+                timeCreated: now,
+                timeLastModified: now,
+                userId: appId
+            } as Partial<IChat>;
+            const newDocRef = await addDoc(collection(firestore, 'CHATS'), newChat)
+            setCurrentPDFFile(file);
+            const storageRef = ref(storage, `${newDocRef.id}.pdf`);
+            const uploadTask = await uploadBytes(storageRef, file);
+            const fileUrl = await getDownloadURL(storageRef);
+            const firstChatResponse = await httpsCallable(functions, 'retrieveFirstChatResponse')({
+                fileUrl,
+                chatId: newDocRef.id
+            })
+            console.log(firstChatResponse)
+        } catch (error: any) {
+            console.error(error);
+            showSnackbar('An error occurred whilst creating the new chat. Please try again later', 'error', false, 3000);
+        } finally {
+            setInitialisingChat(false);
+        }
+    }
+
+    const startNewChat = () => {
+        setCurrentSelectedChatIndex(-1)
+        setCurrentPDFFile(null);
+    }
+
+    const retrieveChatHistory = async () => {
+        if (!user)
+            return;
+        let appId = user.uid as (string | null);
+        if (user.isAnonymous) {
+          appId = localStorage.getItem('id');
+          if (!appId) {
+            const fp = await FingerprintJS.load();
+            const result = await fp.get();
+            appId = result.visitorId;
+            localStorage.setItem('id', appId);
+          }
+        }
+        const q = query(
+            collection(firestore, 'CHATS'),
+            where('userId', '==', appId),
+            orderBy('timeLastModified', 'desc')
+        )
+        const querySnapshot = await getDocs(q);
+        const retrievedChatHistory = querySnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        } as IChat));
+        setChatHistory(retrievedChatHistory);
+    }
+
+    useEffect(() => {
+        retrieveChatHistory();
     }, [])
 
     return (
-        <Grid container>
-            <Grid item xs={2}>
-                <Box height='calc(100vh - 64px)' width='100%' borderRight='1px solid #fff'>
-                    <Box width="100%" display="flex" flexDirection="column" justifyContent="center" alignItems="center" marginTop="10px">
-                        <Button 
-                            onClick={() => console.log('Button clicked')}
-                            startIcon={<AddOutlined />}
-                            variant="outlined"
-                        >
-                            New chat
-                        </Button>
-                    </Box>
-                    <Box overflow='auto' height='calc(100vh - 64px)' marginRight='5px'>
-                        <List style={{marginRight: '8px'}}>
-                                {
-                                    chatHistory.map((chat, index) => {
-                                    return (
-                                        <ListItem 
-                                            onClick={() => {
-                                                console.log(currentSelectedChatIndex);
-                                                setCurrentSelectedChatIndex(index)
-                                            }} 
-                                            button 
-                                            selected={index === currentSelectedChatIndex}
-                                            className={classes.listItemHover}
-                                            key={index}
-                                        >
-                                            <ListItemIcon>
-                                                <QuestionAnswerOutlined />
-                                            </ListItemIcon>
-                                            <ListItemText 
-                                                primary={chat.title} 
+        <>
+            <Grid container>
+                {
+                    chatHistoryMenuOpen &&
+                    <Grid item xs={3}>
+                        <Box height='calc(100vh - 64px)' width='100%' borderRight='1px solid #fff'>
+                            <Box width="100%" display="flex" flexDirection="row" justifyContent="center" alignItems="center" marginTop="10px">
+                                <Button 
+                                    onClick={startNewChat}
+                                    startIcon={<AddOutlined />}
+                                    variant="outlined"
+                                    style={{ flex: 8, marginLeft: '5px' }} // This makes it occupy majority of the space
+                                >
+                                    New chat
+                                </Button>
+                                <Tooltip title="Close history">
+                                    <Button 
+                                        onClick={() => setChatHistoryMenuOpen(false)}
+                                        variant="outlined"
+                                        style={{ flex: 1, marginLeft: '5px', marginRight: '5px' }} // This takes up only a bit of space
+                                    >
+                                        <MenuCloseOutlinedIcon />
+                                    </Button>
+                                </Tooltip>
+                            </Box>
+                            <Box overflow='auto' height='calc(100vh - 64px)' marginRight='5px'>
+                                <List style={{marginRight: '8px'}}>
+                                        {
+                                            chatHistory.map((chat, index) => {
+                                            return (
+                                                <ListItem 
+                                                    onClick={() => {
+                                                        setCurrentSelectedChatIndex(index)
+                                                    }} 
+                                                    button 
+                                                    selected={index === currentSelectedChatIndex}
+                                                    className={classes.listItemHover}
+                                                    key={chat.id}
+                                                >
+                                                    <ListItemIcon>
+                                                        <QuestionAnswerOutlined />
+                                                    </ListItemIcon>
+                                                    <ListItemText 
+                                                        primary={chat.title} 
+                                                    />
+                                                    {
+                                                        index === currentSelectedChatIndex &&
+                                                        <>
+                                                            <Tooltip title="Edit" onClick={e => {
+                                                                e.stopPropagation();
+                                                            }}>
+                                                                <IconButton edge="end" aria-label="delete" onClick={e => {
+                                                                    e.preventDefault();
+                                                                    e.stopPropagation();
+                                                                    initiateEditChatTitle(chat);
+                                                                }}>
+                                                                    <EditOutlined />
+                                                                </IconButton>
+                                                            </Tooltip>
+                                                            <Tooltip title="Remove" onClick={e => {
+                                                                e.stopPropagation();
+                                                            }}>
+                                                                <IconButton edge="end" aria-label="delete" onClick={async e => {
+                                                                    e.stopPropagation();
+                                                                    e.preventDefault();
+                                                                    await initiateDeleteChat(chat)
+                                                                }}>
+                                                                    <DeleteOutlineOutlined />
+                                                                </IconButton>
+                                                            </Tooltip>
+                                                        </>
+                                                    }
+                                                </ListItem>
+                                            )
+                                            })
+                                        }
+                                </List>
+                            </Box>
+                        </Box>
+                    </Grid>
+                }
+                <Grid item xs={chatHistoryMenuOpen ? 9 : 12}>
+                    {
+                        !chatHistoryMenuOpen &&
+                        <Tooltip title="Open history">
+                            <Button 
+                                onClick={() => setChatHistoryMenuOpen(true)}
+                                variant="outlined"
+                                style={{
+                                    position: 'absolute',
+                                    top: '75px',
+                                    marginLeft: '10px',
+                                    backgroundColor: darkMode ? '#161A1D' : '#E4E5E5',
+                                    zIndex: 999
+                                }}
+                            >
+                                <MenuOpenOutlinedIcon />
+                            </Button>
+                        </Tooltip>
+                    }   
+                    {
+                        currentPDFFile ?
+                        <Grid container>
+                            <Grid item xs={7}>
+                                <PDFChatPDFViewer file={currentPDFFile} />
+                            </Grid>
+                            <Grid item xs={5}>
+                                <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
+                                    {
+                                        initialisingChat ?
+                                        <Box display='flex' flexDirection='column' alignItems='center'>
+                                            <div style={{ display: 'inline-block', textAlign: 'center' }}>
+                                                <Typography variant="h6">
+                                                    Initialising chat...
+                                                </Typography>
+                                                <LinearProgress style={{ width: '100%' }} />
+                                            </div>
+                                        </Box>
+                                        :
+                                        <>
+                                            <Box display='flex' width='100%' height='100%' alignItems='center' justifyContent='center'>
+                                                Chat section
+                                            </Box>
+                                            <TextField 
+                                                onKeyDown={e => console.log(e)} 
+                                                multiline 
+                                                value={userTypedMessage} 
+                                                onChange={e => setUserTypedMessage(e.target.value)} 
+                                                fullWidth 
+                                                placeholder="Send a message" 
+                                                style={{
+                                                    marginBottom: '10px',
+                                                    width: '98%',
+                                                    borderRadius: '20px',
+                                                    backgroundColor: darkMode ? '#161A1D' : '#F7F8F9',
+                                                    padding: '10px'
+                                                }}
+                                                InputProps={{
+                                                    endAdornment:
+                                                        <Tooltip title="Send">
+                                                            <SendOutlined style={{cursor: 'pointer'}} onClick={e => console.log(e)} className={classes.sendIcon} />
+                                                        </Tooltip> 
+                                                }} 
                                             />
-                                        </ListItem>
-                                    )
-                                    })
-                                }
-                        </List>
-                    </Box>
-                </Box>
+                                        </>
+                                    }
+                                </Box>
+                            </Grid>
+                        </Grid>
+                        :
+                        <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
+                            <Upload paddingHorizontal='15vw' setFile={async file => await handleDropFile(file)} dropFileText='Drag and drop case study to start chat' />
+                        </Box>
+                    }
+                </Grid>
             </Grid>
-            <Grid item xs={10}>
-                <Box height='calc(100vh - 64px)' width='100%' display='flex' justifyContent='center' alignItems='center' flexDirection='column'>
-                    <Upload paddingHorizontal='15vw' setFile={files => console.log(files)} dropFileText='Drag and drop case study to start chat' />
-                    <TextField 
-                        onKeyDown={e => console.log(e)} 
-                        multiline 
-                        value={userTypedMessage} 
-                        onChange={e => setUserTypedMessage(e.target.value)} 
-                        fullWidth 
-                        placeholder="Send a message" 
-                        style={{
-                            marginBottom: '15px',
-                            width: '98%',
-                            borderRadius: '20px',
-                            backgroundColor: darkMode ? '#161A1D' : '#F7F8F9',
-                            padding: '10px'
-                        }}
-                        InputProps={{
-                            endAdornment:
-                                <Tooltip title="Send">
-                                    <SendOutlined style={{cursor: 'pointer'}} onClick={e => console.log(e)} className={classes.sendIcon} />
-                                </Tooltip> 
-                        }} 
-                    />
-                </Box>
-            </Grid>
-        </Grid>
+            <CustomDialog 
+                open={confirmationModalOpen} 
+                content={confirmationModalContent} 
+                title={confirmationModalTitle} 
+                setOpen={setConfirmationModalOpen}
+                onCancel={onConfirmationModalCancel}
+                proceedText={confirmationModalProceedText}
+                onProceed={async () => {
+                    if (onConfirmationModalProceed)
+                        await onConfirmationModalProceed();
+                }}
+            />
+            <FormDialog
+                open={formDialogOpen}
+                setOpen={setFormDialogOpen}
+                title={formDialogTitle}
+                content={formDialogContent}
+                handleProceed={formDialogOnProceed}
+                handleCancel={formDialogOnCancel}
+                hasError={formDialogHasError}
+                setHasError={setFormDialogHasError}
+                helperText={formDialogHelperText}
+                setHelperText={setFormDialogHelperText}
+                proceedText={formDialogProceedText}
+                cancelText={formDialogCancelText}
+                contentPlaceholder={formDialogPlaceholder}
+                initialValue={formDialogInitialValue}
+            />
+            <Backdrop className={classes.backdrop} open={loading}>
+                <CircularProgress color="inherit" />
+            </Backdrop>
+        </>
     )
 }
 

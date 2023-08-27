@@ -13,7 +13,7 @@ interface FormDialogProps {
     setOpen: (arg: boolean) => void;
     title: string;
     content: string;
-    handleProceed: (val: string) => void;
+    handleProceed: (val: string) => Promise<void>;
     handleCancel: () => void;
     proceedText: string;
     cancelText: string;
@@ -84,7 +84,7 @@ const FormDialog: React.FC<FormDialogProps> = ({
         if (e.keyCode === 13) {
           e.preventDefault();
           e.stopPropagation();
-          setOpen(false)
+          proceed();
         }
       }} open={open} onClose={handleCancel} classes={{paper: classes.paper}} aria-labelledby="form-dialog-title">
         <DialogTitle id="form-dialog-title">{title}</DialogTitle>
@@ -103,7 +103,6 @@ const FormDialog: React.FC<FormDialogProps> = ({
             onChange={onChange}
             error={hasError}
             helperText={helperText}
-            onKeyDown={onKeyDown}
           />
         </DialogContent>
         <DialogActions>

@@ -3,6 +3,7 @@ import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore';
 import { getFunctions } from 'firebase/functions';
 import { getMessaging } from 'firebase/messaging';
+import { getStorage } from 'firebase/storage';
 
 const FIREBASE_CONFIG = {
   apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
@@ -19,5 +20,6 @@ const auth = getAuth(firebaseApp)
 const firestore = getFirestore(firebaseApp);
 const functions = getFunctions(firebaseApp);
 const messaging = getMessaging(firebaseApp);
+const storage = getStorage(firebaseApp);
 
-export { auth, firestore, functions, messaging }; 
+export { auth, firestore, functions, messaging, storage }; 
