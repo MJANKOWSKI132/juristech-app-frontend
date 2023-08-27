@@ -435,7 +435,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           caseIdentifier: res
         } as Actions)
       })
-    }, 10000)
+    }, 20000)
     return () => {
       if (notificationSubscription)
         notificationSubscription();

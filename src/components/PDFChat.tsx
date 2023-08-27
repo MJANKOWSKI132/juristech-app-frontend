@@ -76,9 +76,8 @@ const PDFChat: React.FC = () => {
 
     const [currentSelectedChat, setCurrentSelectedChat] = useState<IChat | null>(null);
 
-    const [isUploadingFileToFirebase, setIsUploadingFileToFirebase] = useState<boolean>(false);
-    const [loading, setLoading] = useState(false);
     const [initialisingChat, setInitialisingChat] = useState(false);
+    const [messagePending, setMessagePending] = useState(false);
 
     const { user } = useAuth();
 
@@ -170,11 +169,11 @@ const PDFChat: React.FC = () => {
                 fileUrl,
                 chatId: newDocRef.id
             })
-            console.log(newChatResponse)
             setChatHistory(prev => {
                 return [newChatResponse as IChat, ...prev];
             })
             setCurrentSelectedChat(newChatResponse as IChat)
+            setCurrentSelectedChatIndex(0)
         } catch (error: any) {
             console.error(error);
             showSnackbar('An error occurred whilst creating the new chat. Please try again later', 'error', false, 3000);
@@ -222,6 +221,8 @@ const PDFChat: React.FC = () => {
     const loadChat = async (chat: IChat) => {
         if (currentSelectedChat && chat.id === currentSelectedChat.id)
             return;
+        setCurrentSelectedChat(null);
+        setCurrentPDFFile(null);
         setInitialisingChat(true);
         try {
             const response = await fetch(chat.fileUrl);
@@ -232,11 +233,44 @@ const PDFChat: React.FC = () => {
             setCurrentPDFFile(file);
             setCurrentSelectedChat(chat);
         } catch (error) {
-
+            console.error(error);
         } finally {
             setInitialisingChat(false);
         }
     }
+
+    const sendMessage = async () => {
+        if (!currentSelectedChat)
+            return;
+        const newMessageStr = userTypedMessage;
+        setUserTypedMessage('');
+        setMessagePending(true);
+        try {
+            setCurrentSelectedChat(prev => {
+                if (!prev)
+                    return prev;
+                prev.messages ||= [];
+                prev.messages.push(newMessageStr);
+                return prev;
+            })
+            const { data } = await httpsCallable(functions, 'sendChatMessage')({
+                chatId: currentSelectedChat.id,
+                message: newMessageStr
+            })
+            setCurrentSelectedChat(prev => {
+                if (!prev)
+                    return prev;
+                prev.messages ||= [];
+                prev.messages.push(data as string);
+                return prev;
+            })
+        } catch (error: any) {
+            console.error(error);
+        } finally {
+            setMessagePending(false);
+        }
+    }
+
     return (
         <>
             <Grid container>
@@ -266,7 +300,7 @@ const PDFChat: React.FC = () => {
                             <Box overflow='auto' height='calc(100vh - 64px)' marginRight='5px'>
                                 <List style={{marginRight: '8px'}}>
                                         {
-                                            chatHistory.map((chat, index) => {
+                                            chatHistory.filter(chat => !!chat.fileUrl).map((chat, index) => {
                                             return (
                                                 <ListItem 
                                                     onClick={async () => {
@@ -283,6 +317,11 @@ const PDFChat: React.FC = () => {
                                                     </ListItemIcon>
                                                     <ListItemText 
                                                         primary={chat.title} 
+                                                        style={{
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                            whiteSpace: 'nowrap'
+                                                        }}
                                                     />
                                                     {
                                                         index === currentSelectedChatIndex &&
@@ -321,31 +360,29 @@ const PDFChat: React.FC = () => {
                     </Grid>
                 }
                 <Grid item xs={chatHistoryMenuOpen ? 9 : 12}>
-                    {
-                        !chatHistoryMenuOpen &&
-                        <Tooltip title="Open history">
-                            <Button 
-                                onClick={() => setChatHistoryMenuOpen(true)}
-                                variant="outlined"
-                                style={{
-                                    position: 'absolute',
-                                    top: !currentPDFFile ? '70px' : '67px',
-                                    marginLeft: '3px',
-                                    backgroundColor: currentPDFFile ? '#EEEEEE' : (darkMode ? '#1C2125' : '#FFFFFF'),
-                                    color: !currentPDFFile ? '' : 'black',
-                                    border: !currentPDFFile ? '' : '0px',
-                                    zIndex: 999
-                                }}
-                            >
-                                <MenuOpenOutlinedIcon />
-                            </Button>
-                        </Tooltip>
-                    }   
-                    {
-                        currentPDFFile ?
-
-                            initialisingChat 
-                            ?
+                    <>
+                        {
+                            !chatHistoryMenuOpen &&
+                            <Tooltip title="Open history">
+                                <Button 
+                                    onClick={() => setChatHistoryMenuOpen(true)}
+                                    variant="outlined"
+                                    style={{
+                                        position: 'absolute',
+                                        top: !currentPDFFile ? '70px' : '67px',
+                                        marginLeft: '3px',
+                                        backgroundColor: currentPDFFile ? '#EEEEEE' : (darkMode ? '#1C2125' : '#FFFFFF'),
+                                        color: !currentPDFFile ? '' : 'black',
+                                        border: !currentPDFFile ? '' : '0px',
+                                        zIndex: 999
+                                    }}
+                                >
+                                    <MenuOpenOutlinedIcon />
+                                </Button>
+                            </Tooltip>
+                        }   
+                        {
+                            initialisingChat && !currentPDFFile &&
                             <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
                                 <Box display='flex' flexDirection='column' alignItems='center'>
                                     <div style={{ display: 'inline-block', textAlign: 'center' }}>
@@ -356,7 +393,15 @@ const PDFChat: React.FC = () => {
                                     </div>
                                 </Box>
                             </Box>
-                            :
+                        }
+                        {
+                            !initialisingChat && !currentPDFFile &&
+                            <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
+                                <Upload paddingHorizontal='15vw' setFile={async file => await handleDropFile(file)} dropFileText='Drag and drop case study to start chat' />
+                            </Box>
+                        }
+                        {
+                            !initialisingChat && currentPDFFile &&
                             <Grid container>
                                 <Grid item xs={7}>
                                     <PDFChatPDFViewer file={currentPDFFile!} />
@@ -364,37 +409,65 @@ const PDFChat: React.FC = () => {
                                 <Grid item xs={5}>
                                     <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
                                     <Box display='flex' width='100%' height='100%' flexDirection='column' justifyContent='flex-end' overflow='auto' padding='8px'>
-                                        {
-                                            (currentSelectedChat?.messages || ([] as string[])).map((message, index) => {
-                                                return (
-                                                    <Box 
-                                                        style={{
-                                                            marginBottom: '8px',
-                                                            display: 'flex', 
-                                                            flexDirection: index % 2 !== 0 ? 'row-reverse' : 'row',
-                                                            alignItems: 'center',
-                                                        }}
-                                                    >
+                                        <>
+                                            {
+                                                (currentSelectedChat?.messages || ([] as string[])).map((message, index) => {
+                                                    return (
                                                         <Box 
                                                             style={{
-                                                                padding: '10px 15px',
-                                                                backgroundColor: index % 2 !== 0 ? '#444654' : '#343541',
-                                                                borderRadius: '18px',
-                                                                borderBottomRightRadius: index % 2 !== 0 ? '3px' : '18px',
-                                                                borderBottomLeftRadius: index % 2 !== 0 ? '18px' : '3px',
-                                                                maxWidth: '80%',
-                                                                wordWrap: 'break-word'
+                                                                marginBottom: '8px',
+                                                                display: 'flex', 
+                                                                flexDirection: index % 2 !== 0 ? 'row-reverse' : 'row',
+                                                                alignItems: 'center',
                                                             }}
                                                         >
-                                                            <Typography style={{color: '#fff', whiteSpace: 'pre-wrap'}}>{message}</Typography>
+                                                            <Box 
+                                                                style={{
+                                                                    padding: '10px 15px',
+                                                                    backgroundColor: index % 2 !== 0 ? '#444654' : '#343541',
+                                                                    borderRadius: '18px',
+                                                                    borderBottomRightRadius: index % 2 !== 0 ? '3px' : '18px',
+                                                                    borderBottomLeftRadius: index % 2 !== 0 ? '18px' : '3px',
+                                                                    maxWidth: '80%',
+                                                                    wordWrap: 'break-word'
+                                                                }}
+                                                            >
+                                                                <Typography style={{color: '#fff', whiteSpace: 'pre-wrap'}}>{message}</Typography>
+                                                            </Box>
                                                         </Box>
+                                                    )
+                                                })
+                                            }
+                                            {
+                                                messagePending && 
+                                                <Box 
+                                                    style={{
+                                                        marginBottom: '8px',
+                                                        display: 'flex', 
+                                                        flexDirection: 'row',
+                                                        alignItems: 'center',
+                                                    }}
+                                                >
+                                                    <Box 
+                                                        style={{
+                                                            padding: '10px 15px',
+                                                            backgroundColor: '#343541',
+                                                            borderRadius: '18px',
+                                                            borderBottomRightRadius: '18px',
+                                                            borderBottomLeftRadius: '3px',
+                                                            maxWidth: '80%',
+                                                            wordWrap: 'break-word',
+                                                            display: 'flex'
+                                                        }}
+                                                    >
+                                                        <Typography style={{color: '#fff', whiteSpace: 'pre-wrap'}}>Loading...</Typography>
+                                                        <CircularProgress size={20} style={{ marginLeft: '20px', color: '#ffff' }} />
                                                     </Box>
-                                                )
-                                            })
-                                        }
+                                                </Box>
+                                            }
+                                        </>
                                     </Box>
                                         <TextField 
-                                            onKeyDown={e => console.log(e)} 
                                             multiline 
                                             value={userTypedMessage} 
                                             onChange={e => setUserTypedMessage(e.target.value)} 
@@ -410,18 +483,17 @@ const PDFChat: React.FC = () => {
                                             InputProps={{
                                                 endAdornment:
                                                     <Tooltip title="Send">
-                                                        <SendOutlined style={{cursor: 'pointer'}} onClick={e => console.log(e)} className={classes.sendIcon} />
+                                                        <SendOutlined style={{cursor: 'pointer'}} onClick={async _ => {
+                                                            await sendMessage()
+                                                        }} className={classes.sendIcon} />
                                                     </Tooltip> 
                                             }} 
                                         />
                                     </Box>
                                 </Grid>
                             </Grid>
-                        :
-                        <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
-                            <Upload paddingHorizontal='15vw' setFile={async file => await handleDropFile(file)} dropFileText='Drag and drop case study to start chat' />
-                        </Box>
-                    }
+                        }
+                    </>
                 </Grid>
             </Grid>
             <CustomDialog 
@@ -452,9 +524,6 @@ const PDFChat: React.FC = () => {
                 contentPlaceholder={formDialogPlaceholder}
                 initialValue={formDialogInitialValue}
             />
-            <Backdrop className={classes.backdrop} open={loading}>
-                <CircularProgress color="inherit" />
-            </Backdrop>
         </>
     )
 }

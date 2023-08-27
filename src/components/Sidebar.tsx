@@ -100,6 +100,12 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
           backgroundColor: darkMode ? '#151A1D' : '#F7F8F9'
         }
       }}
+      onMouseEnter={() => {
+        handleDrawerOpen()
+      }}
+      onMouseLeave={() => {
+        handleDrawerClose()
+      }}
     >
       <div className={classes.toolbar}>
         {
