@@ -29,6 +29,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import ForgotPassword from './components/ForgotPassword';
 import ResetPassword from './components/ResetPassword';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';      
+import PDFChat from './components/PDFChat';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -280,6 +281,9 @@ const App = () => {
                     </Route>
                     <Route path="/app/history">
                       <AnalysisHistory />
+                    </Route>
+                    <Route path="/app/chat">
+                      <PDFChat />
                     </Route>
                     <Redirect to="/app/upload" />
                   </Switch>

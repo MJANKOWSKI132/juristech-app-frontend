@@ -3,17 +3,19 @@ import { DropzoneArea } from 'material-ui-dropzone';
 
 interface UploadProps {
     setFile: (file: File) => void;
+    dropFileText: string;
+    paddingHorizontal: string;
 }
 
-const Upload: React.FC<UploadProps> = ({ setFile }) => {
+const Upload: React.FC<UploadProps> = ({ setFile, dropFileText, paddingHorizontal }) => {
 
     const onProceed = (files: File[]) => setFile(files[0]);
 
     return (
         <div style={{width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
-            <div style={{width: '100%', paddingLeft: '20vw', paddingRight: '20vw'}}>
+            <div style={{width: '100%', paddingLeft: paddingHorizontal , paddingRight: paddingHorizontal }}>
                 <DropzoneArea
-                    dropzoneText='Drag and drop case to start process'
+                    dropzoneText={dropFileText}
                     showFileNames
                     clearOnUnmount={true}
                     filesLimit={1}
