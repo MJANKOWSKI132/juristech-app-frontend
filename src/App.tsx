@@ -53,7 +53,8 @@ const App = () => {
         default: '#1C2125'
       },
       action: {
-        hover: 'rgb(7, 8, 9)'
+        hover: 'rgb(7, 8, 9)',
+        selected: 'rgb(7, 8, 9)'
       },
       type: 'dark'
     },
@@ -269,12 +270,6 @@ const App = () => {
                     {/* Define your routes here */}
                     <Route path="/app/upload" exact>
                       <InitialStepper />
-                    </Route>
-                    <Route path="/app/about">
-                      <h1>About</h1>
-                    </Route>
-                    <Route path="/app/contact">
-                      <h1>Contact</h1>
                     </Route>
                     <Route path="/app/prompts">
                       <CustomPromptsView onReorder={items => {}} />

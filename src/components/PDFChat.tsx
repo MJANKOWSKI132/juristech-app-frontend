@@ -1,4 +1,4 @@
-import { Box, Button, Grid, List, ListItem, ListItemIcon, ListItemText, Theme, createStyles, makeStyles } from '@material-ui/core';
+import { Box, Button, Grid, List, ListItem, ListItemIcon, ListItemText, Theme, createStyles, darken, fade, lighten, makeStyles } from '@material-ui/core';
 import React, { useState, useEffect } from 'react'
 import Upload from './Upload';
 import { AddOutlined, QuestionAnswerOutlined } from '@material-ui/icons';
@@ -7,14 +7,16 @@ const useStyles = makeStyles((theme: Theme) =>
   createStyles({
     listItemHover: {
       '&:hover': {
-        backgroundColor: `${theme.palette.action.focus} !important`,
+        backgroundColor: theme.palette.type === 'dark' ?  `${darken(theme.palette.background.default, 0.3)} !important` : `${theme.palette.action.selected} !important`,
         transition: '0.4s'
       },
       borderRadius: '10px',
       marginBottom: '5px',
       marginRight: '5px',
       marginLeft: '5px',
-      backgroundColor: `${theme.palette.action.hover} !important`
+      backgroundColor: theme.palette.type === 'dark'
+        ? `${theme.palette.action.selected} !important`
+        : lighten(theme.palette.action.selected, 0.5) + ' !important',
     }
   }),
 );

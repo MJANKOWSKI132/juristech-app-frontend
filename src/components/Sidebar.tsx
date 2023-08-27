@@ -126,18 +126,6 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="Custom Prompts" />
         </ListItem>
-        <ListItem style={{borderLeft: isTabSelected("/app/about") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} selected={isTabSelected("/app/about")} className={classes.sidebarTab} button component={Link} to="/app/about">
-          <ListItemIcon classes={{root: classes.listItemText}}>
-            <InfoOutlinedIcon />
-          </ListItemIcon>
-          <ListItemText classes={{primary: classes.listItemText}} primary="About" />
-        </ListItem>
-        <ListItem style={{borderLeft: isTabSelected("/app/contact") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/contact")} button component={Link} to="/app/contact">
-          <ListItemIcon classes={{root: classes.listItemText}}>
-            <ContactMailOutlinedIcon />
-          </ListItemIcon>
-          <ListItemText classes={{primary: classes.listItemText}} primary="Contact" />
-        </ListItem>
         <ListItem style={{borderLeft: isTabSelected("/app/chat") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/chat")} button component={Link} to="/app/chat">
           <ListItemIcon classes={{root: classes.listItemText}}>
             <QuestionAnswerOutlinedIcon />
