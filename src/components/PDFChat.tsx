@@ -74,6 +74,8 @@ const PDFChat: React.FC = () => {
     const [formDialogPlaceholder, setFormDialogPlaceholder] = useState('');
     const [formDialogInitialValue, setFormDialogInitialValue] = useState('');
 
+    const [currentSelectedChat, setCurrentSelectedChat] = useState<IChat | null>(null);
+
     const [isUploadingFileToFirebase, setIsUploadingFileToFirebase] = useState<boolean>(false);
     const [loading, setLoading] = useState(false);
     const [initialisingChat, setInitialisingChat] = useState(false);
@@ -130,6 +132,7 @@ const PDFChat: React.FC = () => {
             return async () => {
                 setChatHistory(prev => prev.filter(c => c.id !== chat.id))
                 setCurrentSelectedChatIndex(-1);
+                setCurrentSelectedChat(null);
                 showSnackbar('Successfully deleted chat!', 'success', false, 2000);
                 setConfirmationModalOpen(false);
             };
@@ -142,6 +145,7 @@ const PDFChat: React.FC = () => {
             return;
         setInitialisingChat(true);
         try {
+            setCurrentPDFFile(file);
             let appId = user.uid as (string | null);
             if (user.isAnonymous) {
               appId = localStorage.getItem('id');
@@ -159,15 +163,18 @@ const PDFChat: React.FC = () => {
                 userId: appId
             } as Partial<IChat>;
             const newDocRef = await addDoc(collection(firestore, 'CHATS'), newChat)
-            setCurrentPDFFile(file);
             const storageRef = ref(storage, `${newDocRef.id}.pdf`);
             const uploadTask = await uploadBytes(storageRef, file);
             const fileUrl = await getDownloadURL(storageRef);
-            const firstChatResponse = await httpsCallable(functions, 'retrieveFirstChatResponse')({
+            const { data: newChatResponse } = await httpsCallable(functions, 'retrieveFirstChatResponse')({
                 fileUrl,
                 chatId: newDocRef.id
             })
-            console.log(firstChatResponse)
+            console.log(newChatResponse)
+            setChatHistory(prev => {
+                return [newChatResponse as IChat, ...prev];
+            })
+            setCurrentSelectedChat(newChatResponse as IChat)
         } catch (error: any) {
             console.error(error);
             showSnackbar('An error occurred whilst creating the new chat. Please try again later', 'error', false, 3000);
@@ -178,6 +185,7 @@ const PDFChat: React.FC = () => {
 
     const startNewChat = () => {
         setCurrentSelectedChatIndex(-1)
+        setCurrentSelectedChat(null)
         setCurrentPDFFile(null);
     }
 
@@ -211,6 +219,24 @@ const PDFChat: React.FC = () => {
         retrieveChatHistory();
     }, [])
 
+    const loadChat = async (chat: IChat) => {
+        if (currentSelectedChat && chat.id === currentSelectedChat.id)
+            return;
+        setInitialisingChat(true);
+        try {
+            const response = await fetch(chat.fileUrl);
+            const data = await response.blob();
+            const file = new File([data], chat.sourceId, {
+                type: data.type,
+            });
+            setCurrentPDFFile(file);
+            setCurrentSelectedChat(chat);
+        } catch (error) {
+
+        } finally {
+            setInitialisingChat(false);
+        }
+    }
     return (
         <>
             <Grid container>
@@ -243,8 +269,9 @@ const PDFChat: React.FC = () => {
                                             chatHistory.map((chat, index) => {
                                             return (
                                                 <ListItem 
-                                                    onClick={() => {
-                                                        setCurrentSelectedChatIndex(index)
+                                                    onClick={async () => {
+                                                        setCurrentSelectedChatIndex(index);
+                                                        await loadChat(chat);
                                                     }} 
                                                     button 
                                                     selected={index === currentSelectedChatIndex}
@@ -314,53 +341,80 @@ const PDFChat: React.FC = () => {
                     }   
                     {
                         currentPDFFile ?
-                        <Grid container>
-                            <Grid item xs={7}>
-                                <PDFChatPDFViewer file={currentPDFFile} />
-                            </Grid>
-                            <Grid item xs={5}>
-                                <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
-                                    {
-                                        initialisingChat ?
-                                        <Box display='flex' flexDirection='column' alignItems='center'>
-                                            <div style={{ display: 'inline-block', textAlign: 'center' }}>
-                                                <Typography variant="h6">
-                                                    Initialising chat...
-                                                </Typography>
-                                                <LinearProgress style={{ width: '100%' }} />
-                                            </div>
-                                        </Box>
-                                        :
-                                        <>
-                                            <Box display='flex' width='100%' height='100%' alignItems='center' justifyContent='center'>
-                                                Chat section
-                                            </Box>
-                                            <TextField 
-                                                onKeyDown={e => console.log(e)} 
-                                                multiline 
-                                                value={userTypedMessage} 
-                                                onChange={e => setUserTypedMessage(e.target.value)} 
-                                                fullWidth 
-                                                placeholder="Send a message" 
-                                                style={{
-                                                    marginBottom: '10px',
-                                                    width: '98%',
-                                                    borderRadius: '20px',
-                                                    backgroundColor: darkMode ? '#161A1D' : '#F7F8F9',
-                                                    padding: '10px'
-                                                }}
-                                                InputProps={{
-                                                    endAdornment:
-                                                        <Tooltip title="Send">
-                                                            <SendOutlined style={{cursor: 'pointer'}} onClick={e => console.log(e)} className={classes.sendIcon} />
-                                                        </Tooltip> 
-                                                }} 
-                                            />
-                                        </>
-                                    }
+
+                            initialisingChat 
+                            ?
+                            <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
+                                <Box display='flex' flexDirection='column' alignItems='center'>
+                                    <div style={{ display: 'inline-block', textAlign: 'center' }}>
+                                        <Typography variant="h6">
+                                            Initialising chat...
+                                        </Typography>
+                                        <LinearProgress style={{ width: '100%' }} />
+                                    </div>
                                 </Box>
+                            </Box>
+                            :
+                            <Grid container>
+                                <Grid item xs={7}>
+                                    <PDFChatPDFViewer file={currentPDFFile!} />
+                                </Grid>
+                                <Grid item xs={5}>
+                                    <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
+                                    <Box display='flex' width='100%' height='100%' flexDirection='column' justifyContent='flex-end' overflow='auto' padding='8px'>
+                                        {
+                                            (currentSelectedChat?.messages || ([] as string[])).map((message, index) => {
+                                                return (
+                                                    <Box 
+                                                        style={{
+                                                            marginBottom: '8px',
+                                                            display: 'flex', 
+                                                            flexDirection: index % 2 !== 0 ? 'row-reverse' : 'row',
+                                                            alignItems: 'center',
+                                                        }}
+                                                    >
+                                                        <Box 
+                                                            style={{
+                                                                padding: '10px 15px',
+                                                                backgroundColor: index % 2 !== 0 ? '#444654' : '#343541',
+                                                                borderRadius: '18px',
+                                                                borderBottomRightRadius: index % 2 !== 0 ? '3px' : '18px',
+                                                                borderBottomLeftRadius: index % 2 !== 0 ? '18px' : '3px',
+                                                                maxWidth: '80%',
+                                                                wordWrap: 'break-word'
+                                                            }}
+                                                        >
+                                                            <Typography style={{color: '#fff', whiteSpace: 'pre-wrap'}}>{message}</Typography>
+                                                        </Box>
+                                                    </Box>
+                                                )
+                                            })
+                                        }
+                                    </Box>
+                                        <TextField 
+                                            onKeyDown={e => console.log(e)} 
+                                            multiline 
+                                            value={userTypedMessage} 
+                                            onChange={e => setUserTypedMessage(e.target.value)} 
+                                            fullWidth 
+                                            placeholder="Send a message" 
+                                            style={{
+                                                marginBottom: '10px',
+                                                width: '98%',
+                                                borderRadius: '20px',
+                                                backgroundColor: darkMode ? '#161A1D' : '#F7F8F9',
+                                                padding: '10px'
+                                            }}
+                                            InputProps={{
+                                                endAdornment:
+                                                    <Tooltip title="Send">
+                                                        <SendOutlined style={{cursor: 'pointer'}} onClick={e => console.log(e)} className={classes.sendIcon} />
+                                                    </Tooltip> 
+                                            }} 
+                                        />
+                                    </Box>
+                                </Grid>
                             </Grid>
-                        </Grid>
                         :
                         <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
                             <Upload paddingHorizontal='15vw' setFile={async file => await handleDropFile(file)} dropFileText='Drag and drop case study to start chat' />

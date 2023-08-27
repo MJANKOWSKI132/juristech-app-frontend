@@ -5,4 +5,5 @@ export interface IChat {
     sourceId: string;
     timeCreated: Date;
     timeLastModified: Date;
+    messages?: string[];
 }
