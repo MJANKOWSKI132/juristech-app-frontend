@@ -29,7 +29,7 @@ const useStyles = makeStyles((theme: Theme) => ({
     },
     notificationItem: {
         '&:hover': {
-            backgroundColor: theme.palette.background.default,
+            backgroundColor: theme.palette.action.hover,
             transition: '0.2s'
         }
     },

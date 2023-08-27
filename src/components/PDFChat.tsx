@@ -329,9 +329,11 @@ const PDFChat: React.FC = () => {
                                 variant="outlined"
                                 style={{
                                     position: 'absolute',
-                                    top: '75px',
-                                    marginLeft: '10px',
-                                    backgroundColor: darkMode ? '#161A1D' : '#E4E5E5',
+                                    top: !currentPDFFile ? '70px' : '67px',
+                                    marginLeft: '3px',
+                                    backgroundColor: currentPDFFile ? '#EEEEEE' : (darkMode ? '#1C2125' : '#FFFFFF'),
+                                    color: !currentPDFFile ? '' : 'black',
+                                    border: !currentPDFFile ? '' : '0px',
                                     zIndex: 999
                                 }}
                             >

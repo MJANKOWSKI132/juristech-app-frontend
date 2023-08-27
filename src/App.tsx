@@ -90,7 +90,7 @@ const App = () => {
     palette: {
       background: {
         paper: '#F7F8F9',
-        default: 'FFFFFF'
+        default: '#FFFFFF'
       },
       type: 'light'
     },
