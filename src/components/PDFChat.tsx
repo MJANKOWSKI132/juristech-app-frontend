@@ -408,7 +408,7 @@ const PDFChat: React.FC = () => {
                             </Tooltip>
                         }   
                         {
-                            initialisingChat && !currentPDFFile &&
+                            initialisingChat &&
                             <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
                                 <Box display='flex' flexDirection='column' alignItems='center'>
                                     <div style={{ display: 'inline-block', textAlign: 'center' }}>
@@ -500,7 +500,7 @@ const PDFChat: React.FC = () => {
                                                 <div ref={bottomChatRef}></div>
                                             </div>
                                         </div>
-                                        <Box display='flex'>
+                                        <Box marginLeft='10px' marginRight='10px'>
                                             <TextField 
                                                 onKeyDown={async e => {
                                                     if (e.keyCode === 13) {
@@ -512,14 +512,14 @@ const PDFChat: React.FC = () => {
                                                 multiline 
                                                 value={userTypedMessage} 
                                                 onChange={e => setUserTypedMessage(e.target.value)} 
-                                                fullWidth 
                                                 placeholder="Send a message" 
                                                 style={{
-                                                    marginBottom: '10px',
-                                                    width: '98%',
+                                                    marginBottom: '5px',
+                                                    width: '100%',
                                                     borderRadius: '20px',
                                                     backgroundColor: '#343541',
                                                     padding: '10px',
+                                                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08)'
                                                 }}
                                                 InputProps={{
                                                     style: {
