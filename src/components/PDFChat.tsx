@@ -1,5 +1,5 @@
 import { Backdrop, Box, Button, CircularProgress, Grid, IconButton, LinearProgress, List, ListItem, ListItemIcon, ListItemText, TextField, Theme, Tooltip, Typography, createStyles, darken, fade, lighten, makeStyles } from '@material-ui/core';
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import Upload from './Upload';
 import { AddOutlined, DeleteOutlineOutlined, EditOutlined, QuestionAnswerOutlined, SendOutlined } from '@material-ui/icons';
 import { useSelector } from 'react-redux';
@@ -81,6 +81,9 @@ const PDFChat: React.FC = () => {
 
     const { user } = useAuth();
 
+    const bottomChatRef = useRef<HTMLDivElement>(null);
+    const chatContainerRef = useRef<HTMLDivElement>(null);
+    
     const initiateEditChatTitle = async (chat: IChat) => {
         setFormDialogTitle('Edit');
         setFormDialogContent('Edit chat title below');
@@ -239,6 +242,15 @@ const PDFChat: React.FC = () => {
         }
     }
 
+    useEffect(() => {
+        if (chatContainerRef.current) {
+            chatContainerRef.current.scrollTo({
+                top: chatContainerRef.current.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+    }, [currentSelectedChat]);
+
     const sendMessage = async () => {
         if (!currentSelectedChat)
             return;
@@ -247,22 +259,27 @@ const PDFChat: React.FC = () => {
         setMessagePending(true);
         try {
             setCurrentSelectedChat(prev => {
-                if (!prev)
+                if (!prev) {
                     return prev;
-                prev.messages ||= [];
-                prev.messages.push(newMessageStr);
-                return prev;
+                }
+                const newSelectedChat = {...prev};
+                newSelectedChat.messages ||= [];
+                newSelectedChat.messages.push(newMessageStr);
+                return newSelectedChat;
             })
+
             const { data } = await httpsCallable(functions, 'sendChatMessage')({
                 chatId: currentSelectedChat.id,
                 message: newMessageStr
             })
             setCurrentSelectedChat(prev => {
-                if (!prev)
+                if (!prev) {
                     return prev;
-                prev.messages ||= [];
-                prev.messages.push(data as string);
-                return prev;
+                }
+                const newSelectedChat = {...prev};
+                newSelectedChat.messages ||= [];
+                newSelectedChat.messages.push(data as string);
+                return newSelectedChat;
             })
         } catch (error: any) {
             console.error(error);
@@ -270,6 +287,15 @@ const PDFChat: React.FC = () => {
             setMessagePending(false);
         }
     }
+
+    useEffect(() => {
+        if (chatContainerRef.current) {
+            chatContainerRef.current.scrollTo({
+                top: chatContainerRef.current.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+    }, [initialisingChat, currentPDFFile])
 
     return (
         <>
@@ -407,88 +433,107 @@ const PDFChat: React.FC = () => {
                                     <PDFChatPDFViewer file={currentPDFFile!} />
                                 </Grid>
                                 <Grid item xs={5}>
-                                    <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
-                                    <Box display='flex' width='100%' height='100%' flexDirection='column' justifyContent='flex-end' overflow='auto' padding='8px'>
-                                        <>
-                                            {
-                                                (currentSelectedChat?.messages || ([] as string[])).map((message, index) => {
-                                                    return (
-                                                        <Box 
-                                                            style={{
-                                                                marginBottom: '8px',
-                                                                display: 'flex', 
-                                                                flexDirection: index % 2 !== 0 ? 'row-reverse' : 'row',
-                                                                alignItems: 'center',
-                                                            }}
-                                                        >
+                                    <Box display='flex' width='100%' height='calc(100vh - 64px)' flexDirection='column'>
+                                        <div style={{
+                                            overflow: 'auto',
+                                            flexGrow: 1,
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            justifyContent: 'flex-end'
+                                        }}>
+                                            <div style={{ overflow: 'auto', padding: '8px' }} ref={chatContainerRef} >
+                                                {
+                                                    (currentSelectedChat?.messages || ([] as string[])).map((message, index) => {
+                                                        return (
                                                             <Box 
                                                                 style={{
-                                                                    padding: '10px 15px',
-                                                                    backgroundColor: index % 2 !== 0 ? '#444654' : '#343541',
-                                                                    borderRadius: '18px',
-                                                                    borderBottomRightRadius: index % 2 !== 0 ? '3px' : '18px',
-                                                                    borderBottomLeftRadius: index % 2 !== 0 ? '18px' : '3px',
-                                                                    maxWidth: '80%',
-                                                                    wordWrap: 'break-word'
+                                                                    marginBottom: '8px',
+                                                                    display: 'flex', 
+                                                                    flexDirection: index % 2 !== 0 ? 'row-reverse' : 'row',
+                                                                    alignItems: 'center',
                                                                 }}
                                                             >
-                                                                <Typography style={{color: '#fff', whiteSpace: 'pre-wrap'}}>{message}</Typography>
+                                                                <Box 
+                                                                    style={{
+                                                                        padding: '10px 15px',
+                                                                        backgroundColor: index % 2 !== 0 ? '#444654' : '#343541',
+                                                                        borderRadius: '18px',
+                                                                        borderBottomRightRadius: index % 2 !== 0 ? '3px' : '18px',
+                                                                        borderBottomLeftRadius: index % 2 !== 0 ? '18px' : '3px',
+                                                                        maxWidth: '80%',
+                                                                        wordWrap: 'break-word'
+                                                                    }}
+                                                                >
+                                                                    <Typography style={{color: '#fff', whiteSpace: 'pre-wrap'}}>{message}</Typography>
+                                                                </Box>
                                                             </Box>
-                                                        </Box>
-                                                    )
-                                                })
-                                            }
-                                            {
-                                                messagePending && 
-                                                <Box 
-                                                    style={{
-                                                        marginBottom: '8px',
-                                                        display: 'flex', 
-                                                        flexDirection: 'row',
-                                                        alignItems: 'center',
-                                                    }}
-                                                >
+                                                        )
+                                                    })
+                                                }
+                                                {
+                                                    messagePending && 
                                                     <Box 
                                                         style={{
-                                                            padding: '10px 15px',
-                                                            backgroundColor: '#343541',
-                                                            borderRadius: '18px',
-                                                            borderBottomRightRadius: '18px',
-                                                            borderBottomLeftRadius: '3px',
-                                                            maxWidth: '80%',
-                                                            wordWrap: 'break-word',
-                                                            display: 'flex'
+                                                            marginBottom: '8px',
+                                                            display: 'flex', 
+                                                            flexDirection: 'row',
+                                                            alignItems: 'center',
                                                         }}
                                                     >
-                                                        <Typography style={{color: '#fff', whiteSpace: 'pre-wrap'}}>Loading...</Typography>
-                                                        <CircularProgress size={20} style={{ marginLeft: '20px', color: '#ffff' }} />
+                                                        <Box 
+                                                            style={{
+                                                                padding: '10px 15px',
+                                                                backgroundColor: '#343541',
+                                                                borderRadius: '18px',
+                                                                borderBottomRightRadius: '18px',
+                                                                borderBottomLeftRadius: '3px',
+                                                                maxWidth: '80%',
+                                                                wordWrap: 'break-word',
+                                                                display: 'flex'
+                                                            }}
+                                                        >
+                                                            <Typography style={{color: '#fff', whiteSpace: 'pre-wrap'}}>Loading...</Typography>
+                                                            <CircularProgress size={20} style={{ marginLeft: '20px', color: '#ffff' }} />
+                                                        </Box>
                                                     </Box>
-                                                </Box>
-                                            }
-                                        </>
-                                    </Box>
-                                        <TextField 
-                                            multiline 
-                                            value={userTypedMessage} 
-                                            onChange={e => setUserTypedMessage(e.target.value)} 
-                                            fullWidth 
-                                            placeholder="Send a message" 
-                                            style={{
-                                                marginBottom: '10px',
-                                                width: '98%',
-                                                borderRadius: '20px',
-                                                backgroundColor: darkMode ? '#161A1D' : '#F7F8F9',
-                                                padding: '10px'
-                                            }}
-                                            InputProps={{
-                                                endAdornment:
-                                                    <Tooltip title="Send">
-                                                        <SendOutlined style={{cursor: 'pointer'}} onClick={async _ => {
-                                                            await sendMessage()
-                                                        }} className={classes.sendIcon} />
-                                                    </Tooltip> 
-                                            }} 
-                                        />
+                                                }
+                                                <div ref={bottomChatRef}></div>
+                                            </div>
+                                        </div>
+                                        <Box display='flex'>
+                                            <TextField 
+                                                onKeyDown={async e => {
+                                                    if (e.keyCode === 13) {
+                                                        e.preventDefault();
+                                                        e.stopPropagation();
+                                                        await sendMessage();
+                                                    }
+                                                }}
+                                                multiline 
+                                                value={userTypedMessage} 
+                                                onChange={e => setUserTypedMessage(e.target.value)} 
+                                                fullWidth 
+                                                placeholder="Send a message" 
+                                                style={{
+                                                    marginBottom: '10px',
+                                                    width: '98%',
+                                                    borderRadius: '20px',
+                                                    backgroundColor: '#343541',
+                                                    padding: '10px',
+                                                }}
+                                                InputProps={{
+                                                    style: {
+                                                        color: '#fff'
+                                                    },
+                                                    endAdornment:
+                                                        <Tooltip title="Send">
+                                                            <SendOutlined style={{cursor: 'pointer'}} onClick={async _ => {
+                                                                await sendMessage()
+                                                            }} className={classes.sendIcon} />
+                                                        </Tooltip>
+                                                }} 
+                                            />
+                                        </Box>
                                     </Box>
                                 </Grid>
                             </Grid>
