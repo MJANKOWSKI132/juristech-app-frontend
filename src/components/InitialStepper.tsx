@@ -163,6 +163,7 @@ const InitialStepper = () => {
     dispatch({
       type: 'COMPLETE_REFRESH_PDF_VIEWER'
     } as Actions)
+    setPrompts([]);
     return () => {
       dispatch({
         type: 'COMPLETE_REFRESH_PDF_VIEWER'
@@ -344,6 +345,7 @@ const InitialStepper = () => {
         dispatch({
           type: 'COMPLETE_REFRESH_PDF_VIEWER'
         } as Actions)
+        setPrompts([]);
         return;
       }
       setModalContent("Going back will mean you lose all of your progress with your current case study. Are you sure you want to proceed?");
@@ -354,6 +356,7 @@ const InitialStepper = () => {
             dispatch({
               type: 'COMPLETE_REFRESH_PDF_VIEWER'
             } as Actions)
+            setPrompts([])
             setModalOpen(false);
         }
       });

@@ -1,7 +1,7 @@
 import { Backdrop, Box, Button, CircularProgress, Grid, IconButton, LinearProgress, List, ListItem, ListItemIcon, ListItemText, TextField, Theme, Tooltip, Typography, createStyles, darken, fade, lighten, makeStyles } from '@material-ui/core';
 import React, { useState, useEffect, useRef } from 'react'
 import Upload from './Upload';
-import { AddOutlined, DeleteOutlineOutlined, EditOutlined, QuestionAnswerOutlined, SendOutlined } from '@material-ui/icons';
+import { AddOutlined, DeleteOutlineOutlined, EditOutlined, QuestionAnswerOutlined, RedoOutlined, RotateLeftOutlined, ScreenShareOutlined, SendOutlined } from '@material-ui/icons';
 import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
 import MenuCloseOutlinedIcon from '@material-ui/icons/MenuOpenOutlined';
@@ -18,6 +18,7 @@ import * as FingerprintJS from '@fingerprintjs/fingerprintjs';
 import { useAuth } from '../AuthProvider';
 import { httpsCallable } from 'firebase/functions';
 import ThreeDots from './ThreeDots';
+import extractFirstPageFromPDF from '../utils/extractFirstPageFromPDF';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -80,6 +81,7 @@ const PDFChat: React.FC = () => {
     const [initialisingChat, setInitialisingChat] = useState(false);
     const [loading, setLoading] = useState(false);
     const [messagePending, setMessagePending] = useState(false);
+    const [loadingEntireSection, setLoadingEntireSection] = useState(true);
 
     const { user } = useAuth();
 
@@ -135,7 +137,7 @@ const PDFChat: React.FC = () => {
 
     const { darkMode } = useSelector((root: RootState) => root.theme);
 
-    const initiateDeleteChat = async (chat: IChat) => {
+    const initiateDeleteChat = (chat: IChat) => {
         setConfirmationModalContent(`Are you sure you want to delete the chat with title: ${chat.title}. This operation cannot be reversed`);
         setConfirmationModalTitle('Confirmation required');
         setConfirmationModalProceedText('Proceed');
@@ -168,6 +170,54 @@ const PDFChat: React.FC = () => {
         setConfirmationModalOpen(true);
     };
 
+    const initiateClearChat = () => {
+        if (!currentSelectedChat)
+            return;
+        setConfirmationModalContent(`Are you sure you want to clear this chat? This operation cannot be reversed`);
+        setConfirmationModalTitle('Confirmation required');
+        setConfirmationModalProceedText('Proceed');
+        setOnConfirmationModalCancel(_ => {
+            return () => {
+                setConfirmationModalOpen(false);
+            }
+        })
+        setOnConfirmationModalProceed(_ => {
+            return async () => {
+                try {
+                    setConfirmationModalOpen(false);
+                    setLoading(true);
+                    await httpsCallable(functions, 'clearChat')({
+                        chatId: currentSelectedChat.id
+                    })
+                    setCurrentSelectedChat(prev => {
+                        if (!prev)
+                            return prev;
+                        return {
+                            ...prev,
+                            messages: [] as string[],
+                            userStart: true
+                        }
+                    })
+                    setChatHistory(prev => {
+                        const matchingChat = prev.find(c => c.id === currentSelectedChat.id);
+                        if (!matchingChat)
+                            return prev;
+                        matchingChat.messages = [] as string[];
+                        matchingChat.userStart = true;
+                        return prev;
+                    })
+                    showSnackbar('Successfully cleared chat!', 'success', false, 2000);
+                } catch (error: any) {
+                    console.error(error);
+                    showSnackbar('An error occurred whilst clearing the selected chat. Please try again later', 'error', false, 3000);
+                } finally {
+                    setLoading(false);
+                }
+            };
+        })
+        setConfirmationModalOpen(true);
+    }
+
     const handleDropFile = async (file: File) => {
         if (!user)
             return;
@@ -188,16 +238,19 @@ const PDFChat: React.FC = () => {
             const newChat = {
                 timeCreated: now,
                 timeLastModified: now,
-                userId: appId
+                userId: appId,
+                userStart: false
             } as Partial<IChat>;
             const newDocRef = await addDoc(collection(firestore, 'CHATS'), newChat)
             const storageRef = ref(storage, `${newDocRef.id}.pdf`);
             const uploadTask = await uploadBytes(storageRef, file);
             const fileUrl = await getDownloadURL(storageRef);
+            const firstPageContent = await extractFirstPageFromPDF(file);
             const { data: newChatResponse } = await httpsCallable(functions, 'retrieveFirstChatResponse')({
                 fileUrl,
-                chatId: newDocRef.id
-            })
+                chatId: newDocRef.id,
+                firstPageContent
+            });
 
             setChatHistory(prev => {
                 return [newChatResponse as IChat, ...prev];
@@ -221,27 +274,34 @@ const PDFChat: React.FC = () => {
     const retrieveChatHistory = async () => {
         if (!user)
             return;
-        let appId = user.uid as (string | null);
-        if (user.isAnonymous) {
-          appId = localStorage.getItem('id');
-          if (!appId) {
-            const fp = await FingerprintJS.load();
-            const result = await fp.get();
-            appId = result.visitorId;
-            localStorage.setItem('id', appId);
-          }
+        setLoadingEntireSection(true);
+        try {
+            let appId = user.uid as (string | null);
+            if (user.isAnonymous) {
+            appId = localStorage.getItem('id');
+            if (!appId) {
+                const fp = await FingerprintJS.load();
+                const result = await fp.get();
+                appId = result.visitorId;
+                localStorage.setItem('id', appId);
+            }
+            }
+            const q = query(
+                collection(firestore, 'CHATS'),
+                where('userId', '==', appId),
+                orderBy('timeLastModified', 'desc')
+            )
+            const querySnapshot = await getDocs(q);
+            const retrievedChatHistory = querySnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            } as IChat));
+            setChatHistory(retrievedChatHistory);
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setLoadingEntireSection(false);
         }
-        const q = query(
-            collection(firestore, 'CHATS'),
-            where('userId', '==', appId),
-            orderBy('timeLastModified', 'desc')
-        )
-        const querySnapshot = await getDocs(q);
-        const retrievedChatHistory = querySnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
-        } as IChat));
-        setChatHistory(retrievedChatHistory);
     }
 
     useEffect(() => {
@@ -328,6 +388,20 @@ const PDFChat: React.FC = () => {
         }
     }, [initialisingChat, currentPDFFile])
 
+    if (loadingEntireSection) {
+        return (
+            <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
+                <Box display='flex' flexDirection='column' alignItems='center'>
+                    <div style={{ display: 'inline-block', textAlign: 'center' }}>
+                        <Typography variant="h4">
+                            Initialising chat resources...
+                        </Typography>
+                        <LinearProgress style={{ width: '100%' }} />
+                    </div>
+                </Box>
+            </Box>
+        )
+    }
     return (
         <>
             <Grid container>
@@ -472,7 +546,27 @@ const PDFChat: React.FC = () => {
                                             flexDirection: 'column',
                                             justifyContent: 'flex-end'
                                         }}>
-                                            <div style={{ overflow: 'auto', padding: '8px' }} ref={chatContainerRef} >
+                                            <Box display='flex' justifyContent='space-between' width='100%' alignItems='center' padding='8px'>
+                                                <Box>
+                                                    <Typography style={{ fontSize: '1.5em', fontWeight: 'bold' }}>
+                                                        Chat
+                                                    </Typography>
+                                                </Box>
+                                                <Box display='flex' alignItems='center'>
+                                                    <Tooltip title="Regenerate last response">
+                                                        <IconButton style={{ marginRight: '-20px' }} disabled={!currentSelectedChat?.messages || currentSelectedChat?.messages.length < 2}>
+                                                            <RedoOutlined />
+                                                        </IconButton>
+                                                    </Tooltip>
+                                                    <Box width="8px"></Box> {/* This is to give some space between the buttons */}
+                                                    <Tooltip title="Clear chat">
+                                                        <IconButton onClick={initiateClearChat}>
+                                                            <RotateLeftOutlined />
+                                                        </IconButton>
+                                                    </Tooltip>
+                                                </Box>
+                                            </Box>
+                                            <div style={{ overflow: 'auto', padding: '8px', flexGrow: 1 }} ref={chatContainerRef} >
                                                 {
                                                     (currentSelectedChat?.messages || ([] as string[])).map((message, index) => {
                                                         const messageSplit = message.split('\n');
@@ -481,24 +575,24 @@ const PDFChat: React.FC = () => {
                                                                 style={{
                                                                     marginBottom: '8px',
                                                                     display: 'flex', 
-                                                                    flexDirection: index % 2 !== 0 ? 'row-reverse' : 'row',
+                                                                    flexDirection: (index % 2 !== 0) === !currentSelectedChat!.userStart ? 'row-reverse' : 'row',
                                                                     alignItems: 'center',
                                                                 }}
                                                             >
                                                                 <Box 
                                                                     style={{
                                                                         padding: '10px 15px',
-                                                                        backgroundColor: index % 2 !== 0 ? (darkMode ? '#444654' : '#EBEBEB') : (darkMode ? '#343541' : '#F7F8F9'),
+                                                                        backgroundColor: (index % 2 !== 0) === !currentSelectedChat!.userStart ? (darkMode ? '#444654' : '#EBEBEB') : (darkMode ? '#343541' : '#F7F8F9'),
                                                                         borderRadius: '18px',
-                                                                        borderBottomRightRadius: index % 2 !== 0 ? '3px' : '18px',
-                                                                        borderBottomLeftRadius: index % 2 !== 0 ? '18px' : '3px',
+                                                                        borderBottomRightRadius: (index % 2 !== 0) === !currentSelectedChat!.userStart ? '3px' : '18px',
+                                                                        borderBottomLeftRadius: (index % 2 !== 0) === !currentSelectedChat!.userStart ? '18px' : '3px',
                                                                         maxWidth: '80%',
                                                                         wordWrap: 'break-word'
                                                                     }}
                                                                 >
                                                                     {
                                                                         messageSplit.map((txt, idx) => {
-                                                                            if (index % 2 === 0 && txt.endsWith('?')) {
+                                                                            if ((index % 2 !== 0) !== !currentSelectedChat!.userStart && txt.endsWith('?')) {
                                                                                 return (
                                                                                     <React.Fragment key={idx}>
                                                                                         <Box display='flex'>

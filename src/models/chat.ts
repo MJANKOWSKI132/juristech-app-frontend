@@ -6,4 +6,5 @@ export interface IChat {
     timeCreated: Date;
     timeLastModified: Date;
     messages?: string[];
+    userStart: boolean;
 }
