@@ -13,7 +13,7 @@ import FormDialog from './FormDialog';
 import PDFChatPDFViewer from './PDFChatPDFViewer';
 import { firestore, functions, storage } from '../firebase';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { addDoc, collection, getDocs, orderBy, query, where } from 'firebase/firestore';
+import { addDoc, collection, doc, getDocs, orderBy, query, updateDoc, where } from 'firebase/firestore';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';     
 import { useAuth } from '../AuthProvider';
 import { httpsCallable } from 'firebase/functions';
@@ -77,6 +77,7 @@ const PDFChat: React.FC = () => {
     const [currentSelectedChat, setCurrentSelectedChat] = useState<IChat | null>(null);
 
     const [initialisingChat, setInitialisingChat] = useState(false);
+    const [loading, setLoading] = useState(false);
     const [messagePending, setMessagePending] = useState(false);
 
     const { user } = useAuth();
@@ -94,13 +95,25 @@ const PDFChat: React.FC = () => {
                     setFormDialogHelperText('Chat title cannot be empty');
                     return;
                 }
-                const matchingChat = chatHistory.find(c => c.id === chat.id);
-                if (matchingChat) {
-                    matchingChat.title = val;
+                try {
+                    setLoading(true);
+                    setFormDialogHasError(false);
+                    setFormDialogHelperText('');
+                    setFormDialogOpen(false);
+                    const matchingDocRef = doc(firestore, 'CHATS', chat.id);
+                    await updateDoc(matchingDocRef, {
+                        title: val
+                    });
+                    const matchingChat = chatHistory.find(c => c.id === chat.id);
+                    if (matchingChat) {
+                        matchingChat.title = val;
+                    }
+                } catch (error: any) {
+                    console.error(error);
+                    showSnackbar('An error occurred whilst editing the title of the selected chat. Please try again later', 'error', false, 3000);
+                } finally {
+                    setLoading(false);
                 }
-                setFormDialogHasError(false);
-                setFormDialogHelperText('');
-                setFormDialogOpen(false);
             }
         })
         setFormDialogOnCancel(_ => {
@@ -132,11 +145,23 @@ const PDFChat: React.FC = () => {
         })
         setOnConfirmationModalProceed(_ => {
             return async () => {
-                setChatHistory(prev => prev.filter(c => c.id !== chat.id))
-                setCurrentSelectedChatIndex(-1);
-                setCurrentSelectedChat(null);
-                showSnackbar('Successfully deleted chat!', 'success', false, 2000);
-                setConfirmationModalOpen(false);
+                try {
+                    setConfirmationModalOpen(false);
+                    setLoading(true);
+                    await httpsCallable(functions, 'deleteChat')({
+                        chatId: chat.id
+                    })
+                    setChatHistory(prev => prev.filter(c => c.id !== chat.id))
+                    setCurrentSelectedChatIndex(-1);
+                    setCurrentSelectedChat(null);
+                    setCurrentPDFFile(null)
+                    showSnackbar('Successfully deleted chat!', 'success', false, 2000);
+                } catch (error: any) {
+                    console.error(error);
+                    showSnackbar('An error occurred whilst deleting the selected chat. Please try again later', 'error', false, 3000);
+                } finally {
+                    setLoading(false);
+                }
             };
         })
         setConfirmationModalOpen(true);
@@ -172,6 +197,7 @@ const PDFChat: React.FC = () => {
                 fileUrl,
                 chatId: newDocRef.id
             })
+
             setChatHistory(prev => {
                 return [newChatResponse as IChat, ...prev];
             })
@@ -303,7 +329,7 @@ const PDFChat: React.FC = () => {
                 {
                     chatHistoryMenuOpen &&
                     <Grid item xs={3}>
-                        <Box height='calc(100vh - 64px)' width='100%' borderRight='1px solid #fff'>
+                        <Box height='calc(100vh - 64px)' width='100%' borderRight={darkMode ? '5px solid #161A1D' : '5px solid #E4E5E5'}>
                             <Box width="100%" display="flex" flexDirection="row" justifyContent="center" alignItems="center" marginTop="10px">
                                 <Button 
                                     onClick={startNewChat}
@@ -325,61 +351,61 @@ const PDFChat: React.FC = () => {
                             </Box>
                             <Box overflow='auto' height='calc(100vh - 64px)' marginRight='5px'>
                                 <List style={{marginRight: '8px'}}>
-                                        {
-                                            chatHistory.filter(chat => !!chat.fileUrl).map((chat, index) => {
-                                            return (
-                                                <ListItem 
-                                                    onClick={async () => {
-                                                        setCurrentSelectedChatIndex(index);
-                                                        await loadChat(chat);
-                                                    }} 
-                                                    button 
-                                                    selected={index === currentSelectedChatIndex}
-                                                    className={classes.listItemHover}
-                                                    key={chat.id}
-                                                >
-                                                    <ListItemIcon>
-                                                        <QuestionAnswerOutlined />
-                                                    </ListItemIcon>
-                                                    <ListItemText 
-                                                        primary={chat.title} 
-                                                        style={{
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis',
-                                                            whiteSpace: 'nowrap'
-                                                        }}
-                                                    />
-                                                    {
-                                                        index === currentSelectedChatIndex &&
-                                                        <>
-                                                            <Tooltip title="Edit" onClick={e => {
+                                    {
+                                        chatHistory.filter(chat => !!chat.fileUrl).map((chat, index) => {
+                                        return (
+                                            <ListItem 
+                                                onClick={async () => {
+                                                    setCurrentSelectedChatIndex(index);
+                                                    await loadChat(chat);
+                                                }} 
+                                                button 
+                                                selected={index === currentSelectedChatIndex}
+                                                className={classes.listItemHover}
+                                                key={chat.id}
+                                            >
+                                                <ListItemIcon>
+                                                    <QuestionAnswerOutlined />
+                                                </ListItemIcon>
+                                                <ListItemText 
+                                                    primary={chat.title} 
+                                                    style={{
+                                                        overflow: 'hidden',
+                                                        textOverflow: 'ellipsis',
+                                                        whiteSpace: 'nowrap'
+                                                    }}
+                                                />
+                                                {
+                                                    index === currentSelectedChatIndex &&
+                                                    <>
+                                                        <Tooltip title="Edit" onClick={e => {
+                                                            e.stopPropagation();
+                                                        }}>
+                                                            <IconButton edge="end" aria-label="delete" onClick={e => {
+                                                                e.preventDefault();
                                                                 e.stopPropagation();
+                                                                initiateEditChatTitle(chat);
                                                             }}>
-                                                                <IconButton edge="end" aria-label="delete" onClick={e => {
-                                                                    e.preventDefault();
-                                                                    e.stopPropagation();
-                                                                    initiateEditChatTitle(chat);
-                                                                }}>
-                                                                    <EditOutlined />
-                                                                </IconButton>
-                                                            </Tooltip>
-                                                            <Tooltip title="Remove" onClick={e => {
+                                                                <EditOutlined />
+                                                            </IconButton>
+                                                        </Tooltip>
+                                                        <Tooltip title="Remove" onClick={e => {
+                                                            e.stopPropagation();
+                                                        }}>
+                                                            <IconButton edge="end" aria-label="delete" onClick={async e => {
                                                                 e.stopPropagation();
+                                                                e.preventDefault();
+                                                                await initiateDeleteChat(chat)
                                                             }}>
-                                                                <IconButton edge="end" aria-label="delete" onClick={async e => {
-                                                                    e.stopPropagation();
-                                                                    e.preventDefault();
-                                                                    await initiateDeleteChat(chat)
-                                                                }}>
-                                                                    <DeleteOutlineOutlined />
-                                                                </IconButton>
-                                                            </Tooltip>
-                                                        </>
-                                                    }
-                                                </ListItem>
-                                            )
-                                            })
-                                        }
+                                                                <DeleteOutlineOutlined />
+                                                            </IconButton>
+                                                        </Tooltip>
+                                                    </>
+                                                }
+                                            </ListItem>
+                                        )
+                                        })
+                                    }
                                 </List>
                             </Box>
                         </Box>
@@ -569,6 +595,9 @@ const PDFChat: React.FC = () => {
                 contentPlaceholder={formDialogPlaceholder}
                 initialValue={formDialogInitialValue}
             />
+            <Backdrop className={classes.backdrop} open={loading}>
+                <CircularProgress color="inherit" />
+            </Backdrop>
         </>
     )
 }
