@@ -278,12 +278,16 @@ const PDFChat: React.FC = () => {
         }
     }, [currentSelectedChat]);
 
-    const sendMessage = async () => {
+    const sendMessage = async (msg?: string) => {
         if (!currentSelectedChat)
             return;
-        const newMessageStr = userTypedMessage;
-        setUserTypedMessage('');
+        let newMessageStr = userTypedMessage;
         setMessagePending(true);
+        if (!!msg) {
+            newMessageStr = msg;
+        } else {
+            setUserTypedMessage('');
+        }
         try {
             setCurrentSelectedChat(prev => {
                 if (!prev) {
@@ -439,7 +443,7 @@ const PDFChat: React.FC = () => {
                             <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
                                 <Box display='flex' flexDirection='column' alignItems='center'>
                                     <div style={{ display: 'inline-block', textAlign: 'center' }}>
-                                        <Typography variant="h6">
+                                        <Typography variant="h4">
                                             Initialising chat...
                                         </Typography>
                                         <LinearProgress style={{ width: '100%' }} />
@@ -471,6 +475,7 @@ const PDFChat: React.FC = () => {
                                             <div style={{ overflow: 'auto', padding: '8px' }} ref={chatContainerRef} >
                                                 {
                                                     (currentSelectedChat?.messages || ([] as string[])).map((message, index) => {
+                                                        const messageSplit = message.split('\n');
                                                         return (
                                                             <Box 
                                                                 style={{
@@ -491,7 +496,38 @@ const PDFChat: React.FC = () => {
                                                                         wordWrap: 'break-word'
                                                                     }}
                                                                 >
-                                                                    <Typography style={{ whiteSpace: 'pre-wrap'}}>{message}</Typography>
+                                                                    {
+                                                                        messageSplit.map((txt, idx) => {
+                                                                            if (index % 2 === 0 && txt.endsWith('?')) {
+                                                                                return (
+                                                                                    <React.Fragment key={idx}>
+                                                                                        <Box display='flex'>
+                                                                                            <Tooltip title="Ask question">
+                                                                                                <SendOutlined style={{cursor: 'pointer', marginRight: '10px' }} onClick={async _ => {
+                                                                                                    await sendMessage(txt.replace(/\d+\./g, ""))
+                                                                                                }} className={classes.sendIcon} />
+                                                                                            </Tooltip>
+                                                                                            <Typography style={{ whiteSpace: 'pre-wrap'}}>{txt.replace(/\d+\./g, "")}</Typography>
+                                                                                        </Box>
+                                                                                    </React.Fragment>
+                                                                                )  
+                                                                            }
+                                                                            if (idx === messageSplit.length - 1) {
+                                                                                return (
+                                                                                    <React.Fragment key={idx}>
+                                                                                        <Typography style={{ whiteSpace: 'pre-wrap'}}>{txt}</Typography>
+                                                                                    </React.Fragment>
+                                                                                )  
+                                                                            }
+                                                                            return (
+                                                                                <React.Fragment key={idx}>
+                                                                                    <Typography style={{ whiteSpace: 'pre-wrap'}}>{txt}</Typography>
+                                                                                    <br />
+                                                                                </React.Fragment>
+                                                                            )
+                                                                        })
+                                                                    }
+
                                                                 </Box>
                                                             </Box>
                                                         )
