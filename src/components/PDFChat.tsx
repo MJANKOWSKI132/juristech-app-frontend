@@ -17,6 +17,7 @@ import { addDoc, collection, doc, getDocs, orderBy, query, updateDoc, where } fr
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';     
 import { useAuth } from '../AuthProvider';
 import { httpsCallable } from 'firebase/functions';
+import ThreeDots from './ThreeDots';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -482,7 +483,7 @@ const PDFChat: React.FC = () => {
                                                                 <Box 
                                                                     style={{
                                                                         padding: '10px 15px',
-                                                                        backgroundColor: index % 2 !== 0 ? '#444654' : '#343541',
+                                                                        backgroundColor: index % 2 !== 0 ? (darkMode ? '#444654' : '#EBEBEB') : (darkMode ? '#343541' : '#F7F8F9'),
                                                                         borderRadius: '18px',
                                                                         borderBottomRightRadius: index % 2 !== 0 ? '3px' : '18px',
                                                                         borderBottomLeftRadius: index % 2 !== 0 ? '18px' : '3px',
@@ -490,7 +491,7 @@ const PDFChat: React.FC = () => {
                                                                         wordWrap: 'break-word'
                                                                     }}
                                                                 >
-                                                                    <Typography style={{color: '#fff', whiteSpace: 'pre-wrap'}}>{message}</Typography>
+                                                                    <Typography style={{ whiteSpace: 'pre-wrap'}}>{message}</Typography>
                                                                 </Box>
                                                             </Box>
                                                         )
@@ -509,7 +510,7 @@ const PDFChat: React.FC = () => {
                                                         <Box 
                                                             style={{
                                                                 padding: '10px 15px',
-                                                                backgroundColor: '#343541',
+                                                                backgroundColor: darkMode ? '#343541' : '#F7F8F9',
                                                                 borderRadius: '18px',
                                                                 borderBottomRightRadius: '18px',
                                                                 borderBottomLeftRadius: '3px',
@@ -518,8 +519,9 @@ const PDFChat: React.FC = () => {
                                                                 display: 'flex'
                                                             }}
                                                         >
-                                                            <Typography style={{color: '#fff', whiteSpace: 'pre-wrap'}}>Loading...</Typography>
-                                                            <CircularProgress size={20} style={{ marginLeft: '20px', color: '#ffff' }} />
+                                                            <div style={{ paddingLeft: '20px', paddingRight: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                                                                <div className="dot-flashing"></div>
+                                                            </div>
                                                         </Box>
                                                     </Box>
                                                 }
@@ -540,17 +542,14 @@ const PDFChat: React.FC = () => {
                                                 onChange={e => setUserTypedMessage(e.target.value)} 
                                                 placeholder="Send a message" 
                                                 style={{
-                                                    marginBottom: '5px',
+                                                    marginBottom: '10px',
                                                     width: '100%',
                                                     borderRadius: '20px',
-                                                    backgroundColor: '#343541',
+                                                    backgroundColor: darkMode ? '#40414F' : '#EBEBEB',
                                                     padding: '10px',
                                                     boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08)'
                                                 }}
                                                 InputProps={{
-                                                    style: {
-                                                        color: '#fff'
-                                                    },
                                                     endAdornment:
                                                         <Tooltip title="Send">
                                                             <SendOutlined style={{cursor: 'pointer'}} onClick={async _ => {
