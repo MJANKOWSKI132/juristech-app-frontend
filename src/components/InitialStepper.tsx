@@ -4,7 +4,7 @@ import Stepper from '@material-ui/core/Stepper';
 import Step from '@material-ui/core/Step';
 import StepLabel from '@material-ui/core/StepLabel';
 import Upload from './Upload';
-import { Backdrop, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Grid, IconButton, InputAdornment, LinearProgress, List, ListItem, ListItemText, TextField, Tooltip, Typography } from '@material-ui/core';
+import { Backdrop, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Grid, IconButton, InputAdornment, LinearProgress, List, ListItem, ListItemText, StepButton, TextField, Tooltip, Typography } from '@material-ui/core';
 // import { Document, Page, pdfjs } from 'react-pdf';
 import PdfViewer from './PdfViewer';
 import Lottie from 'react-lottie';
@@ -95,6 +95,12 @@ const useStyles = makeStyles((theme: Theme) =>
     },
     promptModalManagerPaper: {
       minWidth: '90vw'
+    },
+    stepButton: {
+      '&:hover': {
+        scale: 1.05,
+        transition: '0.3s'
+      }
     }
   }),
 );
@@ -585,11 +591,11 @@ const InitialStepper = () => {
         </div>
       }
       <Box width="100%" flexGrow={1}>
-        <Stepper activeStep={activeStep}>
+        <Stepper nonLinear activeStep={activeStep}>
           {getSteps().map((label, index) => {
             const stepProps: { completed?: boolean } = {};
             const labelProps: { optional?: React.ReactNode, error?: boolean } = {};
-            if (index === 2 && !prompts) {
+            if (index === 2 && (!prompts || prompts.length === 0)) {
               labelProps.optional = (
                 <Typography variant="caption" color="error">
                   No custom prompts added
@@ -598,7 +604,7 @@ const InitialStepper = () => {
               labelProps.error = true;
             }
             return (
-              <Step key={label} {...stepProps} style={{ display: 'flex' }}>
+              <Step key={label} {...stepProps} style={{ display: 'flex' }} className={activeStep === index || activeStep === 0 || ((activeStep !== index - 1) && (activeStep !== index + 1)) ? '' : classes.stepButton}>
                 {
                   (index === 1 || index === 2) && (activeStep === index) &&
                   <ConditionalTooltip title='Previous step' condition={activeStep === 1 || activeStep === 2}>
@@ -610,15 +616,28 @@ const InitialStepper = () => {
                     </IconButton>
                   </ConditionalTooltip>
                 }
-                <StepLabel {...labelProps}>{label}</StepLabel>
+                {
+                    activeStep === index || activeStep === 0 || ((activeStep !== index - 1) && (activeStep !== index + 1)) ?
+                     <StepLabel {...labelProps}>{label}</StepLabel>
+                    :
+                    <StepButton onClick={() => {
+                      if (index < activeStep) {
+                        handleBack();
+                      } else {
+                        handleForward();
+                      }
+                    }}>
+                      <StepLabel {...labelProps}>{label}</StepLabel>
+                    </StepButton>
+                }
                 {
                   (index === 1 || index === 2) && (activeStep === index) &&
                   <ConditionalTooltip title={activeStep === 1 ? 'Next step' : 'Finish'} condition={activeStep === 1 || activeStep === 2}>
-                    <IconButton
-                      onClick={handleForward}
-                    >
-                      <ArrowForwardIosOutlinedIcon  />
-                    </IconButton>
+                  <IconButton
+                    onClick={handleForward}
+                  >
+                    <ArrowForwardIosOutlinedIcon  />
+                  </IconButton>
                   </ConditionalTooltip>
                 }
               </Step>
