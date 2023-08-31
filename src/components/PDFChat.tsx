@@ -218,6 +218,39 @@ const PDFChat: React.FC = () => {
         setConfirmationModalOpen(true);
     }
 
+    const regenerateLastResponse = async () => {
+        if (!currentSelectedChat)
+            return;
+        setMessagePending(true);
+        try {
+            setCurrentSelectedChat(prev => {
+                if (!prev)
+                    return prev;
+                const newSelectedChat = {...prev};
+                newSelectedChat.messages ||= [];
+                newSelectedChat.messages.pop();
+                return newSelectedChat;
+            })
+            const { data } = await httpsCallable(functions, 'regenerateLastChatResponse')({
+                chatId: currentSelectedChat.id
+            })
+            setCurrentSelectedChat(prev => {
+                if (!prev) {
+                    return prev;
+                }
+                const newSelectedChat = {...prev};
+                newSelectedChat.messages ||= [];
+                newSelectedChat.messages.push(data as string);
+                return newSelectedChat;
+            })
+        } catch (error: any) {
+            console.error(error);
+            showSnackbar('An error occurred whilst regenerating the last response for this chat. Please try again later', 'error', false, 3000);
+        } finally {
+            setMessagePending(false);
+        }
+    }
+
     const handleDropFile = async (file: File) => {
         if (!user)
             return;
@@ -553,7 +586,7 @@ const PDFChat: React.FC = () => {
                                                     </Typography>
                                                 </Box>
                                                 <Box display='flex' alignItems='center'>
-                                                    <Tooltip title="Regenerate last response">
+                                                    <Tooltip title="Regenerate last response" onClick={async () => await regenerateLastResponse()}>
                                                         <IconButton style={{ marginRight: '-20px' }} disabled={!currentSelectedChat?.messages || currentSelectedChat?.messages.length < 2}>
                                                             <RedoOutlined />
                                                         </IconButton>
