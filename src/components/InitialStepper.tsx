@@ -617,7 +617,7 @@ const InitialStepper = () => {
                   </ConditionalTooltip>
                 }
                 {
-                    activeStep === index || activeStep === 0 || ((activeStep !== index - 1) && (activeStep !== index + 1)) ?
+                    activeStep === index || activeStep === 0 || activeStep === 3 || ((activeStep !== index - 1) && (activeStep !== index + 1)) ?
                      <StepLabel {...labelProps}>{label}</StepLabel>
                     :
                     <StepButton onClick={() => {
