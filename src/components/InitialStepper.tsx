@@ -38,6 +38,7 @@ import { DragDropContext, Draggable, DropResult, Droppable } from 'react-beautif
 import { generateRandomKey } from '../utils/generate-random-key';
 import { useAuth } from '../AuthProvider';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';      
+import getAppID from '../utils/get-app-id';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -180,44 +181,41 @@ const InitialStepper = () => {
   useEffect(() => {
     if (!user)
       return;
-    dispatch<any>(retrieveCustomPrompts(user));
+    // dispatch<any>(retrieveCustomPrompts(user));
   }, [user]) 
 
   const submitJobRequests = async () => {
+    if (!user)
+      return;
     dispatch({
       type: 'SUBMIT_CASE_STUDY_JOB_INITIATE'
     } as Actions)
     let jobRequests = [] as IJobRequest[];
     try {
-      let appId = auth.currentUser!.uid as (string | null);
-      if (auth.currentUser!.isAnonymous) {
-        appId = localStorage.getItem('id');
-        if (!appId) {
-          const fp = await FingerprintJS.load();
-          const result = await fp.get();
-          appId = result.visitorId;
-          localStorage.setItem('id', appId);
-        }
-      }
-      jobRequests.push({
+      const appId = await getAppID(user);
+      const newJobRequest = {
         content: pageToSelectionMap[0].selectedContent,
         defaultCaseSummary: true,
-        prompts: [],
-        userId: appId
-      } as IJobRequest)
+        prompts: []
+      } as IJobRequest;
+      if (user.isAnonymous)
+        newJobRequest.appId = appId;
+      jobRequests.push(newJobRequest)
       if (prompts) {
         for (let i = 1; i <= prompts.length; ++i) {
           if (!pageToSelectionMap[i] || !pageToSelectionMap[i].selectedPages || pageToSelectionMap[i].selectedPages.length === 0)
             continue;
-          jobRequests.push({
+          const newCustomJobRequest = {
             content: pageToSelectionMap[i].selectedContent,
             defaultCaseSummary: false,
             prompts: [{
               isolated: true,
               prompt: prompts[i - 1].prompt
-            }],
-            userId: appId
-          } as IJobRequest)
+            }]
+          } as IJobRequest;
+          if (user.isAnonymous)
+            newCustomJobRequest.appId = appId;
+          jobRequests.push(newCustomJobRequest)
         }
       }
     } catch (error) {

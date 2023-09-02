@@ -274,7 +274,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             setOriginalLoadedPrompts(prompts);
             setInitLoadedPromptsLoaded(true);
         } else {
-            dispatch<any>(retrieveCustomPrompts(user));
+            // dispatch<any>(retrieveCustomPrompts(user)); // TODO: redo
         }
     }, [user]);
 

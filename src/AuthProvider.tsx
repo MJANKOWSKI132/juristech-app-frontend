@@ -25,6 +25,7 @@ import {
 } from 'firebase/auth'
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';
 import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy, setDoc, getDoc, deleteDoc, and } from 'firebase/firestore';
+import getAppID from './utils/get-app-id';
 
 export interface AuthProviderProps {
   children?: ReactNode
@@ -109,7 +110,8 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
         return;
       }
       try {
-        const userDocRef = doc(firestore, 'USERS', user.uid);
+        const appId = await getAppID(user);
+        const userDocRef = doc(firestore, 'USERS', appId);
         const userDoc = await getDoc(userDocRef);
         if (userDoc.exists()) {
           setUser(user);

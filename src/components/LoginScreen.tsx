@@ -25,9 +25,10 @@ import { applyActionCode, signInAnonymously } from 'firebase/auth';
 import showSnackbar from '../utils/show-snackbar';
 import DeviceUnknownOutlinedIcon from '@material-ui/icons/DeviceUnknownOutlined';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs'; 
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { firestore, functions } from '../firebase';
 import { httpsCallable } from 'firebase/functions';
+import getAppID from '../utils/get-app-id';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -181,7 +182,6 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
       setInitialising(true);
       const now = new Date();
       const newUser = {
-        appId: userCredential.user.uid,
         timeCreated: now,
         timeLastModified: now,
         email: userCredential.user.email,
@@ -219,10 +219,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
     }
 
     const anonymousUserCredential = await signInAnonymously(auth);
-    const newUserDocRef = doc(firestore, 'USERS', anonymousUserCredential.user.uid);
+    const newUserDocRef = doc(firestore, 'USERS', deviceFingerprintId);
     const now = new Date();
     await setDoc(newUserDocRef, {
-      appId: deviceFingerprintId,
       timeCreated: now,
       timeLastModified: now,
       isAnonymous: true

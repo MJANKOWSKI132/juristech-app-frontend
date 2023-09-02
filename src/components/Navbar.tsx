@@ -31,6 +31,7 @@ import EmailOutlinedIcon from '@material-ui/icons/EmailOutlined';
 import DeviceUnknownOutlinedIcon from '@material-ui/icons/DeviceUnknownOutlined';
 import Divider from '@material-ui/core/Divider';
 import { deepPurple } from '@material-ui/core/colors';
+import getAppID from '../utils/get-app-id';
 
 type NavbarProps = {
   darkMode: boolean;
@@ -195,25 +196,16 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       console.error("Error deleting firebase-messaging-database:", error);
       return;
     }
-    const existingUserDocRef = doc(firestore, 'USERS', user.uid);
+    const appId = await getAppID(user);
+    const existingUserDocRef = doc(firestore, 'USERS', appId);
     const existingUserDoc = await getDoc(existingUserDocRef);
     if (!existingUserDoc.exists()) {
       const deviceFcmToken = await getToken(messaging, {
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })
       const now = new Date();
-      let appId = user.uid as (string | null);
-      if (user.isAnonymous) {
-        appId = localStorage.getItem('id');
-        if (!appId) {
-          const fp = await FingerprintJS.load();
-          const result = await fp.get();
-          appId = result.visitorId;
-          localStorage.setItem('id', appId);
-        }
-      }
+
       const newUser = {
-        appId,
         deviceFcmToken,
         timeCreated: now,
         timeLastModified: now,
@@ -221,24 +213,13 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       } as any;
       if (!user.isAnonymous && !!user.email)
         newUser.email = user.email;
-      const newUserDocRef = doc(firestore, 'USERS', user.uid);
+      const newUserDocRef = doc(firestore, 'USERS', appId);
       await setDoc(newUserDocRef, newUser);
     } else {
       const deviceFcmToken = await getToken(messaging, {
         vapidKey: process.env!.REACT_APP_FCM_PUBLIC_KEY
       })
-      let appId = user.uid as (string | null);
-      if (user.isAnonymous) {
-        appId = localStorage.getItem('id');
-        if (!appId) {
-          const fp = await FingerprintJS.load();
-          const result = await fp.get();
-          appId = result.visitorId;
-          localStorage.setItem('id', appId);
-        }
-      }
       const newUser = {
-        appId,
         deviceFcmToken,
         timeLastModified: new Date(),
         isAnonymous: user.isAnonymous
@@ -253,19 +234,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     if (!user)
       return;
     try {
-      let appId = user.uid as (string | null);
-      if (user.isAnonymous) {
-        appId = localStorage.getItem('id');
-        if (!appId) {
-          const fp = await FingerprintJS.load();
-          const result = await fp.get();
-          appId = result.visitorId;
-          localStorage.setItem('id', appId);
-        }
-      }
+      const appId = await getAppID(user);
+
       const q = query(
-        collection(firestore, 'IN_APP_NOTIFICATIONS'),
-        where('userId', '==', appId),
+        collection(firestore, 'USERS', appId, 'IN_APP_NOTIFICATIONS'),
         where('read', '==', false),
         orderBy('timeDispatched', 'desc')
       );
@@ -285,8 +257,11 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   }
 
   const setNotificationToRead = async (notificationId: string) => {
+    if (!user)
+      return;
     try {
-      const docRef = doc(firestore, 'IN_APP_NOTIFICATIONS', notificationId);
+      const appId = await getAppID(user);
+      const docRef = doc(firestore, 'USERS', appId, 'IN_APP_NOTIFICATIONS', notificationId);
       await updateDoc(docRef, {
         read: true
       })
@@ -400,46 +375,39 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     }
 
     (async () => {
-      let appId = user.uid as (string | null);
-      if (user.isAnonymous) {
-        appId = localStorage.getItem('id');
-        if (!appId) {
-          const fp = await FingerprintJS.load();
-          const result = await fp.get();
-          appId = result.visitorId;
-          localStorage.setItem('id', appId);
-        }
-      }
-      dispatch<any>(getTheme(appId!));
+      const appId = await getAppID(user);
+      // dispatch<any>(getTheme(appId!));
     })();
 
-    retrieveNotifications(user);
-    anyCaseStudyAnalysisInProgress(user).then(res => {
-      if (!res)
-        return;
-      dispatch({
-        type: 'START_CASE_STUDY_ANALYSIS',
-        caseIdentifier: res
-      } as Actions)
-    })
-    const checkCaseStudyInterval = setInterval(() => {
-      anyCaseStudyAnalysisInProgress(user).then(res => {
-        if (!res) {
-          dispatch({
-            type: 'FINISH_CASE_STUDY_ANALYSIS'
-          } as Actions)
-          return;
-        }
-        dispatch({
-          type: 'START_CASE_STUDY_ANALYSIS',
-          caseIdentifier: res
-        } as Actions)
-      })
-    }, 20000)
+    // retrieveNotifications(user);
+
+    // anyCaseStudyAnalysisInProgress(user).then(res => {
+    //   if (!res)
+    //     return;
+    //   dispatch({
+    //     type: 'START_CASE_STUDY_ANALYSIS',
+    //     caseIdentifier: res
+    //   } as Actions)
+    // })
+
+    // const checkCaseStudyInterval = setInterval(() => {
+    //   anyCaseStudyAnalysisInProgress(user).then(res => {
+    //     if (!res) {
+    //       dispatch({
+    //         type: 'FINISH_CASE_STUDY_ANALYSIS'
+    //       } as Actions)
+    //       return;
+    //     }
+    //     dispatch({
+    //       type: 'START_CASE_STUDY_ANALYSIS',
+    //       caseIdentifier: res
+    //     } as Actions)
+    //   })
+    // }, 20000)
     return () => {
       if (notificationSubscription)
         notificationSubscription();
-      clearInterval(checkCaseStudyInterval);
+      // clearInterval(checkCaseStudyInterval);
     }
   }, [user])
 

@@ -134,10 +134,10 @@ const App = () => {
     })
     const darkModeLocalStore = localStorage.getItem('darkMode');
     if (!!darkModeLocalStore) {
-      dispatch({
-        type: 'CHANGE_THEME',
-        darkMode: darkModeLocalStore === 'true'
-      } as Actions)
+      // dispatch({
+      //   type: 'CHANGE_THEME',
+      //   darkMode: darkModeLocalStore === 'true'
+      // } as Actions)
     } 
   }, [])
 
@@ -152,7 +152,7 @@ const App = () => {
         localStorage.setItem('id', appId);
       }
     }
-    dispatch<any>(changeTheme(!darkMode, appId!))
+    // dispatch<any>(changeTheme(!darkMode, appId!))
   }
 
   const [alignment, setAlignment] = React.useState<string | null>('login');
