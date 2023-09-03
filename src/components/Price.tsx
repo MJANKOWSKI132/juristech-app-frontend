@@ -1,5 +1,6 @@
-import { Button, Card, CardActions, CardContent, Paper, Theme, Typography, makeStyles } from '@material-ui/core'
+import { Box, Button, Card, CardActions, CardContent, Paper, Theme, Typography, makeStyles } from '@material-ui/core'
 import React from 'react'
+import CheckOutlinedIcon from '@material-ui/icons/CheckOutlined';
 
 const useStyles = makeStyles((theme: Theme) => ({
     paperHover: {
@@ -10,35 +11,54 @@ const useStyles = makeStyles((theme: Theme) => ({
             border: `1px solid ${theme.palette.success.main}`
         },
         opacity: 0.9,
-        cursor: 'pointer'
+        cursor: 'pointer',
+        height: '100%'
     }
 }));
 
-const Price: React.FC = () => {
+interface PriceProps {
+    isFree: boolean;
+    planTitle: string;
+    planDescription: string;
+    planPrice: string;
+    planDetailsList: string[]
+};
+
+const Price: React.FC<PriceProps> = ({ planTitle, planDescription, planPrice, planDetailsList, isFree }) => {
     const classes = useStyles();
 
     return (
         <Paper className={classes.paperHover} elevation={3} style={{ marginLeft: '10px', marginRight: '10px' }}>
-            <Card style={{ padding: '10px' }}>
+            <Card style={{ padding: '10px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <CardContent>
                     <Typography variant='h4' gutterBottom>
-                        Free
+                        {planTitle}
                     </Typography>
                     <Typography variant="body2" component="p" gutterBottom>
-                        10 case studies per month
+                        {planDescription}
                     </Typography>
                     <Typography variant='h2' gutterBottom>
-                        $20/mo
+                        ${planPrice}/mo
                     </Typography>
-                    <ul>
-                        <li>Dot point 1</li>
-                        <li>Dot point 2</li>
-                        <li>Dot point 3</li>
-                    </ul>
+                    {
+                        planDetailsList.map((planDetail, index) => (
+                            <Box display="flex" alignItems="center" marginBottom={1}>
+                                <CheckOutlinedIcon style={{ marginRight: '10px' }} />
+                                <Typography variant="body1" component="p">
+                                    {planDetail}
+                                </Typography>
+                            </Box>
+                        ))
+                    }
                 </CardContent>
-                <CardActions>
-                    <Button color="primary" variant='contained'>Get Plus</Button>
-                </CardActions>
+                {
+                    !isFree &&
+                    <CardActions>
+                        <Box width='100%' display='flex' justifyContent='center'>
+                            <Button color="primary" variant='contained'>Get {planTitle}</Button>
+                        </Box>
+                    </CardActions>
+                }
             </Card>
         </Paper>
     )

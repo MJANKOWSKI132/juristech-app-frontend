@@ -17,14 +17,31 @@ const Pricing: React.FC = () => {
                     <Typography style={{ textAlign: 'center', marginTop: '10px' }} variant='h5'>Switch to JurisTech plus for unlimited use of all features</Typography>
                 </Box>
                 <Box display='flex' justifyContent='space-between' width='100%' marginTop='20px'>
-                    <Box width='33%'>
-                        <Price />
+                    <Box width='50%'>
+                        <Price
+                            isFree
+                            planTitle='Free'
+                            planDescription='Use JurisTech for free'
+                            planPrice='0'
+                            planDetailsList={[
+                                '10 case study analysis per month',
+                                '50 chat messages per month'
+                            ]}
+                        />
                     </Box>
-                    <Box width='33%'>
-                        <Price />
-                    </Box>
-                    <Box width='34%'>
-                        <Price />
+                    <Box width='50%'>
+                        <Price
+                            isFree={false}
+                            planTitle='Plus'
+                            planDescription='Full access'
+                            planPrice='10'
+                            planDetailsList={[
+                                'Unlimited case study analysis per month',
+                                'Unlimited chat messages per month',
+                                'Early access to new features',
+                                'Ad-free experience'
+                            ]}
+                        />
                     </Box>
                 </Box>
             </Box>
