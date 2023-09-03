@@ -1,3 +1,5 @@
+import { IChatMessage } from "./chat-message";
+
 export interface IChat {
     id: string;
     title: string;
@@ -5,6 +7,5 @@ export interface IChat {
     sourceId: string;
     timeCreated: Date;
     timeLastModified: Date;
-    messages?: string[];
-    userStart: boolean;
+    messages?: IChatMessage[];
 }

@@ -7,7 +7,6 @@ export interface IInAppNotification {
     content: string;
     read: boolean;
     timeDispatched: Timestamp | Date;
-    userId: string;
     status: 'COMPLETED' | 'FAILED';
     link?: string;
 }

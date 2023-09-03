@@ -28,6 +28,7 @@ import { Actions } from '../types';
 import { retrieveCustomPrompts } from '../actions/retrieve-custom-prompts.action';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';     
 import { useAuth } from '../AuthProvider';
+import getAppID from '../utils/get-app-id';
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
 }
@@ -164,25 +165,15 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             return;
         setLoading(true);
         try {
-            let appId = user.uid as (string | null);
-            if (user.isAnonymous) {
-              appId = localStorage.getItem('id');
-              if (!appId) {
-                const fp = await FingerprintJS.load();
-                const result = await fp.get();
-                appId = result.visitorId;
-                localStorage.setItem('id', appId);
-              }
-            }
+            const appId = await getAppID(user);
             const newPrompt = {
                 prompt,
                 default: false,
                 isolated: false,
                 timeAdded: new Date(),
-                userId: appId,
                 order: prompts?.length || 0
             } as any;
-            const docRef = await addDoc(collection(firestore, 'PROMPTS'), newPrompt);
+            const docRef = await addDoc(collection(firestore, 'USERS', appId, 'PROMPTS'), newPrompt);
             
             const newPrompts = [...originalLoadedPrompts, {
                 id: docRef.id,
@@ -211,7 +202,8 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             return;
         setLoading(true);
         try {
-            const promptDocRef = doc(firestore, 'PROMPTS', currentSelectedPromptId!);
+            const appId = await getAppID(user);
+            const promptDocRef = doc(firestore, 'USERS', appId, 'PROMPTS', currentSelectedPromptId!);
             await updateDoc(promptDocRef, {
                 prompt: newPromptStr
             })
@@ -242,7 +234,8 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             return;
         setLoading(false);
         try {
-            const promptRef = doc(firestore, 'PROMPTS', promptId);
+            const appId = await getAppID(user);
+            const promptRef = doc(firestore, 'USERS', appId, 'PROMPTS', promptId);
             await deleteDoc(promptRef);
 
             const newPrompts = [...originalLoadedPrompts.filter(p => p.id !== promptId)];
@@ -274,7 +267,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             setOriginalLoadedPrompts(prompts);
             setInitLoadedPromptsLoaded(true);
         } else {
-            dispatch<any>(retrieveCustomPrompts(user));
+            dispatch<any>(retrieveCustomPrompts(user)); // TODO: redo
         }
     }, [user]);
 
@@ -307,8 +300,9 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         setLoading(true);
         const batch = writeBatch(firestore);
         try {
+            const appId = await getAppID(user);
             prompts.forEach((prompt, index) => {
-                const promptRef = doc(firestore, 'PROMPTS', prompt.id);
+                const promptRef = doc(firestore, 'USERS', appId, 'PROMPTS', prompt.id);
                 batch.update(promptRef, {
                     order: index
                 })

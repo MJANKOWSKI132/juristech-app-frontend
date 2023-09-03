@@ -174,7 +174,6 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
 
         const now = new Date();
         const newUser = {
-          appId: userCredentials.user.uid,
           timeCreated: now,
           timeLastModified: now,
           email: userCredentials.user.email,
@@ -251,7 +250,6 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
 
       const now = new Date();
       const newUser = {
-        appId: userCredential.user.uid,
         timeCreated: now,
         timeLastModified: now,
         email: userCredential.user.email,

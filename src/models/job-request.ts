@@ -8,4 +8,5 @@ export interface IJobRequest {
     caseIdentifier?: string;
     defaultCaseSummary: boolean;
     prompts: ISimplePrompt[];
+    appId?: string;
 }

@@ -4,12 +4,12 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { firestore } from '../firebase';
 import showSnackbar from '../utils/show-snackbar';
 
-export const editCustomPrompt = (promptId: string, newPromptStr: string) => async (dispatch: Dispatch<Actions>) => {
+export const editCustomPrompt = (promptId: string, newPromptStr: string, appId: string) => async (dispatch: Dispatch<Actions>) => {
     try {
         dispatch({
             type: 'EDIT_CUSTOM_PROMPT_INITIATE'
           } as Actions)
-          const promptDocRef = doc(firestore, 'PROMPTS', promptId);
+          const promptDocRef = doc(firestore, 'USERS', appId, 'PROMPTS', promptId);
           await updateDoc(promptDocRef, {
               prompt: newPromptStr
           })

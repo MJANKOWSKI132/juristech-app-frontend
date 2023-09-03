@@ -19,6 +19,9 @@ import { useAuth } from '../AuthProvider';
 import { httpsCallable } from 'firebase/functions';
 import ThreeDots from './ThreeDots';
 import extractFirstPageFromPDF from '../utils/extractFirstPageFromPDF';
+import getAppID from '../utils/get-app-id';
+import { IChatMessage } from '../models/chat-message';
+import formatDate from '../utils/format-date';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -103,7 +106,8 @@ const PDFChat: React.FC = () => {
                     setFormDialogHasError(false);
                     setFormDialogHelperText('');
                     setFormDialogOpen(false);
-                    const matchingDocRef = doc(firestore, 'CHATS', chat.id);
+                    const appId = await getAppID(user!);
+                    const matchingDocRef = doc(firestore, 'USERS', appId, 'CHATS', chat.id);
                     await updateDoc(matchingDocRef, {
                         title: val
                     });
@@ -151,8 +155,10 @@ const PDFChat: React.FC = () => {
                 try {
                     setConfirmationModalOpen(false);
                     setLoading(true);
+                    const appId = await getAppID(user!);
                     await httpsCallable(functions, 'deleteChat')({
-                        chatId: chat.id
+                        chatId: chat.id,
+                        appId
                     })
                     setChatHistory(prev => prev.filter(c => c.id !== chat.id))
                     setCurrentSelectedChatIndex(-1);
@@ -186,24 +192,24 @@ const PDFChat: React.FC = () => {
                 try {
                     setConfirmationModalOpen(false);
                     setLoading(true);
+                    const appId = await getAppID(user!);
                     await httpsCallable(functions, 'clearChat')({
-                        chatId: currentSelectedChat.id
+                        chatId: currentSelectedChat.id,
+                        appId
                     })
                     setCurrentSelectedChat(prev => {
                         if (!prev)
                             return prev;
                         return {
                             ...prev,
-                            messages: [] as string[],
-                            userStart: true
+                            messages: [] as IChatMessage[]
                         }
                     })
                     setChatHistory(prev => {
                         const matchingChat = prev.find(c => c.id === currentSelectedChat.id);
                         if (!matchingChat)
                             return prev;
-                        matchingChat.messages = [] as string[];
-                        matchingChat.userStart = true;
+                        matchingChat.messages = [] as IChatMessage[];
                         return prev;
                     })
                     showSnackbar('Successfully cleared chat!', 'success', false, 2000);
@@ -231,8 +237,10 @@ const PDFChat: React.FC = () => {
                 newSelectedChat.messages.pop();
                 return newSelectedChat;
             })
+            const appId = await getAppID(user!);
             const { data } = await httpsCallable(functions, 'regenerateLastChatResponse')({
-                chatId: currentSelectedChat.id
+                chatId: currentSelectedChat.id,
+                appId
             })
             setCurrentSelectedChat(prev => {
                 if (!prev) {
@@ -240,7 +248,7 @@ const PDFChat: React.FC = () => {
                 }
                 const newSelectedChat = {...prev};
                 newSelectedChat.messages ||= [];
-                newSelectedChat.messages.push(data as string);
+                newSelectedChat.messages.push(data as IChatMessage);
                 return newSelectedChat;
             })
         } catch (error: any) {
@@ -257,24 +265,13 @@ const PDFChat: React.FC = () => {
         setInitialisingChat(true);
         try {
             setCurrentPDFFile(file);
-            let appId = user.uid as (string | null);
-            if (user.isAnonymous) {
-              appId = localStorage.getItem('id');
-              if (!appId) {
-                const fp = await FingerprintJS.load();
-                const result = await fp.get();
-                appId = result.visitorId;
-                localStorage.setItem('id', appId);
-              }
-            }
+            const appId = await getAppID(user);
             const now = new Date();
             const newChat = {
                 timeCreated: now,
-                timeLastModified: now,
-                userId: appId,
-                userStart: false
+                timeLastModified: now
             } as Partial<IChat>;
-            const newDocRef = await addDoc(collection(firestore, 'CHATS'), newChat)
+            const newDocRef = await addDoc(collection(firestore, 'USERS', appId, 'CHATS'), newChat)
             const storageRef = ref(storage, `${newDocRef.id}.pdf`);
             const uploadTask = await uploadBytes(storageRef, file);
             const fileUrl = await getDownloadURL(storageRef);
@@ -282,7 +279,8 @@ const PDFChat: React.FC = () => {
             const { data: newChatResponse } = await httpsCallable(functions, 'retrieveFirstChatResponse')({
                 fileUrl,
                 chatId: newDocRef.id,
-                firstPageContent
+                firstPageContent,
+                appId
             });
 
             setChatHistory(prev => {
@@ -309,26 +307,35 @@ const PDFChat: React.FC = () => {
             return;
         setLoadingEntireSection(true);
         try {
-            let appId = user.uid as (string | null);
-            if (user.isAnonymous) {
-            appId = localStorage.getItem('id');
-            if (!appId) {
-                const fp = await FingerprintJS.load();
-                const result = await fp.get();
-                appId = result.visitorId;
-                localStorage.setItem('id', appId);
-            }
-            }
+            const appId = await getAppID(user);
             const q = query(
-                collection(firestore, 'CHATS'),
-                where('userId', '==', appId),
+                collection(firestore, 'USERS', appId, 'CHATS'),
                 orderBy('timeLastModified', 'desc')
             )
             const querySnapshot = await getDocs(q);
-            const retrievedChatHistory = querySnapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            } as IChat));
+            const retrievedChatHistory = [] as IChat[];
+            for (const chatDoc of querySnapshot.docs) {
+                console.log(chatDoc.data())
+                const chatDocData = {
+                    id: chatDoc.id,
+                    ...chatDoc.data()
+                } as IChat;
+                const q = query(
+                    collection(chatDoc.ref, 'MESSAGES'),
+                    orderBy('timeSent', 'asc')
+                )
+                const messageDocRefs = await getDocs(q);
+                const messageDocs = messageDocRefs.docs.map(messageDoc => {
+                    const messageDocData = messageDoc.data();
+                    return {
+                        id: messageDoc.id,
+                        ...messageDocData,
+                        timeSentStr: formatDate(messageDocData.timeSent)
+                    } as IChatMessage;
+                });
+                chatDocData.messages = messageDocs;
+                retrievedChatHistory.push(chatDocData);
+            }
             setChatHistory(retrievedChatHistory);
         } catch (error) {
             console.error(error);
@@ -388,13 +395,19 @@ const PDFChat: React.FC = () => {
                 }
                 const newSelectedChat = {...prev};
                 newSelectedChat.messages ||= [];
-                newSelectedChat.messages.push(newMessageStr);
+                newSelectedChat.messages.push({
+                    content: newMessageStr,
+                    timeSent: new Date(),
+                    role: "user"
+                } as IChatMessage);
                 return newSelectedChat;
             })
 
+            const appId = await getAppID(user!);
             const { data } = await httpsCallable(functions, 'sendChatMessage')({
                 chatId: currentSelectedChat.id,
-                message: newMessageStr
+                message: newMessageStr,
+                appId
             })
             setCurrentSelectedChat(prev => {
                 if (!prev) {
@@ -402,7 +415,7 @@ const PDFChat: React.FC = () => {
                 }
                 const newSelectedChat = {...prev};
                 newSelectedChat.messages ||= [];
-                newSelectedChat.messages.push(data as string);
+                newSelectedChat.messages.push(data as IChatMessage);
                 return newSelectedChat;
             })
         } catch (error: any) {
@@ -601,31 +614,31 @@ const PDFChat: React.FC = () => {
                                             </Box>
                                             <div style={{ overflow: 'auto', padding: '8px', flexGrow: 1 }} ref={chatContainerRef} >
                                                 {
-                                                    (currentSelectedChat?.messages || ([] as string[])).map((message, index) => {
-                                                        const messageSplit = message.split('\n');
+                                                    (currentSelectedChat?.messages || ([] as IChatMessage[])).map((chatMessage, index) => {
+                                                        const messageSplit = chatMessage.content.split('\n');
                                                         return (
                                                             <Box 
                                                                 style={{
                                                                     marginBottom: '8px',
                                                                     display: 'flex', 
-                                                                    flexDirection: (index % 2 !== 0) === !currentSelectedChat!.userStart ? 'row-reverse' : 'row',
+                                                                    flexDirection: chatMessage.role !== 'assistant' ? 'row-reverse' : 'row',
                                                                     alignItems: 'center',
                                                                 }}
                                                             >
                                                                 <Box 
                                                                     style={{
                                                                         padding: '10px 15px',
-                                                                        backgroundColor: (index % 2 !== 0) === !currentSelectedChat!.userStart ? (darkMode ? '#444654' : '#EBEBEB') : (darkMode ? '#343541' : '#F7F8F9'),
+                                                                        backgroundColor: chatMessage.role !== 'assistant' ? (darkMode ? '#444654' : '#EBEBEB') : (darkMode ? '#343541' : '#F7F8F9'),
                                                                         borderRadius: '18px',
-                                                                        borderBottomRightRadius: (index % 2 !== 0) === !currentSelectedChat!.userStart ? '3px' : '18px',
-                                                                        borderBottomLeftRadius: (index % 2 !== 0) === !currentSelectedChat!.userStart ? '18px' : '3px',
+                                                                        borderBottomRightRadius: chatMessage.role !== 'assistant' ? '3px' : '18px',
+                                                                        borderBottomLeftRadius: chatMessage.role !== 'assistant' ? '18px' : '3px',
                                                                         maxWidth: '80%',
                                                                         wordWrap: 'break-word'
                                                                     }}
                                                                 >
                                                                     {
                                                                         messageSplit.map((txt, idx) => {
-                                                                            if ((index % 2 !== 0) !== !currentSelectedChat!.userStart && txt.endsWith('?')) {
+                                                                            if (chatMessage.role === 'assistant' && txt.endsWith('?')) {
                                                                                 return (
                                                                                     <React.Fragment key={idx}>
                                                                                         <Box display='flex'>
