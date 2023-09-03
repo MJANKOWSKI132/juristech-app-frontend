@@ -7,25 +7,16 @@ import formatDate from '../utils/format-date';
 import { IPrompt } from '../models/prompt';
 import showSnackbar from '../utils/show-snackbar';     
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';  
+import getAppID from '../utils/get-app-id';
 
 export const retrieveCustomPrompts = (user: User) => async (dispatch: Dispatch<Actions>) => {
     dispatch({
         type: 'RETRIEVE_CUSTOM_PROMPTS_INITIATE'
     } as Actions)
     try {
-        let appId = user.uid as (string | null);
-        if (user.isAnonymous) {
-          appId = localStorage.getItem('id');
-          if (!appId) {
-            const fp = await FingerprintJS.load();
-            const result = await fp.get();
-            appId = result.visitorId;
-            localStorage.setItem('id', appId);
-          }
-        }
+        const appId = await getAppID(user);
         const q = query(
-            collection(firestore, 'PROMPTS'),
-            where('userId', '==', appId),
+            collection(firestore, 'USERS', appId, 'PROMPTS'),
             orderBy('order', 'asc')
         )
         const querySnapshot = await getDocs(q);

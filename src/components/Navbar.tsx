@@ -323,21 +323,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       }
     }, 1000);
 
-    // const populateDefaultPrompts = async () => {
-    //   const q = query(
-    //     collection(firestore, 'PROMPTS'),
-    //     where('default', '==', true)
-    //   );
-    //   const querySnapshot = await getDocs(q);
-    //   for (const defaultPromptDoc of querySnapshot.docs.map(doc => doc.data())) {
-    //     await addDoc(collection(firestore, 'DEFAULT_PROMPTS'), {
-    //       ...defaultPromptDoc
-    //     })
-    //   }
-    // }
-
-    // populateDefaultPrompts();
-
     return () => {
       clearInterval(interval);
     }

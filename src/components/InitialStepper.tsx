@@ -181,7 +181,7 @@ const InitialStepper = () => {
   useEffect(() => {
     if (!user)
       return;
-    // dispatch<any>(retrieveCustomPrompts(user));
+    dispatch<any>(retrieveCustomPrompts(user));
   }, [user]) 
 
   const submitJobRequests = async () => {

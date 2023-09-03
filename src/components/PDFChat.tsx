@@ -19,6 +19,7 @@ import { useAuth } from '../AuthProvider';
 import { httpsCallable } from 'firebase/functions';
 import ThreeDots from './ThreeDots';
 import extractFirstPageFromPDF from '../utils/extractFirstPageFromPDF';
+import getAppID from '../utils/get-app-id';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -103,7 +104,8 @@ const PDFChat: React.FC = () => {
                     setFormDialogHasError(false);
                     setFormDialogHelperText('');
                     setFormDialogOpen(false);
-                    const matchingDocRef = doc(firestore, 'CHATS', chat.id);
+                    const appId = await getAppID(user!);
+                    const matchingDocRef = doc(firestore, 'USERS', appId, 'CHATS', chat.id);
                     await updateDoc(matchingDocRef, {
                         title: val
                     });
@@ -257,24 +259,14 @@ const PDFChat: React.FC = () => {
         setInitialisingChat(true);
         try {
             setCurrentPDFFile(file);
-            let appId = user.uid as (string | null);
-            if (user.isAnonymous) {
-              appId = localStorage.getItem('id');
-              if (!appId) {
-                const fp = await FingerprintJS.load();
-                const result = await fp.get();
-                appId = result.visitorId;
-                localStorage.setItem('id', appId);
-              }
-            }
+            const appId = await getAppID(user);
             const now = new Date();
             const newChat = {
                 timeCreated: now,
                 timeLastModified: now,
-                userId: appId,
                 userStart: false
             } as Partial<IChat>;
-            const newDocRef = await addDoc(collection(firestore, 'CHATS'), newChat)
+            const newDocRef = await addDoc(collection(firestore, 'USERS', appId, 'CHATS'), newChat)
             const storageRef = ref(storage, `${newDocRef.id}.pdf`);
             const uploadTask = await uploadBytes(storageRef, file);
             const fileUrl = await getDownloadURL(storageRef);
@@ -309,19 +301,9 @@ const PDFChat: React.FC = () => {
             return;
         setLoadingEntireSection(true);
         try {
-            let appId = user.uid as (string | null);
-            if (user.isAnonymous) {
-            appId = localStorage.getItem('id');
-            if (!appId) {
-                const fp = await FingerprintJS.load();
-                const result = await fp.get();
-                appId = result.visitorId;
-                localStorage.setItem('id', appId);
-            }
-            }
+            const appId = await getAppID(user);
             const q = query(
-                collection(firestore, 'CHATS'),
-                where('userId', '==', appId),
+                collection(firestore, 'USERS', appId, 'CHATS'),
                 orderBy('timeLastModified', 'desc')
             )
             const querySnapshot = await getDocs(q);

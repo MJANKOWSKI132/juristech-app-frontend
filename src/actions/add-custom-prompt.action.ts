@@ -6,7 +6,7 @@ import { IPrompt } from '../models/prompt';
 import formatDate from '../utils/format-date';
 import showSnackbar from '../utils/show-snackbar';
 
-export const addCustomPrompt = (prompts: IPrompt[] | null, userId: string, prompt: string) => async (dispatch: Dispatch<Actions>) => {
+export const addCustomPrompt = (prompts: IPrompt[] | null, appId: string, prompt: string) => async (dispatch: Dispatch<Actions>) => {
     try {
         dispatch({
             type: 'ADD_CUSTOM_PROMPT_INITIATE'
@@ -16,10 +16,9 @@ export const addCustomPrompt = (prompts: IPrompt[] | null, userId: string, promp
             default: false,
             isolated: false,
             timeAdded: new Date(),
-            userId,
             order: prompts?.length || 0
         } as any;
-        const docRef = await addDoc(collection(firestore, 'PROMPTS'), newPrompt);
+        const docRef = await addDoc(collection(firestore, 'USERS', appId, 'PROMPTS'), newPrompt);
         const persistedNewPrompt = {
             id: docRef.id,
             prompt: newPrompt.prompt,

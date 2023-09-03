@@ -30,6 +30,7 @@ import ForgotPassword from './components/ForgotPassword';
 import ResetPassword from './components/ResetPassword';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';      
 import PDFChat from './components/PDFChat';
+import getAppID from './utils/get-app-id';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -142,17 +143,10 @@ const App = () => {
   }, [])
 
   const toggleDarkMode = async () => {
-    let appId = auth.currentUser!.uid as (string | null);
-    if (auth.currentUser!.isAnonymous) {
-      appId = localStorage.getItem('id');
-      if (!appId) {
-        const fp = await FingerprintJS.load();
-        const result = await fp.get();
-        appId = result.visitorId;
-        localStorage.setItem('id', appId);
-      }
-    }
-    // dispatch<any>(changeTheme(!darkMode, appId!))
+    if (!user)
+      return;
+    const appId = await getAppID(user);
+    dispatch<any>(changeTheme(!darkMode, appId))
   }
 
   const [alignment, setAlignment] = React.useState<string | null>('login');
