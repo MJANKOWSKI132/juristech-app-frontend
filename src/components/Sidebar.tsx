@@ -1,6 +1,6 @@
 import React from 'react';
-import { Drawer, List, ListItem, ListItemIcon, ListItemText } from '@material-ui/core';
-import { History  } from '@material-ui/icons';
+import { Drawer, List, ListItem, ListItemIcon, ListItemText, ListSubheader } from '@material-ui/core';
+import { History, Tune  } from '@material-ui/icons';
 import InfoOutlinedIcon from '@material-ui/icons/InfoOutlined';
 import ContactMailOutlinedIcon from '@material-ui/icons/ContactMailOutlined';
 import { Link, useLocation } from 'react-router-dom';
@@ -13,6 +13,7 @@ import ChevronRightIcon from '@material-ui/icons/ChevronRight';
 import ImageSearchOutlinedIcon from '@material-ui/icons/ImageSearchOutlined';
 import HelpOutlineOutlinedIcon from '@material-ui/icons/HelpOutlineOutlined';
 import QuestionAnswerOutlinedIcon from '@material-ui/icons/QuestionAnswerOutlined';
+import TuneOutlinedIcon from '@material-ui/icons/TuneOutlined';
 
 const drawerWidth = 230;
 
@@ -64,6 +65,12 @@ const useStyles = makeStyles((theme) => ({
     sidebarTab: {
       marginBottom: '2px',
       borderRadius: (props: SidebarProps) => (props.sidebarOpen ? '0px 5px 5px 0px' : '0px 0px 0px 0px') 
+    },
+    listSubheader: {
+      backgroundColor: (props: SidebarProps) => (props.darkMode ? '#151A1D' : '#F7F8F9'),
+      color: (props: SidebarProps) => (props.darkMode ? 'white' : 'black'),
+      fontWeight: 'bold',
+      textAlign: 'center'
     }
 }));
 
@@ -120,6 +127,13 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
       </div>
       <Divider />
       <List>
+        {
+          sidebarOpen &&
+          <>
+            <ListSubheader className={classes.listSubheader}>Analysis</ListSubheader>
+            <Divider />
+          </>
+        }
         <ListItem style={{borderLeft: isTabSelected("/app/upload") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} button selected={isTabSelected("/app/upload")} className={classes.sidebarTab} component={Link} to="/app/upload">
           <ListItemIcon classes={{root: classes.listItemText}}>
             <ImageSearchOutlinedIcon />
@@ -132,17 +146,30 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="Custom Prompts" />
         </ListItem>
+        <ListItem style={{borderLeft: isTabSelected("/app/history") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/history")} button component={Link} to="/app/history">
+          <ListItemIcon classes={{root: classes.listItemText}}>
+            <History />
+          </ListItemIcon>
+          <ListItemText classes={{primary: classes.listItemText}} primary="Analysis History" />
+        </ListItem>
+        {
+          sidebarOpen &&
+          <>
+            <ListSubheader className={classes.listSubheader}>Chat</ListSubheader>
+          </>
+        }
+        <Divider />
         <ListItem style={{borderLeft: isTabSelected("/app/chat") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/chat")} button component={Link} to="/app/chat">
           <ListItemIcon classes={{root: classes.listItemText}}>
             <QuestionAnswerOutlinedIcon />
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="Chat with PDF" />
         </ListItem>
-        <ListItem style={{borderLeft: isTabSelected("/app/history") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/history")} button component={Link} to="/app/history">
+        <ListItem style={{borderLeft: isTabSelected("/app/train") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/train")} button component={Link} to="/app/train">
           <ListItemIcon classes={{root: classes.listItemText}}>
-            <History />
+            <TuneOutlinedIcon />
           </ListItemIcon>
-          <ListItemText classes={{primary: classes.listItemText}} primary="Analysis History" />
+          <ListItemText classes={{primary: classes.listItemText}} primary="Train chatbot" />
         </ListItem>
       </List>
     </Drawer>

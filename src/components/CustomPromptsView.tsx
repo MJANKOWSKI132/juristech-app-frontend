@@ -373,7 +373,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 </div>
                 {
                     !prompts || prompts.length === 0 ?
-                    <Box className={classes.listContainer}>
+                    <Box height='calc(100vh - 64px)'>
                         <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: lawScalesAnimationData}} width={800} height={800} />
                         <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginBottom: '20px'}}>
                             <Typography variant="h6">
