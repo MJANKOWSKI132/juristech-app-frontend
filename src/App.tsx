@@ -31,6 +31,7 @@ import ResetPassword from './components/ResetPassword';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';      
 import PDFChat from './components/PDFChat';
 import getAppID from './utils/get-app-id';
+import Pricing from './components/Pricing';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -273,6 +274,9 @@ const App = () => {
                     </Route>
                     <Route path="/app/chat">
                       <PDFChat />
+                    </Route>
+                    <Route path="/app/pricing">
+                      <Pricing />
                     </Route>
                     <Redirect to="/app/upload" />
                   </Switch>

@@ -394,6 +394,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     }
   }, [user])
 
+  const handlePricingClick = () => {
+    history.push('/app/pricing');
+    handleMenuClose()
+  }
   
   const menuId = 'primary-search-account-menu';
   const renderMenu = (
@@ -409,8 +413,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     >
       {user && <MenuItem disabled>{user.email}</MenuItem>}
       <Divider />
-      <MenuItem onClick={handleMenuClose}>Profile</MenuItem>
-      <MenuItem onClick={handleMenuClose}>My account</MenuItem>
+      <MenuItem onClick={handlePricingClick}>Pricing</MenuItem>
       <MenuItem onClick={handleLogout}>Logout</MenuItem>
     </Menu>
   );
