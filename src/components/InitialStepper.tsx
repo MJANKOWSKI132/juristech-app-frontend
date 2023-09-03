@@ -226,7 +226,9 @@ const InitialStepper = () => {
     }
 
     try {
+      console.log("Before")
       const res = await  httpsCallable(functions, 'startCaseStudyAnalysis')(jobRequests);
+      console.log(res);
       dispatch({
         type: 'SUBMIT_CASE_STUDY_JOB_SUCCESS'
       } as Actions)
@@ -235,6 +237,7 @@ const InitialStepper = () => {
         caseIdentifier: (res.data as any).caseIdentifier
       } as Actions)
     } catch (error) {
+      console.error(error);
       showSnackbar("An error occurred whilst submitting your case study for analysis", 'error', false, 5000);
       dispatch({
         type: 'SUBMIT_CASE_STUDY_JOB_FAILURE'
@@ -285,7 +288,11 @@ const InitialStepper = () => {
           activeStep: 4
         } as Actions)
         setActiveStep(3)
-        submitJobRequests();
+        submitJobRequests()
+          .then(() => {
+            console.log("Jobs submitted")
+          })
+          .catch(err => console.error(err));
       } else {
         setModalContent("You haven't selected pages for some prompts, if you proceed these prompts will be ignored");
         setModalTitle("Confirmation required");

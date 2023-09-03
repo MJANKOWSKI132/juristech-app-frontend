@@ -279,6 +279,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       }); 
       setNotifications(notificationsRetrieved);
     } catch (error: any) {
+      console.error(error);
       const errorMessage = 'message' in error ? (error.message as string) : "An error occurred whilst retrieving notifications";
       showSnackbar(errorMessage, 'error', false);
     }
@@ -293,6 +294,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       setNotifications(notifications.filter(notification => notification.id !== notificationId));
       showSnackbar("Notification marked as read!", 'success', false);
     } catch (error: any) {
+      console.error(error);
       const errorMessage = 'message' in error ? (error.message as string) : "An error occurred whilst setting the notification selected to read";
       showSnackbar(errorMessage, 'error', false);
     }
