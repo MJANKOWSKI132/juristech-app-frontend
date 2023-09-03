@@ -1,0 +1,7 @@
+export interface IChatMessage {
+    id?: string;
+    content: string;
+    timeSent: Date;
+    timeSentStr?: string;
+    role: "assistant" | "user";
+}
