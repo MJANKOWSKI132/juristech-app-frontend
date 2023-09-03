@@ -230,7 +230,7 @@ const InitialStepper = () => {
       } as Actions)
       dispatch({
         type: 'START_CASE_STUDY_ANALYSIS',
-        caseIdentifier: (res.data as any).caseIdentifier
+        caseIdentifier: 'case'
       } as Actions)
     } catch (error) {
       showSnackbar("An error occurred whilst submitting your case study for analysis", 'error', false, 5000);

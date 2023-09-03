@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Theme, alpha, createStyles, makeStyles, withStyles } from '@material-ui/core/styles';
 import Typography from '@material-ui/core/Typography';
-import { collection, query, where, getDocs, Timestamp, orderBy, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, Timestamp, orderBy, doc, updateDoc, getDoc } from 'firebase/firestore';
 import { auth, firestore } from '../firebase'
 import { User } from 'firebase/auth';
 import { Backdrop, Box, CircularProgress, Collapse, Grid, IconButton, LinearProgress, Paper, SvgIcon, SvgIconProps, Tooltip } from '@material-ui/core';
@@ -22,6 +22,9 @@ import FormDialog from './FormDialog';
 import showSnackbar from '../utils/show-snackbar';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';        
 import { useAuth } from '../AuthProvider';
+import getAppID from '../utils/get-app-id';
+import { IDefaultCaseStudyAnalysisResult } from '../models/default-case-study-analysis-result';
+import { ICustomCaseStudyAnalysisResult } from '../models/custom-case-study-analysis-result';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -91,7 +94,7 @@ function MinusSquare(props: SvgIconProps) {
   }
 
 const AnalysisHistory = () => {
-    const [history, setHistory] = useState<IAnalysisJobHistory[]>([]);
+    const [history, setHistory] = useState<IDefaultCaseStudyAnalysisResult[]>([]);
     const [initialLoading, setInitialLoading] = useState(true);
     const [loading, setLoading] = useState(true);
     const [selectedAnswer, setSelectedAnswer] = useState('');
@@ -118,7 +121,7 @@ const AnalysisHistory = () => {
 
     const { user } = useAuth();
 
-    const initExpandedNodes = (mainJobs: IAnalysisJobHistory[]) => {
+    const initExpandedNodes = (mainJobs: IDefaultCaseStudyAnalysisResult[]) => {
         if (!mainJobs)
             return;
         const queryString = window.location.search;
@@ -128,7 +131,7 @@ const AnalysisHistory = () => {
         const matchingMainJobIdx = mainJobs.findIndex(mainJob => mainJob.id === params.get('expanded'));
         if (matchingMainJobIdx === -1)
             return;
-        setSelectedAnswer(mainJobs[matchingMainJobIdx].result)
+        setSelectedAnswer(mainJobs[matchingMainJobIdx].content)
         setSelectedAnswerTitle(`Default case summary for ${mainJobs[matchingMainJobIdx].caseIdentifier}`)
         setExpandedNodes(prev => ['-1', `${matchingMainJobIdx}`])
         setSelectedNodes([`${matchingMainJobIdx}`])
@@ -139,57 +142,43 @@ const AnalysisHistory = () => {
             return;
         setLoading(true);
         try {
-            let appId = user.uid as (string | null);
-            if (user.isAnonymous) {
-              appId = localStorage.getItem('id');
-              if (!appId) {
-                const fp = await FingerprintJS.load();
-                const result = await fp.get();
-                appId = result.visitorId;
-                localStorage.setItem('id', appId);
-              }
-            }
+            const appId = await getAppID(user);
+            const userDocRef = doc(firestore, 'USERS', appId);
+            const defaultCaseStudyAnalysisResultsCollectionRef = collection(userDocRef, 'CASE_STUDY_ANALYSIS_RESULTS');
             const q = query(
-                collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), 
-                where('userId', '==', appId), 
-                where('status', '==', 'COMPLETED'),
-                orderBy('timeStarted', 'desc')
-                // TODO: orderBy prompt order
+                defaultCaseStudyAnalysisResultsCollectionRef,
+                orderBy('timeFinished', 'desc')
             );
-            const querySnapshot = await getDocs(q);
-
-            const allJobs = querySnapshot.docs.map(doc => {
-                const data = doc.data();   
-                const date = (data.timeFinished as Timestamp).toDate();
-                return {
-                    id: doc.id, 
-                    userId: data.userId,
-                    result: data.result,
-                    timeFinishedStr: formatDate(date),
-                    timeStarted: data.timeStarted,
-                    caseIdentifier: data.caseIdentifier,
-                    customPromptsAnswers: [],
-                    linkId: data.linkId,
-                    prompts: data.prompts,
-
-                } as IAnalysisJobHistory
-            });
-            const mainJobs = allJobs.filter(job => !job.linkId);
-            for (const job of allJobs) {
-                if (!job.linkId)
-                    continue;
-                const correspondingMainJob = mainJobs.find(mainJob => mainJob.id === job.linkId);
-                if (!correspondingMainJob) {
-                    throw new Error(`Could not find a corresponding main job with ID: ${job.linkId}`);
-                }
-                correspondingMainJob.customPromptAnswers ||= [];
-                correspondingMainJob.customPromptAnswers.push({
-                    prompt: job.prompts[0].prompt,
-                    answer: job.result
+            const defaultCaseStudyAnalysisDocs = await getDocs(q);
+            const newHistory = [] as IDefaultCaseStudyAnalysisResult[];
+            for (const defaultCaseStudyAnalysisDoc of defaultCaseStudyAnalysisDocs.docs) {
+                const customCaseStudyAnalysisResultsCollectionRef = collection(defaultCaseStudyAnalysisDoc.ref, 'CUSTOM_CASE_STUDY_ANALYSIS_RESULTS');
+                const customCaseStudyAnalysisResultDocs = await getDocs(customCaseStudyAnalysisResultsCollectionRef);
+                const customCaseStudyAnalysisResultDocsData = customCaseStudyAnalysisResultDocs.docs.map(doc => {
+                    const docData = doc.data();
+                    const timeFinishedAsDate = (docData.timeFinished as Timestamp).toDate();
+                    return {
+                        id: defaultCaseStudyAnalysisDoc.id,
+                        timeStarted: (docData.timeStarted as Timestamp).toDate(),
+                        timeFinished: timeFinishedAsDate,
+                        timeFinishedStr: formatDate(timeFinishedAsDate),
+                        ...docData
+                    } as ICustomCaseStudyAnalysisResult;
                 });
+
+                const docData = defaultCaseStudyAnalysisDoc.data();
+                const timeFinishedAsDate = (docData.timeFinished as Timestamp).toDate();
+                newHistory.push({
+                    id: defaultCaseStudyAnalysisDoc.id,
+                    timeStarted: (docData.timeStarted as Timestamp).toDate(),
+                    timeFinished: timeFinishedAsDate,
+                    timeFinishedStr: formatDate(timeFinishedAsDate),
+                    customResults: customCaseStudyAnalysisResultDocsData,
+                    ...docData
+                } as IDefaultCaseStudyAnalysisResult);
             }
-            setHistory(mainJobs);
-            initExpandedNodes(mainJobs)
+            setHistory(newHistory)
+            initExpandedNodes(newHistory);
         } catch (error) {
             console.error(error);
         } finally {
@@ -237,17 +226,17 @@ const AnalysisHistory = () => {
         }
         setSelectedNodes([`${jobIdx}-${customAnswerIdx}`])
         if (customAnswerIdx === 0) {
-            setSelectedAnswer(history[jobIdx].result)
+            setSelectedAnswer(history[jobIdx].content)
             setSelectedAnswerTitle(`Default case summary for ${caseIdentifier}`)
             return;
         }
-        setSelectedAnswerTitle(`Answer to: ${history[jobIdx]!.customPromptAnswers![customAnswerIdx - 1].prompt}`)
-        setSelectedAnswer(history[jobIdx]!.customPromptAnswers![customAnswerIdx - 1].answer)
+        setSelectedAnswerTitle(`Answer to: ${history[jobIdx]!.customResults![customAnswerIdx - 1].prompt}`)
+        setSelectedAnswer(history[jobIdx]!.customResults![customAnswerIdx - 1].content)
     }
       
     const firstSplit = selectedAnswer.split("\n");
 
-    const changeCaseIdentifier = (job: IAnalysisJobHistory, e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+    const changeCaseIdentifier = (job: IDefaultCaseStudyAnalysisResult, e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
         e.preventDefault();
         e.stopPropagation();
         
@@ -263,6 +252,8 @@ const AnalysisHistory = () => {
     }
     
     const proceedWithFormDialog = async (inputtedStr: string) => {
+        if (!user)
+            return;
         if (!inputtedStr || inputtedStr.trim() === "") {
             setFormDialogHasError(true);
             setFormDialogHelperText('Case identifier cannot be empty');
@@ -273,8 +264,9 @@ const AnalysisHistory = () => {
         setFormDialogOpen(false);
         setLoading(true);
         try {
-            const jobDocRef = doc(firestore, 'CASE_STUDY_ANALYSIS_JOBS', currentSelectedJobId);
-            await updateDoc(jobDocRef, {
+            const appId = await getAppID(user);
+            const defaultCaseStudyAnalysisResultDocRef = doc(firestore, 'USERS', appId, 'CASE_STUDY_ANALYSIS_RESULTS', currentSelectedJobId);
+            await updateDoc(defaultCaseStudyAnalysisResultDocRef, {
                 caseIdentifier: inputtedStr
             })
             const matchingJob = history.find(job => job.id === currentSelectedJobId);
@@ -282,6 +274,7 @@ const AnalysisHistory = () => {
                 throw new Error(`Error, no job exists with ID: ${currentSelectedJobId}`);
             matchingJob.caseIdentifier = inputtedStr;
         } catch (error: any) {
+            console.error(error);
             showSnackbar('An error occurred whilst updating the case identifier for the selected job. Please try again later', 'error', false, 5000);
         } finally {
             setLoading(false);
@@ -328,17 +321,17 @@ const AnalysisHistory = () => {
                                             }>
                                                 <StyledTreeItem key={`${jobIdx}-0`}  nodeId={`${jobIdx}-0`} label="Default case summary" onClick={() => handleAnswerClick(jobIdx, 0, job.caseIdentifier)} />
                                                 {
-                                                    job.customPromptAnswers?.map((customAnswer, customAnswerIdx) => {
+                                                    job.customResults?.map((customResult, customResultIdx) => {
                                                         return (
                                                             <StyledTreeItem 
-                                                                nodeId={`${jobIdx}-${customAnswerIdx + 1}`} 
-                                                                key={`${jobIdx}-${customAnswerIdx + 1}`}
+                                                                nodeId={`${jobIdx}-${customResultIdx + 1}`} 
+                                                                key={`${jobIdx}-${customResultIdx + 1}`}
                                                                 label={
                                                                     <>
-                                                                        <strong>Answer to: </strong>{customAnswer.prompt}
+                                                                        <strong>Answer to: </strong>{customResult.prompt}
                                                                     </>
                                                                 }
-                                                                onClick={() => handleAnswerClick(jobIdx, customAnswerIdx + 1)}
+                                                                onClick={() => handleAnswerClick(jobIdx, customResultIdx + 1)}
                                                             />
                                                         )
                                                     })

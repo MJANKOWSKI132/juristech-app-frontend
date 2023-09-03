@@ -251,6 +251,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       }); 
       setNotifications(notificationsRetrieved);
     } catch (error: any) {
+      console.error(error);
       const errorMessage = 'message' in error ? (error.message as string) : "An error occurred whilst retrieving notifications";
       showSnackbar(errorMessage, 'error', false);
     }
@@ -299,37 +300,18 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const anyCaseStudyAnalysisInProgress = async (user: User | null) => {
     if (!user)
       return;
-    let appId = user.uid as (string | null);
-    if (user.isAnonymous) {
-      appId = localStorage.getItem('id');
-      if (!appId) {
-        const fp = await FingerprintJS.load();
-        const result = await fp.get();
-        appId = result.visitorId;
-        localStorage.setItem('id', appId);
-      }
-    }
-    const queryInProgress = query(
-      collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), 
-      where('userId', '==', appId), 
-      where('status', '==', 'IN_PROGRESS'),
+    const appId = await getAppID(user);
+  
+    const q = query(
+      collection(firestore, 'USERS', appId, 'CASE_STUDY_ANALYSIS_RESULTS'), 
+      where('status', 'in', ['PENDING', 'IN_PROGRESS']),
       limit(1)
     );
-    const querySnapshotInProgress = await getDocs(queryInProgress);
-    const queryPending = query(
-      collection(firestore, 'CASE_STUDY_ANALYSIS_JOBS'), 
-      where('userId', '==', appId), 
-      where('status', '==', 'PENDING'),
-      limit(1)
-    );
-    const querySnapshotPending = await getDocs(queryPending);
-    if (querySnapshotInProgress.empty && querySnapshotPending.empty)
-      return null;
-    const querySnapshot = querySnapshotInProgress.empty ? querySnapshotPending : querySnapshotInProgress;
-    const nonLinked = querySnapshot.docs.map(doc => doc.data()).filter(data => !!!data.linkId);
-    if (nonLinked?.length === 0)
-      return null;
-    return nonLinked[0]?.caseIdentifier ?? null;
+
+    const querySnapshot = await getDocs(q);
+    if (querySnapshot.empty)
+      return;
+    return querySnapshot.docs[0].data().caseIdentifier || 'case';
   }
 
   useEffect(() => {
@@ -340,6 +322,21 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
         })
       }
     }, 1000);
+
+    // const populateDefaultPrompts = async () => {
+    //   const q = query(
+    //     collection(firestore, 'PROMPTS'),
+    //     where('default', '==', true)
+    //   );
+    //   const querySnapshot = await getDocs(q);
+    //   for (const defaultPromptDoc of querySnapshot.docs.map(doc => doc.data())) {
+    //     await addDoc(collection(firestore, 'DEFAULT_PROMPTS'), {
+    //       ...defaultPromptDoc
+    //     })
+    //   }
+    // }
+
+    // populateDefaultPrompts();
 
     return () => {
       clearInterval(interval);
@@ -379,35 +376,35 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       // dispatch<any>(getTheme(appId!));
     })();
 
-    // retrieveNotifications(user);
+    retrieveNotifications(user);
 
-    // anyCaseStudyAnalysisInProgress(user).then(res => {
-    //   if (!res)
-    //     return;
-    //   dispatch({
-    //     type: 'START_CASE_STUDY_ANALYSIS',
-    //     caseIdentifier: res
-    //   } as Actions)
-    // })
+    anyCaseStudyAnalysisInProgress(user).then(res => {
+      if (!res)
+        return;
+      dispatch({
+        type: 'START_CASE_STUDY_ANALYSIS',
+        caseIdentifier: res
+      } as Actions)
+    })
 
-    // const checkCaseStudyInterval = setInterval(() => {
-    //   anyCaseStudyAnalysisInProgress(user).then(res => {
-    //     if (!res) {
-    //       dispatch({
-    //         type: 'FINISH_CASE_STUDY_ANALYSIS'
-    //       } as Actions)
-    //       return;
-    //     }
-    //     dispatch({
-    //       type: 'START_CASE_STUDY_ANALYSIS',
-    //       caseIdentifier: res
-    //     } as Actions)
-    //   })
-    // }, 20000)
+    const checkCaseStudyInterval = setInterval(() => {
+      anyCaseStudyAnalysisInProgress(user).then(res => {
+        if (!res) {
+          dispatch({
+            type: 'FINISH_CASE_STUDY_ANALYSIS'
+          } as Actions)
+          return;
+        }
+        dispatch({
+          type: 'START_CASE_STUDY_ANALYSIS',
+          caseIdentifier: res
+        } as Actions)
+      })
+    }, 20000)
     return () => {
       if (notificationSubscription)
         notificationSubscription();
-      // clearInterval(checkCaseStudyInterval);
+      clearInterval(checkCaseStudyInterval);
     }
   }, [user])
 
@@ -500,7 +497,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
             caseInProgressIdentifier &&
             <Box display="flex" alignItems="center" justifyContent="center">
               <Typography style={{ marginRight: '20px', color: darkMode ? 'white' : 'black' }}>
-                Analysis of {caseInProgressIdentifier} in progress{`${".".repeat(numLoadingDots)}`}
+                Analysis of {caseInProgressIdentifier.trim() === "" ? "case" : caseInProgressIdentifier} in progress{`${".".repeat(numLoadingDots)}`}
               </Typography>
               <CircularProgress style={{ marginRight: '20px' }} />
             </Box>
