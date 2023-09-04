@@ -48,10 +48,11 @@ const useStyles = makeStyles((theme: Theme) => createStyles({
     },
     container: {
         // Set a fixed height for the parent container to prevent buttons from moving
-        height: 'calc(100vh - 60px)', // Adjust the height as needed, 60px is the height of the header (if you have one)
+        height: 'calc(100vh - 64px)', // Adjust the height as needed, 60px is the height of the header (if you have one)
         display: 'flex',
         width: '100%',
         flexDirection: 'column',
+        justifyContent: 'space-between'
     },
     listContainer: {
         flex: 1, // Make the list container take the remaining height
@@ -61,6 +62,7 @@ const useStyles = makeStyles((theme: Theme) => createStyles({
     },
     buttonsContainer: {
         display: 'flex',
+        height: '40px',
         justifyContent: 'center',
         marginTop: '10px',
         marginBottom: '10px',
@@ -373,8 +375,8 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 </div>
                 {
                     !prompts || prompts.length === 0 ?
-                    <Box height='calc(100vh - 64px)'>
-                        <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: lawScalesAnimationData}} width={800} height={800} />
+                    <Box>
+                        <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: lawScalesAnimationData}} width={400} height={400} />
                         <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginBottom: '20px'}}>
                             <Typography variant="h6">
                                 No custom prompts added yet
