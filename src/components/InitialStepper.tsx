@@ -224,9 +224,7 @@ const InitialStepper = () => {
     }
 
     try {
-      console.log("Before")
       const res = await  httpsCallable(functions, 'startCaseStudyAnalysis')(jobRequests);
-      console.log(res);
       dispatch({
         type: 'SUBMIT_CASE_STUDY_JOB_SUCCESS'
       } as Actions)
@@ -609,7 +607,7 @@ const InitialStepper = () => {
               labelProps.error = true;
             }
             return (
-              <Step key={label} {...stepProps} style={{ display: 'flex' }} className={activeStep === index || activeStep === 0 || ((activeStep !== index - 1) && (activeStep !== index + 1)) ? '' : classes.stepButton}>
+              <Step key={label} {...stepProps} style={{ display: 'flex' }} className={activeStep === index || activeStep === 0 || activeStep === 3 || ((activeStep !== index - 1) && (activeStep !== index + 1)) ? '' : classes.stepButton}>
                 {
                   (index === 1 || index === 2) && (activeStep === index) &&
                   <ConditionalTooltip title='Previous step' condition={activeStep === 1 || activeStep === 2}>

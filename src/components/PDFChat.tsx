@@ -22,6 +22,7 @@ import extractFirstPageFromPDF from '../utils/extractFirstPageFromPDF';
 import getAppID from '../utils/get-app-id';
 import { IChatMessage } from '../models/chat-message';
 import formatDate from '../utils/format-date';
+import { useHistory, useLocation } from 'react-router-dom';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -87,6 +88,9 @@ const PDFChat: React.FC = () => {
     const [loadingEntireSection, setLoadingEntireSection] = useState(true);
 
     const { user } = useAuth();
+
+    const history = useHistory();
+    const location = useLocation();
 
     const bottomChatRef = useRef<HTMLDivElement>(null);
     const chatContainerRef = useRef<HTMLDivElement>(null);
@@ -315,7 +319,6 @@ const PDFChat: React.FC = () => {
             const querySnapshot = await getDocs(q);
             const retrievedChatHistory = [] as IChat[];
             for (const chatDoc of querySnapshot.docs) {
-                console.log(chatDoc.data())
                 const chatDocData = {
                     id: chatDoc.id,
                     ...chatDoc.data()
@@ -337,6 +340,7 @@ const PDFChat: React.FC = () => {
                 retrievedChatHistory.push(chatDocData);
             }
             setChatHistory(retrievedChatHistory);
+            initOpenChat();
         } catch (error) {
             console.error(error);
         } finally {
@@ -347,6 +351,30 @@ const PDFChat: React.FC = () => {
     useEffect(() => {
         retrieveChatHistory();
     }, [])
+
+    useEffect(() => {
+        initOpenChat();
+    }, [location, chatHistory])
+
+    const setQueryParam = (key: string, value: string) => {
+        const params = new URLSearchParams(location.search);
+        params.set(key, value);
+        
+        history.replace({ ...location, search: params.toString() });
+    }
+
+    const initOpenChat = () => {
+        const queryString = location.search;
+        const params = new URLSearchParams(queryString);
+        if (!params.has('open'))
+            return;
+        const matchingChat = chatHistory.find(c => c.id === params.get('open'));
+        if (!matchingChat)
+            return;
+        if (currentSelectedChat && matchingChat.id === currentSelectedChat.id)
+            return;
+        loadChat(matchingChat)
+    }
 
     const loadChat = async (chat: IChat) => {
         if (currentSelectedChat && chat.id === currentSelectedChat.id)
@@ -360,6 +388,7 @@ const PDFChat: React.FC = () => {
             const file = new File([data], chat.sourceId, {
                 type: data.type,
             });
+            setQueryParam('open', chat.id)
             setCurrentPDFFile(file);
             setCurrentSelectedChat(chat);
         } catch (error) {

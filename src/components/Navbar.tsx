@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Tooltip, Box, Button, Avatar } from '@material-ui/core';
+import React, { useState, useEffect, useCallback } from 'react';
+import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Tooltip, Box, Button, Avatar, Popper, Paper, List, ListItem, ListItemText } from '@material-ui/core';
 import WbSunnyOutlinedIcon from '@material-ui/icons/WbSunnyOutlined';
 import Brightness2OutlinedIcon from '@material-ui/icons/Brightness2Outlined';
 import { makeStyles, alpha } from '@material-ui/core/styles';
@@ -32,6 +32,11 @@ import DeviceUnknownOutlinedIcon from '@material-ui/icons/DeviceUnknownOutlined'
 import Divider from '@material-ui/core/Divider';
 import { deepPurple } from '@material-ui/core/colors';
 import getAppID from '../utils/get-app-id';
+import clsx from 'clsx';
+import algoliasearch from 'algoliasearch/lite';
+import { Hits, InstantSearch, connectHits } from 'react-instantsearch-dom';
+
+const searchClient = algoliasearch('21K5SRBOFD', 'e362c38d3c96f7435191419bb39501c9');
 
 type NavbarProps = {
   darkMode: boolean;
@@ -40,9 +45,19 @@ type NavbarProps = {
   setSidebarOpen: (open: boolean) => void;
 };
 
+type StyledProps = {
+  sidebarOpen: boolean;
+  darkMode: boolean;
+  searchBarFocused: boolean;
+}
+
+const typeMap = {
+  'CASE_STUDY_ANALYSIS': 'Case study analysis'
+} as { [key: string]: string };
+
 const useStyles = makeStyles((theme) => ({
     listItemText: {
-        color: (props: NavbarProps) => (props.darkMode ? 'white' : 'black')
+        color: (props: StyledProps) => (props.darkMode ? 'white' : 'black')
     },
     grow: {
       flexGrow: 1,
@@ -56,12 +71,13 @@ const useStyles = makeStyles((theme) => ({
     search: {
       position: 'relative',
       borderRadius: theme.shape.borderRadius,
-      backgroundColor: alpha(theme.palette.common.white, 0.15),
+      backgroundColor: (props: StyledProps) => props.darkMode ? alpha(theme.palette.common.white, 0.15) : alpha(theme.palette.common.black, 0.15),
       '&:hover': {
-        backgroundColor: alpha(theme.palette.common.white, 0.25),
+        backgroundColor: (props: StyledProps) => props.darkMode ? alpha(theme.palette.common.white, 0.25) : alpha(theme.palette.common.black, 0.25),
+        transition: '0.3s'
       },
       marginRight: theme.spacing(2),
-      marginLeft: ({ sidebarOpen }: NavbarProps) => sidebarOpen ? '230px' : '50px',
+      marginLeft: ({ sidebarOpen }: StyledProps) => sidebarOpen ? '230px' : '50px',
       width: '100%',
       [theme.breakpoints.up('sm')]: {
         marginLeft: theme.spacing(3),
@@ -80,20 +96,10 @@ const useStyles = makeStyles((theme) => ({
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      color: (props: NavbarProps) => (props.darkMode ? 'white !important' : 'black !important')
+      color: (props: StyledProps) => (props.darkMode ? 'white !important' : 'black !important')
     },
     inputRoot: {
-      color: (props: NavbarProps) => (props.darkMode ? 'white' : 'black')
-    },
-    inputInput: {
-      padding: theme.spacing(1, 1, 1, 0),
-      // vertical padding + font size from searchIcon
-      paddingLeft: `calc(1em + ${theme.spacing(4)}px)`,
-      transition: theme.transitions.create('width'),
-      width: '100%',
-      [theme.breakpoints.up('md')]: {
-        width: '20ch',
-      },
+      color: (props: StyledProps) => (props.darkMode ? 'white' : 'black')
     },
     sectionDesktop: {
       display: 'none',
@@ -110,12 +116,34 @@ const useStyles = makeStyles((theme) => ({
     purple: {
       color: theme.palette.getContrastText(deepPurple[500]),
       backgroundColor: deepPurple[500],
-    }
+    },
+    inputInput: {
+      padding: theme.spacing(1, 1, 1, 0),
+      paddingLeft: `calc(1em + ${theme.spacing(4)}px)`,
+      width: '100%',  // default width
+      transition: theme.transitions.create('width', {
+          easing: theme.transitions.easing.sharp,
+          duration: theme.transitions.duration.enteringScreen,
+      }),
+      [theme.breakpoints.up('md')]: {
+          width: '20ch',  // default width for md and up
+      },
+    },
+    inputInputFocused: {
+        width: '50ch',  // width when focused
+        [theme.breakpoints.up('md')]: {
+            width: '50ch',  // width when focused for md and up
+        },
+    },
 }));
 
 const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, setSidebarOpen }) => {
-  const classes = useStyles({ darkMode, toggleDarkMode, sidebarOpen, setSidebarOpen });
+  const [searchBarFocused, setSearchBarFocused] = useState(false);
+  const classes = useStyles({ darkMode, sidebarOpen, searchBarFocused });
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+
+  const [searchAnchorEl, setSearchAnchorEl] = useState<null | HTMLElement>(null);
+
   const [mobileMoreAnchorEl, setMobileMoreAnchorEl] = React.useState<null | HTMLElement>(null);
   const [loading, setLoading] = useState(false);
   // const [snackbarOpen, setSnackbarOpen] = useState(false);
@@ -123,16 +151,22 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   // const [snackbarSeverity, setSnackbarSeverity] = useState<Color>('success');
   const [notifications, setNotifications] = useState<IInAppNotification[]>([]);
   const [numLoadingDots, setNumLoadingDots] = useState(3);
+  const [searchText, setSearchText] = useState("");
 
   const { caseIdentifier: caseInProgressIdentifier } = useSelector((state: RootState) => state.caseStudyAnalysis);
   const dispatch = useDispatch();
 
+  const inputRef = React.useRef(null);
   const history = useHistory();
   
   const isMenuOpen = Boolean(anchorEl);
   const isMobileMenuOpen = Boolean(mobileMoreAnchorEl);
 
   const { user } = useAuth();
+
+  const search = async (query: string) => {
+    console.log('query: ', query);
+  };
 
   const handleProfileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -413,7 +447,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     >
       {user && <MenuItem disabled>{user.email}</MenuItem>}
       <Divider />
-      <MenuItem onClick={handlePricingClick}>Pricing</MenuItem>
+      <MenuItem onClick={handlePricingClick}>Subscription</MenuItem>
       <MenuItem onClick={handleLogout}>Logout</MenuItem>
     </Menu>
   );
@@ -468,19 +502,80 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           <Typography className={classes.title} variant="h6" noWrap>
 
           </Typography>
-          <div className={classes.search}>
-            <div className={classes.searchIcon}>
-              <SearchIcon />
+
+          <InstantSearch searchClient={searchClient} indexName="dev_juristech">
+            <div className={classes.search}>
+              <div className={classes.searchIcon}>
+                  <SearchIcon />
+              </div>
+              <InputBase
+                  ref={inputRef}  // Add this ref to the input
+                  value={searchText}
+                  onChange={e => setSearchText(e.target.value)}
+                  onFocus={() => {
+                    setSearchBarFocused(true);
+                    setSearchAnchorEl(inputRef.current);
+                  }}
+                  // onBlur={() => setSearchBarFocused(false)}
+                  placeholder="Search…"
+                  classes={{
+                      root: classes.inputRoot,
+                      input: clsx(classes.inputInput, {
+                          [classes.inputInputFocused]: searchBarFocused,
+                      }),
+                  }}
+                  inputProps={{ 'aria-label': 'search' }}
+              />
             </div>
-            <InputBase
-              placeholder="Search…"
-              classes={{
-                root: classes.inputRoot,
-                input: classes.inputInput,
-              }}
-              inputProps={{ 'aria-label': 'search' }}
-            />
-          </div>
+            {searchBarFocused && searchText && searchText.trim() !== "" && (
+              <Popper open={Boolean(searchAnchorEl)} anchorEl={searchAnchorEl} placement="bottom-start">
+                <Paper elevation={3} style={{ width: '65ch' }}>
+                  <Hits hitComponent={hitItem => {
+                    const content = hitItem.hit.content as string;
+                    const index = content.indexOf(searchText);
+                    let startIndex = index - 50;
+                    if (startIndex < 0)
+                      startIndex = 0;
+                    let endIndex = index + 50;
+                    if (endIndex >= content.length)
+                      endIndex = content.length - 1;
+                    if (index === -1) {
+                      return <div></div>
+                    }
+                    return (
+                      <div>
+                        <ListItem onClick={e => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setSearchBarFocused(false);
+                          history.push(hitItem.hit.link)
+                        }} style={{ zIndex: 1000 }} button>
+                          <ListItemText primary={
+                            <Box>
+                              <Box marginBottom='10px'>
+                                {typeMap[hitItem.hit.type]}
+                              </Box>
+                              <Divider />
+                              <Box marginTop='10px' marginBottom='10px'>
+                                {hitItem.hit.name}
+                              </Box>
+                              <Divider style={{ marginBottom: '10px' }} />
+                            </Box>
+                          } secondary={
+                            <>
+                              <span>{content.substring(0, index)}</span>
+                              <span style={{ fontWeight: 'bold', fontSize: '18px' }}>{content.substring(index, index + searchText.length)}</span>
+                              <span>{content.substring(index + searchText.length, endIndex)}</span>
+                            </>
+                          } />
+                        </ListItem>
+                      </div>
+                    )
+                  }} />
+                </Paper>
+              </Popper>
+            )}
+          </InstantSearch>
           <div className={classes.grow} />
           {
             caseInProgressIdentifier &&

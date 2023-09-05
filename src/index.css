@@ -103,3 +103,8 @@ html, body {
     }
   }
 
+  .ais-Hits-list {
+    list-style: none;
+    padding-left: 2px;
+  }
+

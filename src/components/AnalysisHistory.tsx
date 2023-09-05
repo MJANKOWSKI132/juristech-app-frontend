@@ -16,7 +16,7 @@ import noCaseStudySelectedData from '../lottie/no-case-study-selected.json';
 import { defaultOptions } from '../utils/default-lottie-options';
 import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
-import { useLocation } from 'react-router-dom';
+import { useHistory, useLocation } from 'react-router-dom';
 import { EditOutlined } from '@material-ui/icons';
 import FormDialog from './FormDialog';
 import showSnackbar from '../utils/show-snackbar';
@@ -114,6 +114,7 @@ const AnalysisHistory = () => {
     const [currentSelectedJobId, setCurrentSelectedJobId] = useState('');
 
     const location = useLocation();
+    const routeHistory = useHistory();
 
     const classes = useStyles();
 
@@ -124,7 +125,7 @@ const AnalysisHistory = () => {
     const initExpandedNodes = (mainJobs: IDefaultCaseStudyAnalysisResult[]) => {
         if (!mainJobs)
             return;
-        const queryString = window.location.search;
+        const queryString = location.search;
         const params = new URLSearchParams(queryString);
         if (!params.has('expanded'))
             return;
@@ -135,6 +136,13 @@ const AnalysisHistory = () => {
         setSelectedAnswerTitle(`Default case summary for ${mainJobs[matchingMainJobIdx].caseIdentifier}`)
         setExpandedNodes(prev => ['-1', `${matchingMainJobIdx}`])
         setSelectedNodes([`${matchingMainJobIdx}`])
+    }
+
+    const setQueryParam = (key: string, value: string) => {
+        const params = new URLSearchParams(location.search);
+        params.set(key, value);
+        
+        routeHistory.replace({ ...location, search: params.toString() });
     }
 
     const retrieveHistory = async (user: User | null) => {
@@ -222,12 +230,16 @@ const AnalysisHistory = () => {
                 return ['-1', `${jobIdx}`];
             })
             setSelectedNodes([`${jobIdx}`])
+            setSelectedAnswer(history[jobIdx].content)
+            setSelectedAnswerTitle(`Default case summary for ${caseIdentifier}`)
+            setQueryParam('expanded', history[jobIdx].id);
             return;
         }
         setSelectedNodes([`${jobIdx}-${customAnswerIdx}`])
         if (customAnswerIdx === 0) {
             setSelectedAnswer(history[jobIdx].content)
             setSelectedAnswerTitle(`Default case summary for ${caseIdentifier}`)
+            setQueryParam('expanded', history[jobIdx].id);
             return;
         }
         setSelectedAnswerTitle(`Answer to: ${history[jobIdx]!.customResults![customAnswerIdx - 1].prompt}`)

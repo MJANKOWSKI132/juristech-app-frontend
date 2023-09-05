@@ -166,7 +166,6 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
               anonymousUserId, 
               appId: anonymousUserAppId
             })
-            console.log(mergeAnonymousUserResponse);
           } catch (mergeAnonymousUserError: any) {
             console.error(mergeAnonymousUserError);
           }
@@ -241,7 +240,6 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
             anonymousUserId, 
             appId: anonymousUserAppId
           })
-          console.log(mergeAnonymousUserResponse);
         } catch (mergeAnonymousUserError: any) {
           console.error(mergeAnonymousUserError);
         }
