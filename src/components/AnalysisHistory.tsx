@@ -129,18 +129,46 @@ const AnalysisHistory = () => {
         const params = new URLSearchParams(queryString);
         if (!params.has('expanded'))
             return;
-        const matchingMainJobIdx = mainJobs.findIndex(mainJob => mainJob.id === params.get('expanded'));
-        if (matchingMainJobIdx === -1)
-            return;
-        setSelectedAnswer(mainJobs[matchingMainJobIdx].content)
-        setSelectedAnswerTitle(`Default case summary for ${mainJobs[matchingMainJobIdx].caseIdentifier}`)
-        setExpandedNodes(prev => ['-1', `${matchingMainJobIdx}`])
-        setSelectedNodes([`${matchingMainJobIdx}`])
+        if (!params.has('customAnswerId')) {
+            const matchingMainJobIdx = mainJobs.findIndex(mainJob => mainJob.id === params.get('expanded'));
+            if (matchingMainJobIdx === -1)
+                return;
+            setSelectedAnswer(mainJobs[matchingMainJobIdx].content)
+            setSelectedAnswerTitle(`Default case summary for ${mainJobs[matchingMainJobIdx].caseIdentifier}`)
+            setExpandedNodes(prev => ['-1', `${matchingMainJobIdx}`])
+            setSelectedNodes([`${matchingMainJobIdx}`])
+        } else {
+            const matchingMainJobIndex = mainJobs.findIndex(mainJob => mainJob.id === params.get('expanded'));
+            if (matchingMainJobIndex === -1)
+                return;
+            const customResultIndex = mainJobs[matchingMainJobIndex].customResults.findIndex(customJob => customJob.id === params.get('customAnswerId'));
+            if (customResultIndex === -1) {
+                setSelectedAnswer(mainJobs[matchingMainJobIndex].content)
+                setSelectedAnswerTitle(`Default case summary for ${mainJobs[matchingMainJobIndex].caseIdentifier}`)
+                setSelectedNodes([`${matchingMainJobIndex}`])
+                setExpandedNodes(prev => ['-1', `${matchingMainJobIndex}`])
+            } else {
+                setSelectedAnswer(mainJobs[matchingMainJobIndex].customResults[customResultIndex].content)
+                setSelectedAnswerTitle(`Answer to: ${mainJobs[matchingMainJobIndex]!.customResults![customResultIndex].prompt}`)
+                setExpandedNodes(prev => ['-1', `${matchingMainJobIndex}`])
+                setSelectedNodes([`${matchingMainJobIndex}-${customResultIndex + 1}`])
+            }
+
+        }
     }
 
     const setQueryParam = (key: string, value: string) => {
         const params = new URLSearchParams(location.search);
         params.set(key, value);
+        
+        routeHistory.replace({ ...location, search: params.toString() });
+    }
+
+    const deleteQueryParam = (key: string) => {
+        const params = new URLSearchParams(location.search);
+        if (!params.has(key))
+            return;
+        params.delete(key);
         
         routeHistory.replace({ ...location, search: params.toString() });
     }
@@ -166,7 +194,7 @@ const AnalysisHistory = () => {
                     const docData = doc.data();
                     const timeFinishedAsDate = (docData.timeFinished as Timestamp).toDate();
                     return {
-                        id: defaultCaseStudyAnalysisDoc.id,
+                        id: doc.id,
                         timeStarted: (docData.timeStarted as Timestamp).toDate(),
                         timeFinished: timeFinishedAsDate,
                         timeFinishedStr: formatDate(timeFinishedAsDate),
@@ -233,6 +261,7 @@ const AnalysisHistory = () => {
             setSelectedAnswer(history[jobIdx].content)
             setSelectedAnswerTitle(`Default case summary for ${caseIdentifier}`)
             setQueryParam('expanded', history[jobIdx].id);
+            deleteQueryParam('customAnswerId');
             return;
         }
         setSelectedNodes([`${jobIdx}-${customAnswerIdx}`])
@@ -240,10 +269,12 @@ const AnalysisHistory = () => {
             setSelectedAnswer(history[jobIdx].content)
             setSelectedAnswerTitle(`Default case summary for ${caseIdentifier}`)
             setQueryParam('expanded', history[jobIdx].id);
+            deleteQueryParam('customAnswerId');
             return;
         }
         setSelectedAnswerTitle(`Answer to: ${history[jobIdx]!.customResults![customAnswerIdx - 1].prompt}`)
         setSelectedAnswer(history[jobIdx]!.customResults![customAnswerIdx - 1].content)
+        setQueryParam('customAnswerId', history[jobIdx]!.customResults![customAnswerIdx - 1].id)
     }
       
     const firstSplit = selectedAnswer.split("\n");

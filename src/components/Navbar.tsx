@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Tooltip, Box, Button, Avatar, Popper, Paper, List, ListItem, ListItemText, debounce, ClickAwayListener } from '@material-ui/core';
+import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Tooltip, Box, Button, Avatar, Popper, Paper, List, ListItem, ListItemText, debounce, ClickAwayListener, ListSubheader } from '@material-ui/core';
 import WbSunnyOutlinedIcon from '@material-ui/icons/WbSunnyOutlined';
 import Brightness2OutlinedIcon from '@material-ui/icons/Brightness2Outlined';
 import { makeStyles, alpha } from '@material-ui/core/styles';
@@ -49,7 +49,10 @@ type StyledProps = {
 }
 
 const typeMap = {
-  'CASE_STUDY_ANALYSIS': 'Case study analysis'
+  'CASE_STUDY_ANALYSIS_DEFAULT_SUMMARY': 'Case study default summaries',
+  'CASE_STUDY_ANALYSIS_CUSTOM_ANSWER': 'Case study custom answers',
+  'PDF_CHAT_MESSAGE': 'PDF Chat message',
+  'PDF_CHAT': 'PDF Chat'
 } as { [key: string]: string };
 
 const useStyles = makeStyles((theme) => ({
@@ -570,64 +573,83 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
             <Popper open={Boolean(searchAnchorEl)} anchorEl={searchAnchorEl} placement="bottom-start">
               <Paper elevation={3} style={{ width: '65ch' }}>
                 {
-                  searchResults.map((hitItem, hitItemIndex) => {
-                    const content = hitItem.content as string;
-                    const name = hitItem.name as string;
-                    const contentIndex = content.indexOf(searchText);
-                    const nameIndex = name.indexOf(searchText);
+                  Object.entries(typeMap).map(([searchEntityType, searchEntityTitle]) => {
+                    const filteredSearchResults = searchResults.filter(hitItem => {
+                      const firstCondition = hitItem.type === searchEntityType;
+                      if (!firstCondition)
+                        return false;
+                      const content = hitItem.content as string;
+                      const name = hitItem.name as string;
+                      const contentIndex = content.indexOf(searchText);
+                      const nameIndex = name.indexOf(searchText);
 
-                    if (contentIndex === -1 && nameIndex === -1) {
-                      return <div></div>
-                    }
-                    let startIndex = contentIndex - 50;
-                    if (startIndex < 0)
-                      startIndex = 0;
-                    let endIndex = contentIndex + 50;
-                    if (endIndex >= content.length)
-                      endIndex = content.length - 1;
-
+                      if (contentIndex === -1 && nameIndex === -1) {
+                        return false;
+                      }
+                      return true;
+                    });
+                    if (filteredSearchResults.length === 0)
+                      return <></>
                     return (
-                      <div id={`searchResult${hitItemIndex}`}>
-                        <ListItem onClick={e => {
-                          history.push(hitItem.link)
-                          setSearchBarFocused(false)
-                          setSearchAnchorEl(null)
-                          setSearchText('');
-                        }} style={{ zIndex: 1000 }} button>
-                          <ListItemText primary={
-                            <Box>
-                              <Box marginBottom='10px'>
-                                {typeMap[hitItem.type]}
-                              </Box>
-                              <Divider />
-                              <Box marginTop='10px' marginBottom='10px'>
-                                {
-                                  nameIndex === -1 
-                                  ?
-                                  <span>{name}</span>
-                                  :
-                                  <>
-                                    <span>{name.substring(0, nameIndex)}</span>
-                                    <span className={classes.highlightStyle}>{name.substring(nameIndex, nameIndex + searchText.length)}</span>
-                                    <span>{name.substring(nameIndex + searchText.length, name.length)}</span>
-                                  </>
-                                }
-                              </Box>
-                              <Divider style={{ marginBottom: '10px' }} />
-                            </Box>
-                          } secondary={
-                              contentIndex === -1
-                              ?
-                              <span>{content.substring(0, 100)}</span>
-                              :
-                              <>
-                                <span>{content.substring(startIndex, contentIndex)}</span>
-                                <span className={classes.highlightStyle}>{content.substring(contentIndex, contentIndex + searchText.length)}</span>
-                                <span>{content.substring(contentIndex + searchText.length, endIndex)}</span>
-                              </>
-                          } />
-                        </ListItem>
-                      </div>
+                      <>
+                        <ListSubheader style={{ textAlign: 'center' }}>{searchEntityTitle}</ListSubheader>
+                        <Divider />
+                        {
+                          filteredSearchResults.map((hitItem, hitItemIndex) => {
+                            const content = hitItem.content as string;
+                            const name = hitItem.name as string;
+                            const contentIndex = content.indexOf(searchText);
+                            const nameIndex = name.indexOf(searchText);
+      
+                            let startIndex = contentIndex - 50;
+                            if (startIndex < 0)
+                              startIndex = 0;
+                            let endIndex = contentIndex + 50;
+                            if (endIndex >= content.length)
+                              endIndex = content.length - 1;
+      
+                            return (
+                              <div id={`searchResult${hitItemIndex}`}>
+                                <ListItem onClick={e => {
+                                  history.push(hitItem.link)
+                                  setSearchBarFocused(false)
+                                  setSearchAnchorEl(null)
+                                  setSearchText('');
+                                }} style={{ zIndex: 1000 }} button>
+                                  <ListItemText primary={
+                                    <Box>
+                                      <Box marginTop='10px' marginBottom='10px'>
+                                        {
+                                          nameIndex === -1 
+                                          ?
+                                          <span>{name}</span>
+                                          :
+                                          <>
+                                            <span>{name.substring(0, nameIndex)}</span>
+                                            <span className={classes.highlightStyle}>{name.substring(nameIndex, nameIndex + searchText.length)}</span>
+                                            <span>{name.substring(nameIndex + searchText.length, name.length)}</span>
+                                          </>
+                                        }
+                                      </Box>
+                                      <Divider style={{ marginBottom: '10px' }} />
+                                    </Box>
+                                  } secondary={
+                                      contentIndex === -1
+                                      ?
+                                      <span>{content.substring(0, 100)}</span>
+                                      :
+                                      <>
+                                        <span>{content.substring(startIndex, contentIndex)}</span>
+                                        <span className={classes.highlightStyle}>{content.substring(contentIndex, contentIndex + searchText.length)}</span>
+                                        <span>{content.substring(contentIndex + searchText.length, endIndex)}</span>
+                                      </>
+                                  } />
+                                </ListItem>
+                              </div>
+                            )
+                          })
+                        }
+                      </>
                     )
                   })
                 }
