@@ -579,10 +579,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                     if (contentIndex === -1 && nameIndex === -1) {
                       return <div></div>
                     }
-                    let startIndex = contentIndex - 200;
+                    let startIndex = contentIndex - 50;
                     if (startIndex < 0)
                       startIndex = 0;
-                    let endIndex = contentIndex + 200;
+                    let endIndex = contentIndex + 50;
                     if (endIndex >= content.length)
                       endIndex = content.length - 1;
 
@@ -618,10 +618,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                           } secondary={
                               contentIndex === -1
                               ?
-                              <span>{content.substring(0, 400)}</span>
+                              <span>{content.substring(0, 100)}</span>
                               :
                               <>
-                                <span>{content.substring(0, contentIndex)}</span>
+                                <span>{content.substring(startIndex, contentIndex)}</span>
                                 <span className={classes.highlightStyle}>{content.substring(contentIndex, contentIndex + searchText.length)}</span>
                                 <span>{content.substring(contentIndex + searchText.length, endIndex)}</span>
                               </>
