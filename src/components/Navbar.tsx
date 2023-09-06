@@ -34,6 +34,9 @@ import { deepPurple } from '@material-ui/core/colors';
 import getAppID from '../utils/get-app-id';
 import clsx from 'clsx';
 import { httpsCallable } from 'firebase/functions';
+import Lottie from 'react-lottie';
+import { defaultOptions } from '../utils/default-lottie-options';
+import noSearchResultsLottieData from '../lottie/no-search-results.json';
 
 type NavbarProps = {
   darkMode: boolean;
@@ -149,7 +152,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const [searchBarFocused, setSearchBarFocused] = useState(false);
   const classes = useStyles({ darkMode, sidebarOpen, searchBarFocused });
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const [searchResults, setSearchResults] = useState<{ [key: string]: any[]}>({});
+  const [searchResults, setSearchResults] = useState<({ [key: string]: any[]}) | null>({});
   const [searchAnchorEl, setSearchAnchorEl] = useState<null | HTMLElement>(null);
 
   const [mobileMoreAnchorEl, setMobileMoreAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -177,13 +180,18 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     debounce((query) => {
         setSearchInProgress(true);
         search(query);
-    }, 500), // 500ms delay
+    }, 1000), // 500ms delay
     []
   );
 
   const search = async (query: string) => {
     if (!user)
       return;
+    if (!query || query.trim() === "") {
+      setSearchResults({});
+      setSearchInProgress(false);
+      return;
+    }
     try {
       setSearchResults({});
       setSearchInProgress(true);
@@ -210,7 +218,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           continue;
         newSearchResults[searchEntityType] = filteredSearchResults;
       }
-      setSearchResults(newSearchResults);
+      if (Object.keys(newSearchResults).length === 0)
+        setSearchResults(null);
+      else
+        setSearchResults(newSearchResults);
     } catch (error: any) {
       setSearchResults({});
       console.error(error);
@@ -220,7 +231,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   };
 
   const handleInputChange = (event: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
-    setSearchResults({});
     const value = event.target.value;
     setSearchText(value);
     debouncedSearch(value);
@@ -551,6 +561,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     </Menu>
   );
 
+  useEffect(() => {
+    console.log('searchResults: ', searchResults);
+  }, [searchResults])
+
   return (
     <>
       <AppBar position="static" style={{
@@ -596,77 +610,97 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
               {searchInProgress && <LinearProgress style={{ width: '100%' }} />}
             </div>
           </ClickAwayListener>
-          {searchBarFocused && searchText && searchText.trim() !== "" && (
-            <Popper open={Boolean(searchAnchorEl)} anchorEl={searchAnchorEl} placement="bottom-start">
-              <Paper elevation={3} style={{ width: '65ch' }}>
-                {
-                  Object.entries(searchResults).map(([searchEntityType, filteredSearchResults]) => {
-                    return (
-                      <>
-                        <ListSubheader style={{ textAlign: 'center' }}>{typeMap[searchEntityType]}</ListSubheader>
-                        <Divider />
-                        {
-                          filteredSearchResults.map((hitItem, hitItemIndex) => {
-                            const content = hitItem.content as string;
-                            const name = hitItem.name as string;
-                            const contentIndex = content.indexOf(searchText.toLowerCase());
-                            const nameIndex = name.indexOf(searchText.toLowerCase());
-      
-                            let startIndex = contentIndex - 50;
-                            if (startIndex < 0)
-                              startIndex = 0;
-                            let endIndex = contentIndex + 50;
-                            if (endIndex >= content.length)
-                              endIndex = content.length - 1;
-      
-                            return (
-                              <div id={`searchResult${hitItemIndex}`}>
-                                <ListItem onClick={e => {
-                                  history.push(hitItem.link)
-                                  setSearchBarFocused(false)
-                                  setSearchAnchorEl(null)
-                                  setSearchText('');
-                                }} style={{ zIndex: 1000 }} button>
-                                  <ListItemText primary={
-                                    <Box>
-                                      <Box marginTop='10px' marginBottom='10px'>
-                                        {
-                                          nameIndex === -1 
-                                          ?
-                                          <span>{name}</span>
-                                          :
-                                          <>
-                                            <span>{name.substring(0, nameIndex)}</span>
-                                            <span className={classes.highlightStyle}>{name.substring(nameIndex, nameIndex + searchText.length)}</span>
-                                            <span>{name.substring(nameIndex + searchText.length, name.length)}</span>
-                                          </>
-                                        }
+          {
+            searchBarFocused && searchResults !== null 
+            ? 
+            (
+              <Popper open={Boolean(searchAnchorEl)} anchorEl={searchAnchorEl} placement="bottom-start">
+                <Paper elevation={3} style={{ width: '65ch' }}>
+                  {
+                    Object.entries(searchResults).map(([searchEntityType, filteredSearchResults]) => {
+                      return (
+                        <>
+                          <ListSubheader style={{ textAlign: 'center' }}>{typeMap[searchEntityType]}</ListSubheader>
+                          <Divider />
+                          {
+                            filteredSearchResults.map((hitItem, hitItemIndex) => {
+                              const content = hitItem.content as string;
+                              const name = hitItem.name as string;
+                              const contentIndex = content.indexOf(searchText.toLowerCase());
+                              const nameIndex = name.indexOf(searchText.toLowerCase());
+        
+                              let startIndex = contentIndex - 50;
+                              if (startIndex < 0)
+                                startIndex = 0;
+                              let endIndex = contentIndex + 50;
+                              if (endIndex >= content.length)
+                                endIndex = content.length - 1;
+        
+                              return (
+                                <div id={`searchResult${hitItemIndex}`}>
+                                  <ListItem onClick={e => {
+                                    history.push(hitItem.link)
+                                    setSearchBarFocused(false)
+                                    setSearchAnchorEl(null)
+                                    setSearchText('');
+                                  }} style={{ zIndex: 1000 }} button>
+                                    <ListItemText primary={
+                                      <Box>
+                                        <Box marginTop='10px' marginBottom='10px'>
+                                          {
+                                            nameIndex === -1 
+                                            ?
+                                            <span>{name}</span>
+                                            :
+                                            <>
+                                              <span>{name.substring(0, nameIndex)}</span>
+                                              <span className={classes.highlightStyle}>{name.substring(nameIndex, nameIndex + searchText.length)}</span>
+                                              <span>{name.substring(nameIndex + searchText.length, name.length)}</span>
+                                            </>
+                                          }
+                                        </Box>
+                                        <Divider style={{ marginBottom: '10px' }} />
                                       </Box>
-                                      <Divider style={{ marginBottom: '10px' }} />
-                                    </Box>
-                                  } secondary={
-                                      contentIndex === -1
-                                      ?
-                                      <span>{content.substring(0, 100)}</span>
-                                      :
-                                      <>
-                                        <span>{content.substring(startIndex, contentIndex)}</span>
-                                        <span className={classes.highlightStyle}>{content.substring(contentIndex, contentIndex + searchText.length)}</span>
-                                        <span>{content.substring(contentIndex + searchText.length, endIndex)}</span>
-                                      </>
-                                  } />
-                                </ListItem>
-                              </div>
-                            )
-                          })
-                        }
-                      </>
-                    )
-                  })
-                }
-              </Paper>
-            </Popper>
-          )}
+                                    } secondary={
+                                        contentIndex === -1
+                                        ?
+                                        <span>{content.substring(0, 100)}</span>
+                                        :
+                                        <>
+                                          <span>{content.substring(startIndex, contentIndex)}</span>
+                                          <span className={classes.highlightStyle}>{content.substring(contentIndex, contentIndex + searchText.length)}</span>
+                                          <span>{content.substring(contentIndex + searchText.length, endIndex)}</span>
+                                        </>
+                                    } />
+                                  </ListItem>
+                                </div>
+                              )
+                            })
+                          }
+                        </>
+                      )
+                    })
+                  }
+                </Paper>
+              </Popper>
+            )
+            :
+            (
+              <Popper open={Boolean(searchAnchorEl)} anchorEl={searchAnchorEl} placement="bottom-start">
+                <Paper elevation={3} style={{ width: '65ch', height: '300px', display: 'flex', justifyContent: 'center', alignItems: 'center', flexDirection: 'column' }}>
+                  <Lottie 
+                    isClickToPauseDisabled={true} 
+                    options={{...defaultOptions, animationData: noSearchResultsLottieData}} 
+                    width={200} 
+                    height={200}
+                  />
+                  <Typography style={{ marginTop: '20px', fontWeight: 300 }}>
+                    No search results for: {searchText}
+                  </Typography>
+                </Paper>
+              </Popper>
+            )
+          }
           <div className={classes.grow} />
           {
             caseInProgressIdentifier &&

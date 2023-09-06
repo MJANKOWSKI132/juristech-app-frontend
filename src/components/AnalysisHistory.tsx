@@ -269,6 +269,7 @@ const AnalysisHistory = () => {
             setSelectedAnswer(history[jobIdx].content)
             setSelectedAnswerTitle(`Default case summary for ${caseIdentifier}`)
             setQueryParam('expanded', history[jobIdx].id);
+            setSelectedNodes([`${jobIdx}`])
             deleteQueryParam('customAnswerId');
             return;
         }
