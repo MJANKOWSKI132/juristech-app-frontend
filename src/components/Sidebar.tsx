@@ -165,12 +165,6 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
           </ListItemIcon>
           <ListItemText classes={{primary: classes.listItemText}} primary="Chat with PDF" />
         </ListItem>
-        <ListItem style={{borderLeft: isTabSelected("/app/train") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/train")} button component={Link} to="/app/train">
-          <ListItemIcon classes={{root: classes.listItemText}}>
-            <TuneOutlinedIcon />
-          </ListItemIcon>
-          <ListItemText classes={{primary: classes.listItemText}} primary="Train chatbot" />
-        </ListItem>
       </List>
     </Drawer>
   );
