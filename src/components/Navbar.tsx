@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Tooltip, Box, Button, Avatar, Popper, Paper, List, ListItem, ListItemText, debounce, ClickAwayListener, ListSubheader } from '@material-ui/core';
+import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Tooltip, Box, Button, Avatar, Popper, Paper, List, ListItem, ListItemText, debounce, ClickAwayListener, ListSubheader, LinearProgress } from '@material-ui/core';
 import WbSunnyOutlinedIcon from '@material-ui/icons/WbSunnyOutlined';
 import Brightness2OutlinedIcon from '@material-ui/icons/Brightness2Outlined';
 import { makeStyles, alpha } from '@material-ui/core/styles';
@@ -149,7 +149,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const [searchBarFocused, setSearchBarFocused] = useState(false);
   const classes = useStyles({ darkMode, sidebarOpen, searchBarFocused });
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<{ [key: string]: any[]}>({});
   const [searchAnchorEl, setSearchAnchorEl] = useState<null | HTMLElement>(null);
 
   const [mobileMoreAnchorEl, setMobileMoreAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -160,6 +160,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const [notifications, setNotifications] = useState<IInAppNotification[]>([]);
   const [numLoadingDots, setNumLoadingDots] = useState(3);
   const [searchText, setSearchText] = useState("");
+  const [searchInProgress, setSearchInProgress] = useState(false);
 
   const { caseIdentifier: caseInProgressIdentifier } = useSelector((state: RootState) => state.caseStudyAnalysis);
   const dispatch = useDispatch();
@@ -174,6 +175,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
 
   const debouncedSearch = useCallback(
     debounce((query) => {
+        setSearchInProgress(true);
         search(query);
     }, 500), // 500ms delay
     []
@@ -183,18 +185,42 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     if (!user)
       return;
     try {
+      setSearchResults({});
+      setSearchInProgress(true);
       const appId = await getAppID(user);
       const response = await httpsCallable(functions, 'searchStore')({
         appId,
         query
       });
-      setSearchResults((response.data as any).hits as any[]);
+      const unfilteredSearchResults = (response.data as any).hits as any[];
+      const newSearchResults = {} as { [key: string]: any[] };
+      for (const searchEntityType of Object.keys(typeMap)) {
+        const filteredSearchResults = unfilteredSearchResults.filter(hitItem => {
+          const firstCondition = hitItem.type === searchEntityType;
+          if (!firstCondition)
+            return false;
+          const content = hitItem.content as string;
+          const name = hitItem.name as string;
+          const contentIndex = content.indexOf(searchText.toLowerCase());
+          const nameIndex = name.indexOf(searchText.toLowerCase());
+
+          return contentIndex !== -1 || nameIndex !== -1;
+        });
+        if (filteredSearchResults.length === 0)
+          continue;
+        newSearchResults[searchEntityType] = filteredSearchResults;
+      }
+      setSearchResults(newSearchResults);
     } catch (error: any) {
+      setSearchResults({});
       console.error(error);
+    } finally {
+      setSearchInProgress(false);
     }
   };
 
   const handleInputChange = (event: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
+    setSearchResults({});
     const value = event.target.value;
     setSearchText(value);
     debouncedSearch(value);
@@ -567,39 +593,24 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                   }}
                   inputProps={{ 'aria-label': 'search' }}
               />
+              {searchInProgress && <LinearProgress style={{ width: '100%' }} />}
             </div>
           </ClickAwayListener>
-          {searchBarFocused && searchText && searchText.trim() !== "" && searchResults?.length > 0 && (
+          {searchBarFocused && searchText && searchText.trim() !== "" && (
             <Popper open={Boolean(searchAnchorEl)} anchorEl={searchAnchorEl} placement="bottom-start">
               <Paper elevation={3} style={{ width: '65ch' }}>
                 {
-                  Object.entries(typeMap).map(([searchEntityType, searchEntityTitle]) => {
-                    const filteredSearchResults = searchResults.filter(hitItem => {
-                      const firstCondition = hitItem.type === searchEntityType;
-                      if (!firstCondition)
-                        return false;
-                      const content = hitItem.content as string;
-                      const name = hitItem.name as string;
-                      const contentIndex = content.indexOf(searchText);
-                      const nameIndex = name.indexOf(searchText);
-
-                      if (contentIndex === -1 && nameIndex === -1) {
-                        return false;
-                      }
-                      return true;
-                    });
-                    if (filteredSearchResults.length === 0)
-                      return <></>
+                  Object.entries(searchResults).map(([searchEntityType, filteredSearchResults]) => {
                     return (
                       <>
-                        <ListSubheader style={{ textAlign: 'center' }}>{searchEntityTitle}</ListSubheader>
+                        <ListSubheader style={{ textAlign: 'center' }}>{typeMap[searchEntityType]}</ListSubheader>
                         <Divider />
                         {
                           filteredSearchResults.map((hitItem, hitItemIndex) => {
                             const content = hitItem.content as string;
                             const name = hitItem.name as string;
-                            const contentIndex = content.indexOf(searchText);
-                            const nameIndex = name.indexOf(searchText);
+                            const contentIndex = content.indexOf(searchText.toLowerCase());
+                            const nameIndex = name.indexOf(searchText.toLowerCase());
       
                             let startIndex = contentIndex - 50;
                             if (startIndex < 0)
