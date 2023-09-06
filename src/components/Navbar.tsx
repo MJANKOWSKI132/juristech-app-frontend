@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Tooltip, Box, Button, Avatar, Popper, Paper, List, ListItem, ListItemText } from '@material-ui/core';
+import { AppBar, Toolbar, Typography, IconButton, Backdrop, CircularProgress, Tooltip, Box, Button, Avatar, Popper, Paper, List, ListItem, ListItemText, debounce, ClickAwayListener } from '@material-ui/core';
 import WbSunnyOutlinedIcon from '@material-ui/icons/WbSunnyOutlined';
 import Brightness2OutlinedIcon from '@material-ui/icons/Brightness2Outlined';
 import { makeStyles, alpha } from '@material-ui/core/styles';
@@ -13,7 +13,7 @@ import MailIcon from '@material-ui/icons/Mail';
 import NotificationsOutlinedIcon from '@material-ui/icons/NotificationsOutlined';
 import MoreIcon from '@material-ui/icons/MoreVert';
 import { MessagePayload, deleteToken, getToken, onMessage } from 'firebase/messaging';
-import { auth, firestore, messaging } from '../firebase';
+import { auth, firestore, functions, messaging } from '../firebase';
 import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy, getDoc, setDoc } from 'firebase/firestore';
 import { Unsubscribe, User } from 'firebase/auth';
 import PopoutNotifications from './PopoutNotifications';
@@ -33,10 +33,7 @@ import Divider from '@material-ui/core/Divider';
 import { deepPurple } from '@material-ui/core/colors';
 import getAppID from '../utils/get-app-id';
 import clsx from 'clsx';
-import algoliasearch from 'algoliasearch/lite';
-import { Hits, InstantSearch, connectHits } from 'react-instantsearch-dom';
-
-const searchClient = algoliasearch('21K5SRBOFD', 'e362c38d3c96f7435191419bb39501c9');
+import { httpsCallable } from 'firebase/functions';
 
 type NavbarProps = {
   darkMode: boolean;
@@ -135,13 +132,21 @@ const useStyles = makeStyles((theme) => ({
             width: '50ch',  // width when focused for md and up
         },
     },
+    highlightStyle: {
+      fontWeight: 'bold',
+      fontSize: '18px',
+      backgroundColor: 'yellow',
+      color: 'black',
+      padding: '0 5px',
+      borderRadius: '3px'
+    }
 }));
 
 const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, setSidebarOpen }) => {
   const [searchBarFocused, setSearchBarFocused] = useState(false);
   const classes = useStyles({ darkMode, sidebarOpen, searchBarFocused });
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-
+  const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searchAnchorEl, setSearchAnchorEl] = useState<null | HTMLElement>(null);
 
   const [mobileMoreAnchorEl, setMobileMoreAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -164,8 +169,32 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
 
   const { user } = useAuth();
 
+  const debouncedSearch = useCallback(
+    debounce((query) => {
+        search(query);
+    }, 500), // 500ms delay
+    []
+  );
+
   const search = async (query: string) => {
-    console.log('query: ', query);
+    if (!user)
+      return;
+    try {
+      const appId = await getAppID(user);
+      const response = await httpsCallable(functions, 'searchStore')({
+        appId,
+        query
+      });
+      setSearchResults((response.data as any).hits as any[]);
+    } catch (error: any) {
+      console.error(error);
+    }
+  };
+
+  const handleInputChange = (event: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
+    const value = event.target.value;
+    setSearchText(value);
+    debouncedSearch(value);
   };
 
   const handleProfileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
@@ -502,21 +531,30 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           <Typography className={classes.title} variant="h6" noWrap>
 
           </Typography>
-
-          <InstantSearch searchClient={searchClient} indexName="dev_juristech">
+          <ClickAwayListener onClickAway={e => {
+            const targetElement = e.target as Node;
+            let parent: HTMLElement | null = targetElement.parentElement;
+            while (!!parent) {
+              if (parent.id.startsWith('searchResult'))
+                return;
+              parent = parent.parentElement;
+            }
+            setSearchAnchorEl(null);
+            setSearchBarFocused(false);
+          }}>
             <div className={classes.search}>
               <div className={classes.searchIcon}>
                   <SearchIcon />
               </div>
+
               <InputBase
                   ref={inputRef}  // Add this ref to the input
                   value={searchText}
-                  onChange={e => setSearchText(e.target.value)}
+                  onChange={handleInputChange}
                   onFocus={() => {
                     setSearchBarFocused(true);
                     setSearchAnchorEl(inputRef.current);
                   }}
-                  // onBlur={() => setSearchBarFocused(false)}
                   placeholder="Search…"
                   classes={{
                       root: classes.inputRoot,
@@ -527,55 +565,75 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                   inputProps={{ 'aria-label': 'search' }}
               />
             </div>
-            {searchBarFocused && searchText && searchText.trim() !== "" && (
-              <Popper open={Boolean(searchAnchorEl)} anchorEl={searchAnchorEl} placement="bottom-start">
-                <Paper elevation={3} style={{ width: '65ch' }}>
-                  <Hits hitComponent={hitItem => {
-                    const content = hitItem.hit.content as string;
-                    const index = content.indexOf(searchText);
-                    let startIndex = index - 50;
-                    if (startIndex < 0)
-                      startIndex = 0;
-                    let endIndex = index + 50;
-                    if (endIndex >= content.length)
-                      endIndex = content.length - 1;
-                    if (index === -1) {
+          </ClickAwayListener>
+          {searchBarFocused && searchText && searchText.trim() !== "" && searchResults?.length > 0 && (
+            <Popper open={Boolean(searchAnchorEl)} anchorEl={searchAnchorEl} placement="bottom-start">
+              <Paper elevation={3} style={{ width: '65ch' }}>
+                {
+                  searchResults.map((hitItem, hitItemIndex) => {
+                    const content = hitItem.content as string;
+                    const name = hitItem.name as string;
+                    const contentIndex = content.indexOf(searchText);
+                    const nameIndex = name.indexOf(searchText);
+
+                    if (contentIndex === -1 && nameIndex === -1) {
                       return <div></div>
                     }
+                    let startIndex = contentIndex - 200;
+                    if (startIndex < 0)
+                      startIndex = 0;
+                    let endIndex = contentIndex + 200;
+                    if (endIndex >= content.length)
+                      endIndex = content.length - 1;
+
                     return (
-                      <div>
+                      <div id={`searchResult${hitItemIndex}`}>
                         <ListItem onClick={e => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setSearchBarFocused(false);
-                          history.push(hitItem.hit.link)
+                          history.push(hitItem.link)
+                          setSearchBarFocused(false)
+                          setSearchAnchorEl(null)
+                          setSearchText('');
                         }} style={{ zIndex: 1000 }} button>
                           <ListItemText primary={
                             <Box>
                               <Box marginBottom='10px'>
-                                {typeMap[hitItem.hit.type]}
+                                {typeMap[hitItem.type]}
                               </Box>
                               <Divider />
                               <Box marginTop='10px' marginBottom='10px'>
-                                {hitItem.hit.name}
+                                {
+                                  nameIndex === -1 
+                                  ?
+                                  <span>{name}</span>
+                                  :
+                                  <>
+                                    <span>{name.substring(0, nameIndex)}</span>
+                                    <span className={classes.highlightStyle}>{name.substring(nameIndex, nameIndex + searchText.length)}</span>
+                                    <span>{name.substring(nameIndex + searchText.length, name.length)}</span>
+                                  </>
+                                }
                               </Box>
                               <Divider style={{ marginBottom: '10px' }} />
                             </Box>
                           } secondary={
-                            <>
-                              <span>{content.substring(0, index)}</span>
-                              <span style={{ fontWeight: 'bold', fontSize: '18px' }}>{content.substring(index, index + searchText.length)}</span>
-                              <span>{content.substring(index + searchText.length, endIndex)}</span>
-                            </>
+                              contentIndex === -1
+                              ?
+                              <span>{content.substring(0, 400)}</span>
+                              :
+                              <>
+                                <span>{content.substring(0, contentIndex)}</span>
+                                <span className={classes.highlightStyle}>{content.substring(contentIndex, contentIndex + searchText.length)}</span>
+                                <span>{content.substring(contentIndex + searchText.length, endIndex)}</span>
+                              </>
                           } />
                         </ListItem>
                       </div>
                     )
-                  }} />
-                </Paper>
-              </Popper>
-            )}
-          </InstantSearch>
+                  })
+                }
+              </Paper>
+            </Popper>
+          )}
           <div className={classes.grow} />
           {
             caseInProgressIdentifier &&
