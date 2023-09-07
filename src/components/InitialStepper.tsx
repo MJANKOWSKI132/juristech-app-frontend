@@ -198,8 +198,8 @@ const InitialStepper = () => {
         defaultCaseSummary: true,
         prompts: []
       } as IJobRequest;
-      if (user.isAnonymous)
-        newJobRequest.appId = appId;
+
+      newJobRequest.appId = appId;
       jobRequests.push(newJobRequest)
       if (prompts) {
         for (let i = 1; i <= prompts.length; ++i) {
@@ -213,8 +213,7 @@ const InitialStepper = () => {
               prompt: prompts[i - 1].prompt
             }]
           } as IJobRequest;
-          if (user.isAnonymous)
-            newCustomJobRequest.appId = appId;
+          newCustomJobRequest.appId = appId;
           jobRequests.push(newCustomJobRequest)
         }
       }

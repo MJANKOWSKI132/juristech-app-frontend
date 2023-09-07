@@ -94,6 +94,9 @@ const PDFChat: React.FC = () => {
 
     const bottomChatRef = useRef<HTMLDivElement>(null);
     const chatContainerRef = useRef<HTMLDivElement>(null);
+    const messageRefs = useRef<HTMLDivElement[]>([]);
+    
+    const [messages, setMessages] = useState<IChatMessage[]>([]);
     
     const initiateEditChatTitle = async (chat: IChat) => {
         setFormDialogTitle('Edit');
@@ -209,13 +212,7 @@ const PDFChat: React.FC = () => {
                             messages: [] as IChatMessage[]
                         }
                     })
-                    setChatHistory(prev => {
-                        const matchingChat = prev.find(c => c.id === currentSelectedChat.id);
-                        if (!matchingChat)
-                            return prev;
-                        matchingChat.messages = [] as IChatMessage[];
-                        return prev;
-                    })
+                    setMessages([]);
                     showSnackbar('Successfully cleared chat!', 'success', false, 2000);
                 } catch (error: any) {
                     console.error(error);
@@ -233,28 +230,16 @@ const PDFChat: React.FC = () => {
             return;
         setMessagePending(true);
         try {
-            setCurrentSelectedChat(prev => {
-                if (!prev)
-                    return prev;
-                const newSelectedChat = {...prev};
-                newSelectedChat.messages ||= [];
-                newSelectedChat.messages.pop();
-                return newSelectedChat;
+            setMessages(prev => {
+                prev.pop();
+                return prev;
             })
             const appId = await getAppID(user!);
             const { data } = await httpsCallable(functions, 'regenerateLastChatResponse')({
                 chatId: currentSelectedChat.id,
                 appId
             })
-            setCurrentSelectedChat(prev => {
-                if (!prev) {
-                    return prev;
-                }
-                const newSelectedChat = {...prev};
-                newSelectedChat.messages ||= [];
-                newSelectedChat.messages.push(data as IChatMessage);
-                return newSelectedChat;
-            })
+            setMessages(prev => [...prev, data as IChatMessage]);
         } catch (error: any) {
             console.error(error);
             showSnackbar('An error occurred whilst regenerating the last response for this chat. Please try again later', 'error', false, 3000);
@@ -286,11 +271,11 @@ const PDFChat: React.FC = () => {
                 firstPageContent,
                 appId
             });
-
             setChatHistory(prev => {
                 return [newChatResponse as IChat, ...prev];
             })
             setCurrentSelectedChat(newChatResponse as IChat)
+            await setMessagesForChat(newChatResponse as IChat);
             setCurrentSelectedChatIndex(0)
         } catch (error: any) {
             console.error(error);
@@ -323,24 +308,9 @@ const PDFChat: React.FC = () => {
                     id: chatDoc.id,
                     ...chatDoc.data()
                 } as IChat;
-                const q = query(
-                    collection(chatDoc.ref, 'MESSAGES'),
-                    orderBy('timeSent', 'asc')
-                )
-                const messageDocRefs = await getDocs(q);
-                const messageDocs = messageDocRefs.docs.map(messageDoc => {
-                    const messageDocData = messageDoc.data();
-                    return {
-                        id: messageDoc.id,
-                        ...messageDocData,
-                        timeSentStr: formatDate(messageDocData.timeSent)
-                    } as IChatMessage;
-                });
-                chatDocData.messages = messageDocs;
                 retrievedChatHistory.push(chatDocData);
             }
             setChatHistory(retrievedChatHistory);
-            initOpenChat();
         } catch (error) {
             console.error(error);
         } finally {
@@ -353,8 +323,10 @@ const PDFChat: React.FC = () => {
     }, [])
 
     useEffect(() => {
-        initOpenChat();
-    }, [location, chatHistory])
+        if (chatHistory) {
+            initOpenChat();
+        }
+    }, [chatHistory])
 
     const setQueryParam = (key: string, value: string) => {
         const params = new URLSearchParams(location.search);
@@ -363,21 +335,45 @@ const PDFChat: React.FC = () => {
         history.replace({ ...location, search: params.toString() });
     }
 
-    const initOpenChat = () => {
+    const initOpenChat = async () => {
         const queryString = location.search;
         const params = new URLSearchParams(queryString);
         if (!params.has('open'))
             return;
-        const matchingChat = chatHistory.find(c => c.id === params.get('open'));
-        if (!matchingChat)
+        const matchingChatIndex = chatHistory.findIndex(c => c.id === params.get('open'));
+        if (matchingChatIndex === -1)
             return;
+        const matchingChat = chatHistory[matchingChatIndex];
         if (currentSelectedChat && matchingChat.id === currentSelectedChat.id)
             return;
-        loadChat(matchingChat)
+        setCurrentSelectedChatIndex(matchingChatIndex);
+        await loadChat(matchingChat)
     }
 
+    const setMessagesForChat = async (chat: IChat) => {
+        if (!user)
+            return;
+        const appId = await getAppID(user);
+        const chatRef = doc(firestore, 'USERS', appId, 'CHATS', chat.id);
+        const q = query(
+            collection(chatRef, 'MESSAGES'),
+            orderBy('timeSent', 'asc')
+        )
+        const messageDocRefs = await getDocs(q);
+        const messageDocs = messageDocRefs.docs.map(messageDoc => {
+            const messageDocData = messageDoc.data();
+            return {
+                id: messageDoc.id,
+                ...messageDocData,
+                timeSentStr: formatDate(messageDocData.timeSent)
+            } as IChatMessage;
+        });
+        console.log('messageDocs: ', messageDocs);
+        setMessages(messageDocs);
+    };
+
     const loadChat = async (chat: IChat) => {
-        if (currentSelectedChat && chat.id === currentSelectedChat.id)
+        if (!user || (currentSelectedChat && chat.id === currentSelectedChat.id))
             return;
         setCurrentSelectedChat(null);
         setCurrentPDFFile(null);
@@ -388,24 +384,17 @@ const PDFChat: React.FC = () => {
             const file = new File([data], chat.sourceId, {
                 type: data.type,
             });
+
             setQueryParam('open', chat.id)
             setCurrentPDFFile(file);
             setCurrentSelectedChat(chat);
+            await setMessagesForChat(chat);
         } catch (error) {
             console.error(error);
         } finally {
             setInitialisingChat(false);
         }
     }
-
-    useEffect(() => {
-        if (chatContainerRef.current) {
-            chatContainerRef.current.scrollTo({
-                top: chatContainerRef.current.scrollHeight,
-                behavior: 'smooth'
-            });
-        }
-    }, [currentSelectedChat]);
 
     const sendMessage = async (msg?: string) => {
         if (!currentSelectedChat)
@@ -418,35 +407,18 @@ const PDFChat: React.FC = () => {
             setUserTypedMessage('');
         }
         try {
-            setCurrentSelectedChat(prev => {
-                if (!prev) {
-                    return prev;
-                }
-                const newSelectedChat = {...prev};
-                newSelectedChat.messages ||= [];
-                newSelectedChat.messages.push({
-                    content: newMessageStr,
-                    timeSent: new Date(),
-                    role: "user"
-                } as IChatMessage);
-                return newSelectedChat;
-            })
-
+            setMessages(prev => [...prev, {
+                content: newMessageStr,
+                timeSent: new Date(),
+                role: "user"
+            } as IChatMessage])
             const appId = await getAppID(user!);
             const { data } = await httpsCallable(functions, 'sendChatMessage')({
                 chatId: currentSelectedChat.id,
                 message: newMessageStr,
                 appId
             })
-            setCurrentSelectedChat(prev => {
-                if (!prev) {
-                    return prev;
-                }
-                const newSelectedChat = {...prev};
-                newSelectedChat.messages ||= [];
-                newSelectedChat.messages.push(data as IChatMessage);
-                return newSelectedChat;
-            })
+            setMessages(prev => [...prev, data as IChatMessage]);
         } catch (error: any) {
             console.error(error);
         } finally {
@@ -455,7 +427,21 @@ const PDFChat: React.FC = () => {
     }
 
     useEffect(() => {
-        if (chatContainerRef.current) {
+        if (!chatContainerRef.current)
+            return;
+        const queryString = location.search;
+        const params = new URLSearchParams(queryString);
+        if (params.has('messageId')) {
+            const matchingMessageIndex = messages.findIndex(msg => msg.id === params.get('messageId'));
+            if (matchingMessageIndex === -1 || !messageRefs.current[matchingMessageIndex])
+                return;
+            const messageRef = messageRefs.current[matchingMessageIndex]
+            const top = messageRef.offsetTop;
+            chatContainerRef.current.scrollTo({
+                top,
+                behavior: 'smooth'
+            });
+        } else {
             chatContainerRef.current.scrollTo({
                 top: chatContainerRef.current.scrollHeight,
                 behavior: 'smooth'
@@ -629,7 +615,7 @@ const PDFChat: React.FC = () => {
                                                 </Box>
                                                 <Box display='flex' alignItems='center'>
                                                     <Tooltip title="Regenerate last response" onClick={async () => await regenerateLastResponse()}>
-                                                        <IconButton style={{ marginRight: '-20px' }} disabled={!currentSelectedChat?.messages || currentSelectedChat?.messages.length < 2}>
+                                                        <IconButton style={{ marginRight: '-20px' }} disabled={!messages || messages.length < 2}>
                                                             <RedoOutlined />
                                                         </IconButton>
                                                     </Tooltip>
@@ -643,15 +629,21 @@ const PDFChat: React.FC = () => {
                                             </Box>
                                             <div style={{ overflow: 'auto', padding: '8px', flexGrow: 1 }} ref={chatContainerRef} >
                                                 {
-                                                    (currentSelectedChat?.messages || ([] as IChatMessage[])).map((chatMessage, index) => {
+                                                    messages.map((chatMessage, chatMessageIndex) => {
                                                         const messageSplit = chatMessage.content.split('\n');
                                                         return (
-                                                            <Box 
+                                                            <div 
                                                                 style={{
                                                                     marginBottom: '8px',
                                                                     display: 'flex', 
                                                                     flexDirection: chatMessage.role !== 'assistant' ? 'row-reverse' : 'row',
                                                                     alignItems: 'center',
+                                                                }}
+                                                                key={chatMessageIndex}
+                                                                ref={el => {
+                                                                    if (!el)
+                                                                        return;
+                                                                    messageRefs.current[chatMessageIndex] = el
                                                                 }}
                                                             >
                                                                 <Box 
@@ -698,7 +690,7 @@ const PDFChat: React.FC = () => {
                                                                     }
 
                                                                 </Box>
-                                                            </Box>
+                                                            </div>
                                                         )
                                                     })
                                                 }

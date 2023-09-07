@@ -214,7 +214,6 @@ const AnalysisHistory = () => {
                 } as IDefaultCaseStudyAnalysisResult);
             }
             setHistory(newHistory)
-            initExpandedNodes(newHistory);
         } catch (error) {
             console.error(error);
         } finally {
@@ -224,8 +223,9 @@ const AnalysisHistory = () => {
     }
 
     useEffect(() => {
-        initExpandedNodes(history);
-    }, [location])
+        if (history)
+            initExpandedNodes(history);
+    }, [history, location])
 
     useEffect(() => {
         if (!user)
