@@ -37,6 +37,7 @@ import { httpsCallable } from 'firebase/functions';
 import Lottie from 'react-lottie';
 import { defaultOptions } from '../utils/default-lottie-options';
 import noSearchResultsLottieData from '../lottie/no-search-results.json';
+import { SearchOutlined } from '@material-ui/icons';
 
 type NavbarProps = {
   darkMode: boolean;
@@ -129,13 +130,13 @@ const useStyles = makeStyles((theme) => ({
           duration: theme.transitions.duration.enteringScreen,
       }),
       [theme.breakpoints.up('md')]: {
-          width: '20ch',  // default width for md and up
+          width: '30ch',  // default width for md and up
       },
     },
     inputInputFocused: {
-        width: '50ch',  // width when focused
+        width: '65vw',  // width when focused
         [theme.breakpoints.up('md')]: {
-            width: '50ch',  // width when focused for md and up
+            width: '65vw',  // width when focused for md and up
         },
     },
     highlightStyle: {
@@ -208,10 +209,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           const firstCondition = hitItem.type === searchEntityType;
           if (!firstCondition)
             return false;
-          const content = hitItem.content as string;
+          const content = hitItem.content as string
           const name = hitItem.name as string;
-          const contentIndex = content.indexOf(query.toLowerCase());
-          const nameIndex = name.indexOf(query.toLowerCase());
+          const contentIndex = content.toLowerCase().indexOf(query.toLowerCase());
+          const nameIndex = name.toLowerCase().indexOf(query.toLowerCase());
 
           return contentIndex !== -1 || nameIndex !== -1;
         });
@@ -498,7 +499,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           caseIdentifier: res
         } as Actions)
       })
-    }, 20000)
+    }, 5000)
     return () => {
       if (notificationSubscription)
         notificationSubscription();
@@ -593,7 +594,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           }}>
             <div className={classes.search}>
               <div className={classes.searchIcon}>
-                  <SearchIcon />
+                  <SearchOutlined />
               </div>
 
               <InputBase
@@ -604,7 +605,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                     setSearchBarFocused(true);
                     setSearchAnchorEl(inputRef.current);
                   }}
-                  placeholder="Search…"
+                  placeholder="Search case studies, chats etc..."
                   classes={{
                       root: classes.inputRoot,
                       input: clsx(classes.inputInput, {
@@ -617,33 +618,31 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
             </div>
           </ClickAwayListener>
           {
-            (searchQueryBeingTyped || searchInProgress || searchText.trim() === "")
-            ?
-            <></>
-            :
+            !(searchQueryBeingTyped || searchInProgress || searchText.trim() === "")
+            &&
             (
               searchResults !== null
               ? 
               (
-                <Popper open={Boolean(searchAnchorEl)} anchorEl={searchAnchorEl} placement="bottom-start" style={{ zIndex: 2000 }}>
-                  <Paper elevation={3} style={{ width: '65ch' }}>
+                <Popper id="searchContainer" open={Boolean(searchAnchorEl)} anchorEl={searchAnchorEl} placement="bottom-start" style={{ zIndex: 2000 }}>
+                  <Paper elevation={3} style={{ width: '70vw', overflowY: 'auto', maxHeight: '80vh' }}>
                     {
-                      Object.entries(searchResults).map(([searchEntityType, filteredSearchResults]) => {
+                      Object.entries(searchResults).map(([searchEntityType, filteredSearchResults], index) => {
                         return (
-                          <>
-                            <ListSubheader style={{ textAlign: 'center' }}>{typeMap[searchEntityType]}</ListSubheader>
+                          <React.Fragment key={`fragment${index}`}>
+                            <ListSubheader style={{ textAlign: 'center', position: 'inherit' }}>{typeMap[searchEntityType]}</ListSubheader>
                             <Divider />
                             {
                               filteredSearchResults.map((hitItem, hitItemIndex) => {
                                 const content = hitItem.content as string;
                                 const name = hitItem.name as string;
-                                const contentIndex = content.indexOf(searchText.toLowerCase());
-                                const nameIndex = name.indexOf(searchText.toLowerCase());
+                                const contentIndex = content.toLowerCase().indexOf(searchText.toLowerCase());
+                                const nameIndex = name.toLowerCase().indexOf(searchText.toLowerCase());
           
-                                let startIndex = contentIndex - 50;
+                                let startIndex = contentIndex - 200;
                                 if (startIndex < 0)
                                   startIndex = 0;
-                                let endIndex = contentIndex + 50;
+                                let endIndex = contentIndex + 200;
                                 if (endIndex >= content.length)
                                   endIndex = content.length - 1;
           
@@ -654,7 +653,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                                       setSearchBarFocused(false)
                                       setSearchAnchorEl(null)
                                       setSearchText('');
-                                    }} style={{ zIndex: 1000 }} button>
+                                    }} style={{ zIndex: 1000, borderBottom: '1px solid white', borderTop: '1px solid white' }} button>
                                       <ListItemText primary={
                                         <Box>
                                           <Box marginTop='10px' marginBottom='10px'>
@@ -670,25 +669,32 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                                               </>
                                             }
                                           </Box>
-                                          <Divider style={{ marginBottom: '10px' }} />
+                                          {hitItem.type !== "PDF_CHAT" && <Divider style={{ marginBottom: '10px' }} />}
                                         </Box>
                                       } secondary={
-                                          contentIndex === -1
+                                          hitItem.type === 'PDF_CHAT'
                                           ?
-                                          <span>{content.substring(0, 100)}</span>
-                                          :
                                           <>
-                                            <span>{content.substring(startIndex, contentIndex)}</span>
-                                            <span className={classes.highlightStyle}>{content.substring(contentIndex, contentIndex + searchText.length)}</span>
-                                            <span>{content.substring(contentIndex + searchText.length, endIndex)}</span>
                                           </>
+                                          :
+                                          (
+                                            contentIndex === -1
+                                            ?
+                                            <span>{content.substring(0, 400)}</span>
+                                            :
+                                            <>
+                                              <span>{content.substring(startIndex, contentIndex)}</span>
+                                              <span className={classes.highlightStyle}>{content.substring(contentIndex, contentIndex + searchText.length)}</span>
+                                              <span>{content.substring(contentIndex + searchText.length, endIndex)}</span>
+                                            </>
+                                          )
                                       } />
                                     </ListItem>
                                   </div>
                                 )
                               })
                             }
-                          </>
+                          </React.Fragment>
                         )
                       })
                     }

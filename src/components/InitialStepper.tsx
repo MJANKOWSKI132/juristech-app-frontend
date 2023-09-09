@@ -411,7 +411,7 @@ const InitialStepper = () => {
     }
   };
 
-  if (caseStudySubmissionInProgress) {
+  if (caseStudySubmissionInProgress || !customUserPrompts) {
     return (
         <Backdrop className={classes.backdrop} open={caseStudySubmissionInProgress}>
           <div style={{ width: '100%', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>

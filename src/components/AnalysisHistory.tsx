@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Theme, alpha, createStyles, makeStyles, withStyles } from '@material-ui/core/styles';
 import Typography from '@material-ui/core/Typography';
 import { collection, query, where, getDocs, Timestamp, orderBy, doc, updateDoc, getDoc } from 'firebase/firestore';
-import { auth, firestore } from '../firebase'
+import { auth, firestore, functions } from '../firebase'
 import { User } from 'firebase/auth';
 import { Backdrop, Box, CircularProgress, Collapse, Grid, IconButton, LinearProgress, Paper, SvgIcon, SvgIconProps, Tooltip } from '@material-ui/core';
 import { IAnalysisJobHistory } from '../models/analysis-job-history';
@@ -25,6 +25,7 @@ import { useAuth } from '../AuthProvider';
 import getAppID from '../utils/get-app-id';
 import { IDefaultCaseStudyAnalysisResult } from '../models/default-case-study-analysis-result';
 import { ICustomCaseStudyAnalysisResult } from '../models/custom-case-study-analysis-result';
+import { httpsCallable } from 'firebase/functions';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -286,7 +287,7 @@ const AnalysisHistory = () => {
         
         setCurrentSelectedJobId(job.id);
         setFormDialogTitle('Edit');
-        setFormDialogContent("Edit this jobs case identifier");
+        setFormDialogContent("Edit this case study's case identifier");
         setFormDialogHasError(false);
         setFormDialogHelperText('');
         setFormDialogInitialValue(job.caseIdentifier);
@@ -313,6 +314,13 @@ const AnalysisHistory = () => {
             await updateDoc(defaultCaseStudyAnalysisResultDocRef, {
                 caseIdentifier: inputtedStr
             })
+            httpsCallable(functions, 'changeStoreEntityName')({
+                appId,
+                newName: inputtedStr,
+                documentId: defaultCaseStudyAnalysisResultDocRef.id,
+                type: 'CASE_STUDY_ANALYSIS_DEFAULT_SUMMARY'
+            })
+                .catch(err => console.error(err)) 
             const matchingJob = history.find(job => job.id === currentSelectedJobId);
             if (!matchingJob)
                 throw new Error(`Error, no job exists with ID: ${currentSelectedJobId}`);
@@ -344,6 +352,9 @@ const AnalysisHistory = () => {
                                 <StyledTreeItem defaultChecked={true} nodeId="-1" label="Case studies" onClick={() => {
                                     setSelectedAnswer('');
                                     setSelectedAnswerTitle('')
+                                    const toSet = expandedNodes.includes('-1') ? [] : ['-1'];
+                                    setExpandedNodes(toSet);
+                                    setSelectedNodes(toSet);
                                 }}>
                                     {history.map((job, jobIdx) => {
                                         return (

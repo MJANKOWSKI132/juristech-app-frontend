@@ -4,4 +4,5 @@ export interface IChatMessage {
     timeSent: Date;
     timeSentStr?: string;
     role: "assistant" | "user";
+    chatId: string;
 }

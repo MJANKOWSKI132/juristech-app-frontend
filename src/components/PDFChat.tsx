@@ -118,6 +118,13 @@ const PDFChat: React.FC = () => {
                     await updateDoc(matchingDocRef, {
                         title: val
                     });
+                    httpsCallable(functions, 'changeStoreEntityName')({
+                        appId,
+                        newName: val,
+                        documentId: chat.id,
+                        type: 'PDF_CHAT'
+                    })
+                        .catch(err => console.error(err));
                     const matchingChat = chatHistory.find(c => c.id === chat.id);
                     if (matchingChat) {
                         matchingChat.title = val;
@@ -148,6 +155,16 @@ const PDFChat: React.FC = () => {
 
     const { darkMode } = useSelector((root: RootState) => root.theme);
 
+    
+    const deleteQueryParam = (key: string) => {
+        const params = new URLSearchParams(location.search);
+        if (!params.has(key))
+            return;
+        params.delete(key);
+        
+        history.replace({ ...location, search: params.toString() });
+    }
+
     const initiateDeleteChat = (chat: IChat) => {
         setConfirmationModalContent(`Are you sure you want to delete the chat with title: ${chat.title}. This operation cannot be reversed`);
         setConfirmationModalTitle('Confirmation required');
@@ -171,6 +188,7 @@ const PDFChat: React.FC = () => {
                     setCurrentSelectedChatIndex(-1);
                     setCurrentSelectedChat(null);
                     setCurrentPDFFile(null)
+                    deleteQueryParam('open')
                     showSnackbar('Successfully deleted chat!', 'success', false, 2000);
                 } catch (error: any) {
                     console.error(error);
@@ -231,15 +249,17 @@ const PDFChat: React.FC = () => {
         setMessagePending(true);
         try {
             setMessages(prev => {
-                prev.pop();
-                return prev;
+                const newMessages = [...prev];
+                newMessages.pop();
+                return newMessages;
             })
             const appId = await getAppID(user!);
             const { data } = await httpsCallable(functions, 'regenerateLastChatResponse')({
                 chatId: currentSelectedChat.id,
                 appId
             })
-            setMessages(prev => [...prev, data as IChatMessage]);
+            const newData = data as any;
+            setMessages(prev => [...prev, {...newData, id: currentSelectedChat.id} as IChatMessage]);
         } catch (error: any) {
             console.error(error);
             showSnackbar('An error occurred whilst regenerating the last response for this chat. Please try again later', 'error', false, 3000);
@@ -326,7 +346,7 @@ const PDFChat: React.FC = () => {
         if (chatHistory) {
             initOpenChat();
         }
-    }, [chatHistory])
+    }, [chatHistory, location])
 
     const setQueryParam = (key: string, value: string) => {
         const params = new URLSearchParams(location.search);
@@ -344,10 +364,31 @@ const PDFChat: React.FC = () => {
         if (matchingChatIndex === -1)
             return;
         const matchingChat = chatHistory[matchingChatIndex];
-        if (currentSelectedChat && matchingChat.id === currentSelectedChat.id)
-            return;
-        setCurrentSelectedChatIndex(matchingChatIndex);
-        await loadChat(matchingChat)
+        if (!params.has('messageId')) {
+            if (currentSelectedChat && matchingChat.id === currentSelectedChat.id)
+                return;
+            setCurrentSelectedChatIndex(matchingChatIndex);
+            await loadChat(matchingChat)
+        } else {
+            if (currentSelectedChat && matchingChat.id === currentSelectedChat.id) {
+                const matchingMessageIndex = messages.findIndex(msg => msg.id === params.get('messageId'));
+                if (matchingChatIndex === -1)
+                    return;
+                const messageRef = messageRefs.current[matchingMessageIndex]
+                if (!messageRef)
+                    return;
+                const top = messageRef.offsetTop - 100;
+                if (!chatContainerRef?.current)
+                    return;
+                chatContainerRef.current.scrollTo({
+                    top,
+                    behavior: 'smooth'
+                });
+                return;
+            }
+            setCurrentSelectedChatIndex(matchingChatIndex);
+            await loadChat(matchingChat)
+        }
     }
 
     const setMessagesForChat = async (chat: IChat) => {
@@ -365,7 +406,8 @@ const PDFChat: React.FC = () => {
             return {
                 id: messageDoc.id,
                 ...messageDocData,
-                timeSentStr: formatDate(messageDocData.timeSent)
+                timeSentStr: formatDate(messageDocData.timeSent),
+                chatId: chat.id
             } as IChatMessage;
         });
         console.log('messageDocs: ', messageDocs);
@@ -385,10 +427,10 @@ const PDFChat: React.FC = () => {
                 type: data.type,
             });
 
-            setQueryParam('open', chat.id)
             setCurrentPDFFile(file);
             setCurrentSelectedChat(chat);
             await setMessagesForChat(chat);
+            setQueryParam('open', chat.id)
         } catch (error) {
             console.error(error);
         } finally {
@@ -410,7 +452,8 @@ const PDFChat: React.FC = () => {
             setMessages(prev => [...prev, {
                 content: newMessageStr,
                 timeSent: new Date(),
-                role: "user"
+                role: "user",
+                chatId: currentSelectedChat.id
             } as IChatMessage])
             const appId = await getAppID(user!);
             const { data } = await httpsCallable(functions, 'sendChatMessage')({
@@ -418,13 +461,26 @@ const PDFChat: React.FC = () => {
                 message: newMessageStr,
                 appId
             })
-            setMessages(prev => [...prev, data as IChatMessage]);
+            const newData = data as any;
+            setMessages(prev => [...prev, {
+                ...newData,
+                chatId: currentSelectedChat.id
+            } as IChatMessage]);
         } catch (error: any) {
             console.error(error);
         } finally {
             setMessagePending(false);
         }
     }
+
+    useEffect(() => {
+        if (!chatContainerRef?.current)
+            return;
+        chatContainerRef.current.scrollTo({
+            top: chatContainerRef.current.scrollHeight,
+            behavior: 'smooth'
+        });
+    }, [messages]);
 
     useEffect(() => {
         if (!chatContainerRef.current)
@@ -436,7 +492,8 @@ const PDFChat: React.FC = () => {
             if (matchingMessageIndex === -1 || !messageRefs.current[matchingMessageIndex])
                 return;
             const messageRef = messageRefs.current[matchingMessageIndex]
-            const top = messageRef.offsetTop;
+            console.log(matchingMessageIndex);
+            const top = messageRef.offsetTop - 100;
             chatContainerRef.current.scrollTo({
                 top,
                 behavior: 'smooth'
@@ -607,7 +664,7 @@ const PDFChat: React.FC = () => {
                                             flexDirection: 'column',
                                             justifyContent: 'flex-end'
                                         }}>
-                                            <Box display='flex' justifyContent='space-between' width='100%' alignItems='center' padding='8px'>
+                                            <Box display='flex' justifyContent='space-between' width='100%' alignItems='center' padding='8px' minHeight='50px'>
                                                 <Box>
                                                     <Typography style={{ fontSize: '1.5em', fontWeight: 'bold' }}>
                                                         Chat
