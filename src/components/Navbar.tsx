@@ -134,9 +134,9 @@ const useStyles = makeStyles((theme) => ({
       },
     },
     inputInputFocused: {
-        width: '65vw',  // width when focused
+        width: '40vw',  // width when focused
         [theme.breakpoints.up('md')]: {
-            width: '65vw',  // width when focused for md and up
+            width: '40vw',  // width when focused for md and up
         },
     },
     highlightStyle: {
@@ -499,7 +499,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           caseIdentifier: res
         } as Actions)
       })
-    }, 5000)
+    }, 20000)
     return () => {
       if (notificationSubscription)
         notificationSubscription();
@@ -625,7 +625,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
               ? 
               (
                 <Popper id="searchContainer" open={Boolean(searchAnchorEl)} anchorEl={searchAnchorEl} placement="bottom-start" style={{ zIndex: 2000 }}>
-                  <Paper elevation={3} style={{ width: '70vw', overflowY: 'auto', maxHeight: '80vh' }}>
+                  <Paper elevation={3} style={{ width: '45vw', overflowY: 'auto', maxHeight: '80vh' }}>
                     {
                       Object.entries(searchResults).map(([searchEntityType, filteredSearchResults], index) => {
                         return (
@@ -704,7 +704,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
               :
               (
                 <Popper style={{ zIndex: 2000 }} open={Boolean(searchAnchorEl)} anchorEl={searchAnchorEl} placement="bottom-start">
-                  <Paper elevation={3} style={{ width: '65ch', height: '300px', display: 'flex', justifyContent: 'center', alignItems: 'center', flexDirection: 'column' }}>
+                  <Paper elevation={3} style={{ width: '45vw', height: '300px', display: 'flex', justifyContent: 'center', alignItems: 'center', flexDirection: 'column' }}>
                     <Lottie 
                       isClickToPauseDisabled={true} 
                       options={{...defaultOptions, animationData: noSearchResultsLottieData}} 

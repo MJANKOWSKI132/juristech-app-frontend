@@ -69,7 +69,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   async function signUp(email: string, password: string): Promise<UserCredential> {
     const userCredentials = await createUserWithEmailAndPassword(auth, email, password)
     await sendEmailVerification(userCredentials.user, {
-      url: 'http://localhost:3000/login',
+      url: `${window.location.origin}/login`,
       handleCodeInApp: true
     });
     return userCredentials;
@@ -97,7 +97,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
 
   function forgotPassword(email: string): Promise<void> {
     return sendPasswordResetEmail(auth, email, {
-      url: 'http://localhost:3000/login',
+      url: `${window.location.origin}/login`,
       handleCodeInApp: true
     });
   }

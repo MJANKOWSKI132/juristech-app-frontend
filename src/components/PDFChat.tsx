@@ -300,6 +300,9 @@ const PDFChat: React.FC = () => {
         } catch (error: any) {
             console.error(error);
             showSnackbar('An error occurred whilst creating the new chat. Please try again later', 'error', false, 3000);
+            setCurrentSelectedChatIndex(-1)
+            setCurrentSelectedChat(null)
+            setCurrentPDFFile(null);
         } finally {
             setInitialisingChat(false);
         }
@@ -377,7 +380,7 @@ const PDFChat: React.FC = () => {
                 const messageRef = messageRefs.current[matchingMessageIndex]
                 if (!messageRef)
                     return;
-                const top = messageRef.offsetTop - 100;
+                const top = messageRef.offsetTop - 110;
                 if (!chatContainerRef?.current)
                     return;
                 chatContainerRef.current.scrollTo({
@@ -493,7 +496,7 @@ const PDFChat: React.FC = () => {
                 return;
             const messageRef = messageRefs.current[matchingMessageIndex]
             console.log(matchingMessageIndex);
-            const top = messageRef.offsetTop - 100;
+            const top = messageRef.offsetTop - 110;
             chatContainerRef.current.scrollTo({
                 top,
                 behavior: 'smooth'
