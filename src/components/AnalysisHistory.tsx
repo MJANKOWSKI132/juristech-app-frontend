@@ -265,15 +265,15 @@ const AnalysisHistory = () => {
             deleteQueryParam('customAnswerId');
             return;
         }
-        setSelectedNodes([`${jobIdx}-${customAnswerIdx}`])
         if (customAnswerIdx === 0) {
             setSelectedAnswer(history[jobIdx].content)
             setSelectedAnswerTitle(`Default case summary for ${caseIdentifier}`)
             setQueryParam('expanded', history[jobIdx].id);
-            setSelectedNodes([`${jobIdx}`])
             deleteQueryParam('customAnswerId');
+            setSelectedNodes([`${jobIdx}-0`])
             return;
         }
+        setSelectedNodes([`${jobIdx}-${customAnswerIdx}`])
         setSelectedAnswerTitle(`Answer to: ${history[jobIdx]!.customResults![customAnswerIdx - 1].prompt}`)
         setSelectedAnswer(history[jobIdx]!.customResults![customAnswerIdx - 1].content)
         setQueryParam('customAnswerId', history[jobIdx]!.customResults![customAnswerIdx - 1].id)

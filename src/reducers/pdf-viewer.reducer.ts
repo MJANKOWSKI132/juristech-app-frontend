@@ -50,7 +50,6 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                             numTokensSelected: 0,
                             numWordsSelected: 0,
                             selectedPages: [],
-                            selectedContent: ''
                         }
                     }
                 }
@@ -70,7 +69,7 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                             selectedPages: [action.pageIndex],
                             numWordsSelected: state.tokenInformationMap!.get(action.pageIndex)!.numWords,
                             numTokensSelected: state.tokenInformationMap!.get(action.pageIndex)!.numTokens,
-                            selectedContent: state.tokenInformationMap!.get(action.pageIndex)!.content
+                            // selectedContent: `<Page ${action.pageIndex}>${state.tokenInformationMap!.get(action.pageIndex)!.content}</Page ${action.pageIndex}>`
                         }
                     }
                 }
@@ -91,8 +90,10 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                 ? numTokensSelected - state.tokenInformationMap!.get(action.pageIndex)!.numTokens
                 : numTokensSelected + state.tokenInformationMap!.get(action.pageIndex)!.numTokens;
             const newContent = newSelectedPages
-                .map(idx => state.tokenInformationMap!.get(idx)!.content)
-                .join("");
+                .map(idx => {
+                    return `<Page ${action.pageIndex}>${state.tokenInformationMap!.get(idx)!.content}</Page ${action.pageIndex}>`
+                })
+                .join("")
             return {
                 ...state,
                 pageToSelectionMap: {
@@ -102,7 +103,7 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                         selectedPages: newSelectedPages,
                         numTokensSelected: newNumTokensSelected,
                         numWordsSelected: newNumWordsSelected,
-                        selectedContent: newContent
+                        // selectedContent: newContent
                     }
                 }
             }

@@ -149,7 +149,8 @@ const InitialStepper = () => {
       loading, 
       pageToSelectionMap, 
       activeStep: currActiveStep,
-      caseStudySubmissionInProgress
+      caseStudySubmissionInProgress,
+      tokenInformationMap
   } = useSelector((state: RootState) => state.pdfViewer);
 
   const {
@@ -193,8 +194,12 @@ const InitialStepper = () => {
     let jobRequests = [] as IJobRequest[];
     try {
       const appId = await getAppID(user);
+      let content = "";
+      for (const pageIdx of pageToSelectionMap[0].selectedPages.sort((a, b) => a - b)) {
+        content += `<Page ${pageIdx}>${tokenInformationMap.get(pageIdx)?.content || ""}</Page ${pageIdx}>`
+      }
       const newJobRequest = {
-        content: pageToSelectionMap[0].selectedContent,
+        content,
         defaultCaseSummary: true,
         prompts: []
       } as IJobRequest;
@@ -205,8 +210,12 @@ const InitialStepper = () => {
         for (let i = 1; i <= prompts.length; ++i) {
           if (!pageToSelectionMap[i] || !pageToSelectionMap[i].selectedPages || pageToSelectionMap[i].selectedPages.length === 0)
             continue;
+          let isolatedContent = "";
+          for (const pageIdx of pageToSelectionMap[i].selectedPages.sort((a, b) => a - b)) {
+            isolatedContent += `<Page ${pageIdx}>${tokenInformationMap.get(pageIdx)?.content || ""}</Page ${pageIdx}>`
+          }
           const newCustomJobRequest = {
-            content: pageToSelectionMap[i].selectedContent,
+            content: isolatedContent,
             defaultCaseSummary: false,
             prompts: [{
               isolated: true,

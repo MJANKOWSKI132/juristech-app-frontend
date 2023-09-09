@@ -198,10 +198,12 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       setSearchResults({});
       setSearchInProgress(true);
       const appId = await getAppID(user);
+      console.log("prev");
       const response = await httpsCallable(functions, 'searchStore')({
         appId,
         query
       });
+      console.log("after")
       const unfilteredSearchResults = (response.data as any).hits as any[];
       const newSearchResults = {} as { [key: string]: any[] };
       for (const searchEntityType of Object.keys(typeMap)) {
@@ -630,7 +632,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                       Object.entries(searchResults).map(([searchEntityType, filteredSearchResults], index) => {
                         return (
                           <React.Fragment key={`fragment${index}`}>
-                            <ListSubheader style={{ textAlign: 'center', position: 'inherit' }}>{typeMap[searchEntityType]}</ListSubheader>
+                            <ListSubheader style={{ textAlign: 'center', position: 'inherit', border: '1px solid white' }}>{typeMap[searchEntityType]}</ListSubheader>
                             <Divider />
                             {
                               filteredSearchResults.map((hitItem, hitItemIndex) => {
@@ -653,7 +655,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                                       setSearchBarFocused(false)
                                       setSearchAnchorEl(null)
                                       setSearchText('');
-                                    }} style={{ zIndex: 1000, borderBottom: '1px solid white', borderTop: '1px solid white' }} button>
+                                    }} style={{ zIndex: 1000 }} button>
                                       <ListItemText primary={
                                         <Box>
                                           <Box marginTop='10px' marginBottom='10px'>

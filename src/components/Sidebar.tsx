@@ -1,6 +1,6 @@
 import React from 'react';
-import { Drawer, List, ListItem, ListItemIcon, ListItemText, ListSubheader } from '@material-ui/core';
-import { History, Tune  } from '@material-ui/icons';
+import { Box, Drawer, List, ListItem, ListItemIcon, ListItemText, ListSubheader } from '@material-ui/core';
+import { History, InsertInvitationOutlined, SettingsOutlined, Tune  } from '@material-ui/icons';
 import InfoOutlinedIcon from '@material-ui/icons/InfoOutlined';
 import ContactMailOutlinedIcon from '@material-ui/icons/ContactMailOutlined';
 import { Link, useLocation } from 'react-router-dom';
@@ -114,58 +114,78 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
         handleDrawerClose()
       }}
     >
-      <div className={classes.toolbar}>
-        {
-          sidebarOpen ?
-          <IconButton onClick={handleDrawerClose}>
-            <ChevronLeftIcon />
-          </IconButton> :
-          <IconButton onClick={handleDrawerOpen}>
-            <ChevronRightIcon />
-          </IconButton>
-        }
-      </div>
-      <Divider />
-      <List>
-        {
-          sidebarOpen &&
-          <>
-            <ListSubheader className={classes.listSubheader}>Analysis</ListSubheader>
+      <Box display='flex' height='100%' flexDirection='column'>
+        <Box flexGrow={1}>
+          <div className={classes.toolbar}>
+            {
+              sidebarOpen ?
+              <IconButton onClick={handleDrawerClose}>
+                <ChevronLeftIcon />
+              </IconButton> :
+              <IconButton onClick={handleDrawerOpen}>
+                <ChevronRightIcon />
+              </IconButton>
+            }
+          </div>
+          <Divider />
+          <List>
+            {
+              sidebarOpen &&
+              <>
+                <ListSubheader className={classes.listSubheader}>Analysis</ListSubheader>
+                <Divider />
+              </>
+            }
+            <ListItem style={{borderLeft: isTabSelected("/app/upload") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} button selected={isTabSelected("/app/upload")} className={classes.sidebarTab} component={Link} to="/app/upload">
+              <ListItemIcon classes={{root: classes.listItemText}}>
+                <ImageSearchOutlinedIcon />
+              </ListItemIcon>
+              <ListItemText classes={{primary: classes.listItemText}} primary="PDF Analysis" />
+            </ListItem>
+            <ListItem style={{borderLeft: isTabSelected("/app/prompts") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} selected={isTabSelected("/app/prompts")} className={classes.sidebarTab} button component={Link} to="/app/prompts">
+              <ListItemIcon classes={{root: classes.listItemText}}>
+                <HelpOutlineOutlinedIcon />
+              </ListItemIcon>
+              <ListItemText classes={{primary: classes.listItemText}} primary="Custom Prompts" />
+            </ListItem>
+            <ListItem style={{borderLeft: isTabSelected("/app/history") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/history")} button component={Link} to="/app/history">
+              <ListItemIcon classes={{root: classes.listItemText}}>
+                <History />
+              </ListItemIcon>
+              <ListItemText classes={{primary: classes.listItemText}} primary="Analysis History" />
+            </ListItem>
+            {
+              sidebarOpen &&
+              <>
+                <ListSubheader className={classes.listSubheader}>Chat</ListSubheader>
+              </>
+            }
             <Divider />
-          </>
-        }
-        <ListItem style={{borderLeft: isTabSelected("/app/upload") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} button selected={isTabSelected("/app/upload")} className={classes.sidebarTab} component={Link} to="/app/upload">
-          <ListItemIcon classes={{root: classes.listItemText}}>
-            <ImageSearchOutlinedIcon />
-          </ListItemIcon>
-          <ListItemText classes={{primary: classes.listItemText}} primary="PDF Analysis" />
-        </ListItem>
-        <ListItem style={{borderLeft: isTabSelected("/app/prompts") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} selected={isTabSelected("/app/prompts")} className={classes.sidebarTab} button component={Link} to="/app/prompts">
-          <ListItemIcon classes={{root: classes.listItemText}}>
-            <HelpOutlineOutlinedIcon />
-          </ListItemIcon>
-          <ListItemText classes={{primary: classes.listItemText}} primary="Custom Prompts" />
-        </ListItem>
-        <ListItem style={{borderLeft: isTabSelected("/app/history") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/history")} button component={Link} to="/app/history">
-          <ListItemIcon classes={{root: classes.listItemText}}>
-            <History />
-          </ListItemIcon>
-          <ListItemText classes={{primary: classes.listItemText}} primary="Analysis History" />
-        </ListItem>
-        {
-          sidebarOpen &&
-          <>
-            <ListSubheader className={classes.listSubheader}>Chat</ListSubheader>
-          </>
-        }
-        <Divider />
-        <ListItem style={{borderLeft: isTabSelected("/app/chat") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/chat")} button component={Link} to="/app/chat">
-          <ListItemIcon classes={{root: classes.listItemText}}>
-            <QuestionAnswerOutlinedIcon />
-          </ListItemIcon>
-          <ListItemText classes={{primary: classes.listItemText}} primary="Chat with PDF" />
-        </ListItem>
-      </List>
+            <ListItem style={{borderLeft: isTabSelected("/app/chat") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/chat")} button component={Link} to="/app/chat">
+              <ListItemIcon classes={{root: classes.listItemText}}>
+                <QuestionAnswerOutlinedIcon />
+              </ListItemIcon>
+              <ListItemText classes={{primary: classes.listItemText}} primary="Chat with PDF" />
+            </ListItem>
+          </List>
+        </Box>
+        <Box>
+          <List>
+            <ListItem style={{borderLeft: isTabSelected("/app/invite") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/invite")} button component={Link} to="/app/invite">
+              <ListItemIcon classes={{root: classes.listItemText}}>
+                <InsertInvitationOutlined />
+              </ListItemIcon>
+              <ListItemText classes={{primary: classes.listItemText}} primary="Invite a Friend" />
+            </ListItem>
+            <ListItem style={{borderLeft: isTabSelected("/app/settings") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/settings")} button component={Link} to="/app/settings">
+              <ListItemIcon classes={{root: classes.listItemText}}>
+                <SettingsOutlined />
+              </ListItemIcon>
+              <ListItemText classes={{primary: classes.listItemText}} primary="Settings" />
+            </ListItem>
+          </List>
+        </Box>
+      </Box>
     </Drawer>
   );
 };
