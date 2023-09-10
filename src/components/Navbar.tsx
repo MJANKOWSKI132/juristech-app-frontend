@@ -198,12 +198,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       setSearchResults({});
       setSearchInProgress(true);
       const appId = await getAppID(user);
-      console.log("prev");
       const response = await httpsCallable(functions, 'searchStore')({
         appId,
         query
       });
-      console.log("after")
       const unfilteredSearchResults = (response.data as any).hits as any[];
       const newSearchResults = {} as { [key: string]: any[] };
       for (const searchEntityType of Object.keys(typeMap)) {

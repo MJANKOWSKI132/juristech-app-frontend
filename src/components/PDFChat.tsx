@@ -155,15 +155,6 @@ const PDFChat: React.FC = () => {
 
     const { darkMode } = useSelector((root: RootState) => root.theme);
 
-    
-    const deleteQueryParam = (key: string) => {
-        const params = new URLSearchParams(location.search);
-        if (!params.has(key))
-            return;
-        params.delete(key);
-        
-        history.replace({ ...location, search: params.toString() });
-    }
 
     const initiateDeleteChat = (chat: IChat) => {
         setConfirmationModalContent(`Are you sure you want to delete the chat with title: ${chat.title}. This operation cannot be reversed`);
@@ -188,7 +179,7 @@ const PDFChat: React.FC = () => {
                     setCurrentSelectedChatIndex(-1);
                     setCurrentSelectedChat(null);
                     setCurrentPDFFile(null)
-                    deleteQueryParam('open')
+                    setQueryParams({}, 'open', 'messageId')
                     showSnackbar('Successfully deleted chat!', 'success', false, 2000);
                 } catch (error: any) {
                     console.error(error);
@@ -351,10 +342,16 @@ const PDFChat: React.FC = () => {
         }
     }, [chatHistory, location])
 
-    const setQueryParam = (key: string, value: string) => {
+    const setQueryParams = (keyValuesToSet: { [key: string]: string }, ...keysToDelete: string[]) => {
         const params = new URLSearchParams(location.search);
-        params.set(key, value);
-        
+        for (const [key, value] of Object.entries(keyValuesToSet)) {
+            params.set(key, value);
+        }
+        for (const key of keysToDelete) {
+            if (!params.has(key))
+                continue;
+            params.delete(key);
+        }
         history.replace({ ...location, search: params.toString() });
     }
 
@@ -433,7 +430,9 @@ const PDFChat: React.FC = () => {
             setCurrentPDFFile(file);
             setCurrentSelectedChat(chat);
             await setMessagesForChat(chat);
-            setQueryParam('open', chat.id)
+            setQueryParams({
+                'open': chat.id
+            }, 'messageId')
         } catch (error) {
             console.error(error);
         } finally {
@@ -495,7 +494,6 @@ const PDFChat: React.FC = () => {
             if (matchingMessageIndex === -1 || !messageRefs.current[matchingMessageIndex])
                 return;
             const messageRef = messageRefs.current[matchingMessageIndex]
-            console.log(matchingMessageIndex);
             const top = messageRef.offsetTop - 110;
             chatContainerRef.current.scrollTo({
                 top,

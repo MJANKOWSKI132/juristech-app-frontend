@@ -13,7 +13,7 @@ const Upload: React.FC<UploadProps> = ({ setFile, dropFileText, paddingHorizonta
 
     return (
         <div style={{width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
-            <div style={{width: '100%', paddingLeft: paddingHorizontal , paddingRight: paddingHorizontal }}>
+            <div style={{ width: '80vw', paddingLeft: paddingHorizontal , paddingRight: paddingHorizontal }}>
                 <DropzoneArea
                     dropzoneText={dropFileText}
                     showFileNames

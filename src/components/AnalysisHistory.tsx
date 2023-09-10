@@ -26,6 +26,11 @@ import getAppID from '../utils/get-app-id';
 import { IDefaultCaseStudyAnalysisResult } from '../models/default-case-study-analysis-result';
 import { ICustomCaseStudyAnalysisResult } from '../models/custom-case-study-analysis-result';
 import { httpsCallable } from 'firebase/functions';
+import X2JS from 'x2js';
+import { IEntireDocument } from '../models/entire-document';
+import { IQuestionAnswerPair } from '../models/question-answer-pair';
+
+const x2js = new X2JS();
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -94,11 +99,13 @@ function MinusSquare(props: SvgIconProps) {
     );
   }
 
+const VERBOSE_TEXT = ' - be very verbose and detailed when answering, also cite the pages you referenced when answering';
+
 const AnalysisHistory = () => {
     const [history, setHistory] = useState<IDefaultCaseStudyAnalysisResult[]>([]);
     const [initialLoading, setInitialLoading] = useState(true);
     const [loading, setLoading] = useState(true);
-    const [selectedAnswer, setSelectedAnswer] = useState('');
+    const [selectedAnswer, setSelectedAnswer] = useState<IEntireDocument | undefined>(undefined);
     const [selectedAnswerTitle, setSelectedAnswerTitle] = useState('');
     const [expandedNodes, setExpandedNodes] = useState(['-1']);
     const [selectedNodes, setSelectedNodes] = useState([] as string[]);
@@ -134,7 +141,7 @@ const AnalysisHistory = () => {
             const matchingMainJobIdx = mainJobs.findIndex(mainJob => mainJob.id === params.get('expanded'));
             if (matchingMainJobIdx === -1)
                 return;
-            setSelectedAnswer(mainJobs[matchingMainJobIdx].content)
+            setSelectedAnswer(mainJobs[matchingMainJobIdx].parsedContent)
             setSelectedAnswerTitle(`Default case summary for ${mainJobs[matchingMainJobIdx].caseIdentifier}`)
             setExpandedNodes(prev => ['-1', `${matchingMainJobIdx}`])
             setSelectedNodes([`${matchingMainJobIdx}`])
@@ -144,13 +151,13 @@ const AnalysisHistory = () => {
                 return;
             const customResultIndex = mainJobs[matchingMainJobIndex].customResults.findIndex(customJob => customJob.id === params.get('customAnswerId'));
             if (customResultIndex === -1) {
-                setSelectedAnswer(mainJobs[matchingMainJobIndex].content)
+                setSelectedAnswer(mainJobs[matchingMainJobIndex].parsedContent)
                 setSelectedAnswerTitle(`Default case summary for ${mainJobs[matchingMainJobIndex].caseIdentifier}`)
                 setSelectedNodes([`${matchingMainJobIndex}`])
                 setExpandedNodes(prev => ['-1', `${matchingMainJobIndex}`])
             } else {
-                setSelectedAnswer(mainJobs[matchingMainJobIndex].customResults[customResultIndex].content)
-                setSelectedAnswerTitle(`Answer to: ${mainJobs[matchingMainJobIndex]!.customResults![customResultIndex].prompt}`)
+                setSelectedAnswer(mainJobs[matchingMainJobIndex].customResults[customResultIndex].parsedContent)
+                setSelectedAnswerTitle(`Answer to: ${mainJobs[matchingMainJobIndex]!.customResults![customResultIndex].prompt.replace(VERBOSE_TEXT, '')}`)
                 setExpandedNodes(prev => ['-1', `${matchingMainJobIndex}`])
                 setSelectedNodes([`${matchingMainJobIndex}-${customResultIndex + 1}`])
             }
@@ -158,19 +165,16 @@ const AnalysisHistory = () => {
         }
     }
 
-    const setQueryParam = (key: string, value: string) => {
+    const setQueryParams = (keyValuesToSet: { [key: string]: string }, ...keysToDelete: string[]) => {
         const params = new URLSearchParams(location.search);
-        params.set(key, value);
-        
-        routeHistory.replace({ ...location, search: params.toString() });
-    }
-
-    const deleteQueryParam = (key: string) => {
-        const params = new URLSearchParams(location.search);
-        if (!params.has(key))
-            return;
-        params.delete(key);
-        
+        for (const [key, value] of Object.entries(keyValuesToSet)) {
+            params.set(key, value);
+        }
+        for (const key of keysToDelete) {
+            if (!params.has(key))
+                continue;
+            params.delete(key);
+        }
         routeHistory.replace({ ...location, search: params.toString() });
     }
 
@@ -195,23 +199,27 @@ const AnalysisHistory = () => {
                     const docData = doc.data();
                     const timeFinishedAsDate = (docData.timeFinished as Timestamp).toDate();
                     return {
+                        ...docData,
                         id: doc.id,
                         timeStarted: (docData.timeStarted as Timestamp).toDate(),
                         timeFinished: timeFinishedAsDate,
                         timeFinishedStr: formatDate(timeFinishedAsDate),
-                        ...docData
+                        parsedContent: ((x2js.xml2js(`<EntireDocument>${docData.content}</EntireDocument>`) as any).EntireDocument) as IEntireDocument,
+                        content: ''
                     } as ICustomCaseStudyAnalysisResult;
                 });
 
                 const docData = defaultCaseStudyAnalysisDoc.data();
                 const timeFinishedAsDate = (docData.timeFinished as Timestamp).toDate();
                 newHistory.push({
+                    ...docData,
                     id: defaultCaseStudyAnalysisDoc.id,
                     timeStarted: (docData.timeStarted as Timestamp).toDate(),
                     timeFinished: timeFinishedAsDate,
                     timeFinishedStr: formatDate(timeFinishedAsDate),
                     customResults: customCaseStudyAnalysisResultDocsData,
-                    ...docData
+                    parsedContent: ((x2js.xml2js(`<EntireDocument>${docData.content}</EntireDocument>`) as any).EntireDocument) as IEntireDocument,
+                    content: ''
                 } as IDefaultCaseStudyAnalysisResult);
             }
             setHistory(newHistory)
@@ -235,6 +243,7 @@ const AnalysisHistory = () => {
             retrieveHistory(user);
             return;
         }
+        setQueryParams({}, 'expanded', 'customAnswerId');
         retrieveHistory(user);
     }, [caseIdentifier, user])
     
@@ -253,33 +262,39 @@ const AnalysisHistory = () => {
 
     const handleAnswerClick = (jobIdx: number, customAnswerIdx: number, caseIdentifier?: string) => {
         if (customAnswerIdx === -1) {
-            setExpandedNodes(prev => {
-                if (prev.includes(`${jobIdx}`))
-                    return ['-1'];
-                return ['-1', `${jobIdx}`];
-            })
-            setSelectedNodes([`${jobIdx}`])
-            setSelectedAnswer(history[jobIdx].content)
-            setSelectedAnswerTitle(`Default case summary for ${caseIdentifier}`)
-            setQueryParam('expanded', history[jobIdx].id);
-            deleteQueryParam('customAnswerId');
+            if (expandedNodes.includes(`${jobIdx}`)) {
+                setExpandedNodes(['-1']);
+                setSelectedNodes([]);
+                setSelectedAnswer(undefined)
+                setSelectedAnswerTitle('');
+                setQueryParams({}, 'customAnswerId', 'expanded');
+            } else {
+                setExpandedNodes(['-1', `${jobIdx}`]);
+                setSelectedNodes([`${jobIdx}`])
+                setSelectedAnswer(history[jobIdx].parsedContent)
+                setSelectedAnswerTitle(`Default case summary for ${caseIdentifier}`)
+                setQueryParams({
+                    'expanded': history[jobIdx].id
+                }, 'customAnswerId');
+            }
             return;
         }
         if (customAnswerIdx === 0) {
-            setSelectedAnswer(history[jobIdx].content)
+            setSelectedAnswer(history[jobIdx].parsedContent)
             setSelectedAnswerTitle(`Default case summary for ${caseIdentifier}`)
-            setQueryParam('expanded', history[jobIdx].id);
-            deleteQueryParam('customAnswerId');
+            setQueryParams({
+                'expanded': history[jobIdx].id
+            }, 'customAnswerId');
             setSelectedNodes([`${jobIdx}-0`])
             return;
         }
         setSelectedNodes([`${jobIdx}-${customAnswerIdx}`])
-        setSelectedAnswerTitle(`Answer to: ${history[jobIdx]!.customResults![customAnswerIdx - 1].prompt}`)
-        setSelectedAnswer(history[jobIdx]!.customResults![customAnswerIdx - 1].content)
-        setQueryParam('customAnswerId', history[jobIdx]!.customResults![customAnswerIdx - 1].id)
+        setSelectedAnswerTitle(`Answer to: ${history[jobIdx]!.customResults![customAnswerIdx - 1].prompt.replace(VERBOSE_TEXT, '')}`)
+        setSelectedAnswer(history[jobIdx]!.customResults![customAnswerIdx - 1].parsedContent)
+        setQueryParams({
+            'customAnswerId': history[jobIdx]!.customResults![customAnswerIdx - 1].id
+        });
     }
-      
-    const firstSplit = selectedAnswer.split("\n");
 
     const changeCaseIdentifier = (job: IDefaultCaseStudyAnalysisResult, e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
         e.preventDefault();
@@ -350,7 +365,7 @@ const AnalysisHistory = () => {
                                 selected={selectedNodes}
                             >
                                 <StyledTreeItem defaultChecked={true} nodeId="-1" label="Case studies" onClick={() => {
-                                    setSelectedAnswer('');
+                                    setSelectedAnswer(undefined);
                                     setSelectedAnswerTitle('')
                                     const toSet = expandedNodes.includes('-1') ? [] : ['-1'];
                                     setExpandedNodes(toSet);
@@ -383,7 +398,7 @@ const AnalysisHistory = () => {
                                                                 key={`${jobIdx}-${customResultIdx + 1}`}
                                                                 label={
                                                                     <>
-                                                                        <strong>Answer to: </strong>{customResult.prompt}
+                                                                        <strong>Answer to: </strong>{customResult.prompt.replace(VERBOSE_TEXT, '')}
                                                                     </>
                                                                 }
                                                                 onClick={() => handleAnswerClick(jobIdx, customResultIdx + 1)}
@@ -403,15 +418,49 @@ const AnalysisHistory = () => {
                             </Typography>
                             <Paper elevation={3} style={{ padding: '10px', height: 'calc(100vh - 140px)', overflowY: 'auto' }}>
                                 {
-                                    selectedAnswer && selectedAnswer.trim().length !== 0 ?
-                                    firstSplit.map((splitTxt, splitTxtIndex) => {
-                                        return (
-                                            <React.Fragment key={splitTxtIndex}>
-                                                {splitTxt}
-                                                <br />
-                                            </React.Fragment>
-                                        )
-                                    }) :
+                                    selectedAnswer && selectedAnswer.QuestionAnswerPair
+                                    ?
+                                    (
+                                        Array.isArray(selectedAnswer.QuestionAnswerPair)
+                                        ?
+                                        selectedAnswer.QuestionAnswerPair.map((questionAnswerPair, qaPairIndex) => {
+                                            return (
+                                                <React.Fragment key={qaPairIndex}>
+                                                    {qaPairIndex !== 0 && <br />}
+                                                    <span style={{ fontSize: '20px', fontStyle: 'italic' }}>{questionAnswerPair.Question.replace(VERBOSE_TEXT, '')}</span>
+                                                    <br />
+                                                    <br />
+                                                    {questionAnswerPair.Answer.split('\n').map((splitTxt, splitIndex) => {
+                                                        return (
+                                                            <React.Fragment key={`${qaPairIndex} - ${splitIndex}`}>
+                                                                {splitTxt}
+                                                                <br />
+                                                            </React.Fragment>
+                                                        )
+                                                    })}
+                                                    {
+                                                        qaPairIndex !== (selectedAnswer.QuestionAnswerPair as IQuestionAnswerPair[]).length - 1 &&
+                                                        <>
+                                                            <br />
+                                                            <hr />
+                                                        </>
+                                                    }
+                                                </React.Fragment>
+                                            )
+                                        }) 
+                                        :
+                                        <React.Fragment>
+                                            {selectedAnswer.QuestionAnswerPair.Answer.split('\n').map((splitTxt, splitIndex) => {
+                                                return (
+                                                    <React.Fragment key={`${splitIndex}`}>
+                                                        {splitTxt}
+                                                        <br />
+                                                    </React.Fragment>
+                                                )
+                                            })}
+                                        </React.Fragment>
+                                    )
+                                    :
                                     <Box justifyContent="center" alignItems="center" display="flex" width="100%" height="100%" flexDirection="column">
                                         <Typography variant="h6" style={{textAlign: 'center'}}>
                                             Select a case study to view its analysis
