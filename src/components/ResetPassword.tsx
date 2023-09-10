@@ -195,7 +195,7 @@ const ResetPassword: React.FC = () => {
             >
                 Back
             </Button>
-            <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} onProceed={() => setModalOpen(false)} />
+            {modalOpen && <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} onProceed={() => setModalOpen(false)} />}
         </Box>
         </Container>
     )

@@ -105,13 +105,16 @@ const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSubmit }) => {
                     </Button>
                 </form>
             </Box>
-            <CustomDialog 
-                open={modalOpen} 
-                content={modalContent} 
-                title={modalTitle} 
-                setOpen={setModalOpen} 
-                onProceed={() => setModalOpen(false)} 
-            />
+            {
+                modalOpen &&
+                <CustomDialog 
+                    open={modalOpen} 
+                    content={modalContent} 
+                    title={modalTitle} 
+                    setOpen={setModalOpen} 
+                    onProceed={() => setModalOpen(false)} 
+                />
+            }
         </Container>
     );
 };

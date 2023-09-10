@@ -1,5 +1,5 @@
 import React, { useEffect, ReactElement, useState } from 'react'
-import { Viewer, Worker } from '@react-pdf-viewer/core';
+import { SpecialZoomLevel, Viewer, Worker } from '@react-pdf-viewer/core';
 import { ToolbarProps, defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
 import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
@@ -94,7 +94,7 @@ const PDFChatPDFViewer: React.FC<PDFChatPDFViewerProps> = ({
                             <Viewer
                                 fileUrl={fileArray!}
                                 plugins={[thumbnailPluginInstance, defaultLayoutPluginInstance, readingIndicatorPluginInstance]}
-                                defaultScale={1}
+                                defaultScale={SpecialZoomLevel.PageFit}
                             />
                         </div>
                     </div>

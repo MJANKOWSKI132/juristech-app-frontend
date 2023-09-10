@@ -311,7 +311,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
         <Link to="/forgot-password" className={classes.link}>
           Forgot password?
         </Link>
-        <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} onProceed={() => setModalOpen(false)} />
+        {modalOpen && <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} onProceed={() => setModalOpen(false)} />}
         <Backdrop className={classes.backdrop} open={backdropOpen}>
           <CircularProgress color="inherit" />
         </Backdrop>

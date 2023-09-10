@@ -68,8 +68,7 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                             ...state.pageToSelectionMap[state.currentSelectedIndex],
                             selectedPages: [action.pageIndex],
                             numWordsSelected: state.tokenInformationMap!.get(action.pageIndex)!.numWords,
-                            numTokensSelected: state.tokenInformationMap!.get(action.pageIndex)!.numTokens,
-                            // selectedContent: `<Page ${action.pageIndex}>${state.tokenInformationMap!.get(action.pageIndex)!.content}</Page ${action.pageIndex}>`
+                            numTokensSelected: state.tokenInformationMap!.get(action.pageIndex)!.numTokens
                         }
                     }
                 }
@@ -89,11 +88,6 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
             const newNumTokensSelected = pageIsSelected
                 ? numTokensSelected - state.tokenInformationMap!.get(action.pageIndex)!.numTokens
                 : numTokensSelected + state.tokenInformationMap!.get(action.pageIndex)!.numTokens;
-            const newContent = newSelectedPages
-                .map(idx => {
-                    return `<Page ${action.pageIndex}>${state.tokenInformationMap!.get(idx)!.content}</Page ${action.pageIndex}>`
-                })
-                .join("")
             return {
                 ...state,
                 pageToSelectionMap: {
@@ -102,8 +96,7 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                         ...state.pageToSelectionMap[state.currentSelectedIndex],
                         selectedPages: newSelectedPages,
                         numTokensSelected: newNumTokensSelected,
-                        numWordsSelected: newNumWordsSelected,
-                        // selectedContent: newContent
+                        numWordsSelected: newNumWordsSelected
                     }
                 }
             }

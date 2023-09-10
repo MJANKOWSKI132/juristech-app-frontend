@@ -353,6 +353,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     }
 
     const initiateEdit = (prompt: IPrompt) => {
+        console.log(prompt);
         setAddMode(false);
         setEditMode(true);
         setPromptModalTitle('Modify custom prompt');
@@ -361,8 +362,8 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
         setPromptModalInitialValue(prompt.prompt);
         setInputtedPromptHasError(false);
         setInputtedPromptHelperText('');
-        setPromptModalOpen(true);
         setCurrentSelectedPromptId(prompt.id)
+        setPromptModalOpen(true);
     };
 
     return (
@@ -467,35 +468,41 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                     </Button>
                 </div>
             </div>
-            <FormDialog
-                open={promptModalOpen}
-                setOpen={setPromptModalOpen}
-                title={promptModalTitle}
-                content={promptModalContent}
-                handleProceed={proceedWithPrompt}
-                handleCancel={() => setPromptModalOpen(false)}
-                hasError={inputtedPromptHasError}
-                setHasError={setInputtedPromptHasError}
-                helperText={inputtedPromptHelperText}
-                setHelperText={setInputtedPromptHelperText}
-                proceedText={promptModalProceedText}
-                cancelText='Cancel'
-                contentPlaceholder='prompt'
-                initialValue={promptModalInitialValue}
-            />
-            <CustomDialog 
-                open={modalOpen} 
-                content={modalContent} 
-                title={modalTitle} 
-                setOpen={setModalOpen}
-                onCancel={() => setModalOpen(false)}
-                proceedText={proceedText}
-                onProceed={async () => {
-                    if (onProceed)
-                        await onProceed();
-                }}
-                cancelText='Cancel'
-            />
+            {
+                promptModalOpen &&
+                <FormDialog
+                    open={promptModalOpen}
+                    setOpen={setPromptModalOpen}
+                    title={promptModalTitle}
+                    content={promptModalContent}
+                    handleProceed={proceedWithPrompt}
+                    handleCancel={() => setPromptModalOpen(false)}
+                    hasError={inputtedPromptHasError}
+                    setHasError={setInputtedPromptHasError}
+                    helperText={inputtedPromptHelperText}
+                    setHelperText={setInputtedPromptHelperText}
+                    proceedText={promptModalProceedText}
+                    cancelText='Cancel'
+                    contentPlaceholder='prompt'
+                    initialValue={promptModalInitialValue}
+                />
+            }
+            {
+                modalOpen &&
+                <CustomDialog 
+                    open={modalOpen} 
+                    content={modalContent} 
+                    title={modalTitle} 
+                    setOpen={setModalOpen}
+                    onCancel={() => setModalOpen(false)}
+                    proceedText={proceedText}
+                    onProceed={async () => {
+                        if (onProceed)
+                            await onProceed();
+                    }}
+                    cancelText='Cancel'
+                />
+            }
             <Backdrop className={classes.backdrop} open={loading}>
                 <CircularProgress color="inherit" />
             </Backdrop>

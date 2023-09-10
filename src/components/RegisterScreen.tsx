@@ -354,7 +354,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
         >
           Signup with google
         </Button>
-        <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} onProceed={() => setModalOpen(false)} />
+        {modalOpen && <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} onProceed={() => setModalOpen(false)} />}
       </Box>
       {
         user && user.isAnonymous &&

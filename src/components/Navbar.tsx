@@ -512,6 +512,31 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     handleMenuClose()
   }
   
+  const handleManageBillingClick = async () => {
+    if (!user)
+      return;
+    try {
+      const authToken = await user.getIdToken(false);
+      const { result } = await fetch('https://australia-southeast1-case-study-app-7dbed.cloudfunctions.net/ext-firestore-stripe-payments-createPortalLink', {
+        method: 'POST',
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${authToken}`
+        },
+        body: JSON.stringify({
+          data: {
+            returnUrl: window.location.origin
+          }
+        })
+      })
+        .then(res => res.json());
+      window.location.assign((result as any).url);
+    } catch (error: any) {
+      console.error(error);
+      showSnackbar('An error occurred whilst navigating to the billing manager. Please try again later', 'error', false, 3000);
+    }
+  }
+
   const menuId = 'primary-search-account-menu';
   const renderMenu = (
     <Menu
@@ -527,6 +552,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       {user && <MenuItem disabled>{user.email}</MenuItem>}
       <Divider />
       <MenuItem onClick={handlePricingClick}>Subscription</MenuItem>
+      <MenuItem onClick={handleManageBillingClick}>Manage Billing</MenuItem>
       <MenuItem onClick={handleLogout}>Logout</MenuItem>
     </Menu>
   );

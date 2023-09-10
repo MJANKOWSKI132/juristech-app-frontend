@@ -196,7 +196,7 @@ const InitialStepper = () => {
       const appId = await getAppID(user);
       let content = "";
       for (const pageIdx of pageToSelectionMap[0].selectedPages.sort((a, b) => a - b)) {
-        content += `<Page ${pageIdx}>${tokenInformationMap.get(pageIdx)?.content || ""}</Page ${pageIdx}>`
+        content += `<Page${pageIdx}>${tokenInformationMap.get(pageIdx)?.content || ""}</Page${pageIdx}>`
       }
       const newJobRequest = {
         content,
@@ -212,7 +212,7 @@ const InitialStepper = () => {
             continue;
           let isolatedContent = "";
           for (const pageIdx of pageToSelectionMap[i].selectedPages.sort((a, b) => a - b)) {
-            isolatedContent += `<Page ${pageIdx}>${tokenInformationMap.get(pageIdx)?.content || ""}</Page ${pageIdx}>`
+            isolatedContent += `<Page${pageIdx}>${tokenInformationMap.get(pageIdx)?.content || ""}</Page${pageIdx}>`
           }
           const newCustomJobRequest = {
             content: isolatedContent,
@@ -687,34 +687,40 @@ const InitialStepper = () => {
           </Button>
         </Box>
       }
-      <CustomDialog 
-          open={modalOpen} 
-          content={modalContent} 
-          title={modalTitle} 
-          setOpen={setModalOpen}
-          onCancel={onCancel}
-          proceedText={modalProceedText}
-          onProceed={async () => {
-              if (onProceed)
-                  await onProceed();
-          }}
-      />
-      <FormDialog
-          open={editCustomPromptModalOpen}
-          setOpen={setEditCustomPromptModalOpen}
-          title={'Edit'}
-          content={'Edit your custom prompt below'}
-          handleProceed={finishEditCustomPrompt}
-          handleCancel={() => setEditCustomPromptModalOpen(false)}
-          hasError={editCustomPromptModalhasError}
-          setHasError={setEditCustomPromptModalHasError}
-          helperText={editCustomPromptModalHelperText}
-          setHelperText={setEditCustomPromptModalHelperText}
-          proceedText={'Proceed'}
-          cancelText='Cancel'
-          contentPlaceholder='prompt'
-          initialValue={prompts.find(p => p.id === currentSelectedCustomPromptId)?.prompt || ''}
-      />
+      {
+        modalOpen &&
+        <CustomDialog 
+            open={modalOpen} 
+            content={modalContent} 
+            title={modalTitle} 
+            setOpen={setModalOpen}
+            onCancel={onCancel}
+            proceedText={modalProceedText}
+            onProceed={async () => {
+                if (onProceed)
+                    await onProceed();
+            }}
+        />
+      }
+      {
+        editCustomPromptModalOpen &&
+        <FormDialog
+            open={editCustomPromptModalOpen}
+            setOpen={setEditCustomPromptModalOpen}
+            title={'Edit'}
+            content={'Edit your custom prompt below'}
+            handleProceed={finishEditCustomPrompt}
+            handleCancel={() => setEditCustomPromptModalOpen(false)}
+            hasError={editCustomPromptModalhasError}
+            setHasError={setEditCustomPromptModalHasError}
+            helperText={editCustomPromptModalHelperText}
+            setHelperText={setEditCustomPromptModalHelperText}
+            proceedText={'Proceed'}
+            cancelText='Cancel'
+            contentPlaceholder='prompt'
+            initialValue={prompts.find(p => p.id === currentSelectedCustomPromptId)?.prompt || ''}
+        />
+      }
       <Dialog onKeyUp={e => {
         if (e.keyCode === 13) {
           e.preventDefault();

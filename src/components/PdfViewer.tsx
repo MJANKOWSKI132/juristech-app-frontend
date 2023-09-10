@@ -1,6 +1,6 @@
 import { Checkbox, FormControlLabel,  Typography,  makeStyles } from '@material-ui/core';
-import React, { useEffect, ReactElement } from 'react'
-import { Viewer, Worker } from '@react-pdf-viewer/core';
+import React, { useState, useEffect, ReactElement, useRef } from 'react'
+import { SpecialZoomLevel, Viewer, Worker } from '@react-pdf-viewer/core';
 import { ToolbarProps, defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
 import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
@@ -17,6 +17,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
 import { Actions } from '../types';
 import { loadPdfFile } from '../actions/load-pdf-file.action';
+import { ZoomInOutlined } from '@material-ui/icons';
 
 const useStyles = makeStyles({
     zoomIcon: {
@@ -59,8 +60,19 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
         activeStep: currActiveStep
     } = useSelector((state: RootState) => state.pdfViewer);
 
+    const [isDragging, setIsDragging] = useState(false);
+    const thumbnailRefs = useRef<HTMLDivElement[]>([]);
+    const thumbnailParentRef = useRef<HTMLDivElement | null>(null);
+    const [prevSelectedPageIndex, setPrevSelectedPageIndex] = useState(-1);
+
     useEffect(() => {    
         dispatch<any>(loadPdfFile(file));
+
+        window.addEventListener('mouseup', handleMouseUp);
+
+        return () => {
+            window.removeEventListener('mouseup', handleMouseUp);
+        };
     }, []);
 
     const handlePageSelection = (pageIndex: number) => {
@@ -68,6 +80,8 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
             selectedPages,
             numTokensSelected
         } = pageToSelectionMap[currentSelectedIndex];
+        // if (isDragging && selectedPages.includes(pageIndex))
+        //     return;
         if (numTokensSelected + tokenInformationMap!.get(pageIndex)!.numTokens > 13500 && !selectedPages.includes(pageIndex)) {
             showSnackbar("You have reached the token limit, Please deselect a selected page to select this page", 'error', false);
             return;
@@ -78,6 +92,12 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
         } as Actions)
     }
     
+    const handleMouseUp = () => setIsDragging(false);
+
+    async function sleep(ms: number): Promise<void> {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
     const renderThumbnailItem = (props: RenderThumbnailItemProps) => (
         <div
             key={props.pageIndex}
@@ -85,9 +105,58 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
             data-testid={`thumbnail-${props.pageIndex}`}
             style={{
                 backgroundColor: props.pageIndex === props.currentPage ? 'rgb(142,142,142)' : '#fff',
-                cursor: 'pointer',
+                cursor: isDragging ? 'grab' : 'pointer',
                 padding: '0.5rem',
                 width: '100%',
+            }}
+            onMouseEnter={async e => {
+                if (isDragging) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handlePageSelection(props.pageIndex + 1)
+                    if (prevSelectedPageIndex !== -1) {
+                        handlePageSelection(prevSelectedPageIndex + 1);
+                        setPrevSelectedPageIndex(-1);
+                    }
+                    const thumbnailContainer = thumbnailParentRef.current;
+                    const thumbnail = thumbnailRefs.current[props.pageIndex];
+
+                    if (thumbnail && thumbnailContainer) {
+                        thumbnail.scrollIntoView({
+                            block: "nearest",
+                            behavior: 'smooth'
+                        });
+
+                        await sleep(250);
+
+                        const thumbnailTop = thumbnail.getBoundingClientRect().top;
+                        const containerTop = thumbnailContainer.getBoundingClientRect().top;
+        
+                        if (thumbnailTop - containerTop < thumbnailContainer.clientHeight / 2) {
+                            thumbnailContainer.scrollTop -= thumbnail.clientHeight / 4;
+                        } else {
+                            thumbnailContainer.scrollTop += thumbnail.clientHeight / 4; 
+                        }
+                    }
+                }
+            }}
+            onMouseDown={e => {
+                e.stopPropagation();
+                e.preventDefault();
+                if (!isDragging) {
+                    setIsDragging(true);
+                    setPrevSelectedPageIndex(props.pageIndex);
+                }
+            }}
+            onMouseUp={e => {
+                e.stopPropagation();
+                setIsDragging(false);
+                setPrevSelectedPageIndex(-1);
+            }}
+            ref={el => {
+                if (!el || !el.parentNode)
+                    return;
+                thumbnailRefs.current[props.pageIndex] = el.parentNode as HTMLDivElement;
             }}
         >
             <div style={{color: 'black'}}>
@@ -114,8 +183,8 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                         >
                             <Checkbox 
                                 checked={pageToSelectionMap[currentSelectedIndex]?.selectedPages.includes(props.pageIndex + 1)} 
-                                onChange={() => handlePageSelection(props.pageIndex + 1)} 
                                 name="selectedPage" 
+                                onChange={() => handlePageSelection(props.pageIndex + 1)}
                                 classes={{
                                     root: classes.blackCheckbox,
                                     checked: classes.checked,
@@ -197,7 +266,8 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                         >
                             <div
                                 style={{
-                                    color: 'black'
+                                    color: 'black',
+                                    minHeight: '50px'
                                 }}
                             >
                                 <Typography
@@ -211,6 +281,9 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                                 <LinearProgressWithLabel value={Math.round(pageToSelectionMap[currentSelectedIndex] ? (pageToSelectionMap[currentSelectedIndex].numTokensSelected / 135) : 0)} />
                             </div>
                             <div
+                                ref={el => {
+                                    thumbnailParentRef.current = el?.childNodes[0].childNodes[0] as HTMLDivElement;
+                                }}
                                 style={{
                                     overflowY: 'auto'
                                 }}
@@ -227,7 +300,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                             <Viewer
                                 fileUrl={fileArray!}
                                 plugins={[thumbnailPluginInstance, defaultLayoutPluginInstance, readingIndicatorPluginInstance]}
-                                defaultScale={1}
+                                defaultScale={SpecialZoomLevel.PageFit}
                             />
                         </div>
                     </div>

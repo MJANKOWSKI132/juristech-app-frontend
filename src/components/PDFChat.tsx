@@ -821,34 +821,40 @@ const PDFChat: React.FC = () => {
                     </>
                 </Grid>
             </Grid>
-            <CustomDialog 
-                open={confirmationModalOpen} 
-                content={confirmationModalContent} 
-                title={confirmationModalTitle} 
-                setOpen={setConfirmationModalOpen}
-                onCancel={onConfirmationModalCancel}
-                proceedText={confirmationModalProceedText}
-                onProceed={async () => {
-                    if (onConfirmationModalProceed)
-                        await onConfirmationModalProceed();
-                }}
-            />
-            <FormDialog
-                open={formDialogOpen}
-                setOpen={setFormDialogOpen}
-                title={formDialogTitle}
-                content={formDialogContent}
-                handleProceed={formDialogOnProceed}
-                handleCancel={formDialogOnCancel}
-                hasError={formDialogHasError}
-                setHasError={setFormDialogHasError}
-                helperText={formDialogHelperText}
-                setHelperText={setFormDialogHelperText}
-                proceedText={formDialogProceedText}
-                cancelText={formDialogCancelText}
-                contentPlaceholder={formDialogPlaceholder}
-                initialValue={formDialogInitialValue}
-            />
+            {
+                confirmationModalOpen &&
+                <CustomDialog 
+                    open={confirmationModalOpen} 
+                    content={confirmationModalContent} 
+                    title={confirmationModalTitle} 
+                    setOpen={setConfirmationModalOpen}
+                    onCancel={onConfirmationModalCancel}
+                    proceedText={confirmationModalProceedText}
+                    onProceed={async () => {
+                        if (onConfirmationModalProceed)
+                            await onConfirmationModalProceed();
+                    }}
+                />
+            }
+            {
+                formDialogOpen &&
+                <FormDialog
+                    open={formDialogOpen}
+                    setOpen={setFormDialogOpen}
+                    title={formDialogTitle}
+                    content={formDialogContent}
+                    handleProceed={formDialogOnProceed}
+                    handleCancel={formDialogOnCancel}
+                    hasError={formDialogHasError}
+                    setHasError={setFormDialogHasError}
+                    helperText={formDialogHelperText}
+                    setHelperText={setFormDialogHelperText}
+                    proceedText={formDialogProceedText}
+                    cancelText={formDialogCancelText}
+                    contentPlaceholder={formDialogPlaceholder}
+                    initialValue={formDialogInitialValue}
+                />
+            }
             <Backdrop className={classes.backdrop} open={loading}>
                 <CircularProgress color="inherit" />
             </Backdrop>

@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react'
 import { Theme, alpha, createStyles, makeStyles, withStyles } from '@material-ui/core/styles';
 import Typography from '@material-ui/core/Typography';
-import { collection, query, where, getDocs, Timestamp, orderBy, doc, updateDoc, getDoc } from 'firebase/firestore';
-import { auth, firestore, functions } from '../firebase'
+import { collection, query, getDocs, Timestamp, orderBy, doc, updateDoc } from 'firebase/firestore';
+import { firestore, functions } from '../firebase'
 import { User } from 'firebase/auth';
 import { Backdrop, Box, CircularProgress, Collapse, Grid, IconButton, LinearProgress, Paper, SvgIcon, SvgIconProps, Tooltip } from '@material-ui/core';
-import { IAnalysisJobHistory } from '../models/analysis-job-history';
 import "../index.css";
 import formatDate from '../utils/format-date';
 import { TreeItem, TreeItemProps, TreeView } from '@material-ui/lab';
@@ -19,8 +18,7 @@ import { RootState } from '../reducers';
 import { useHistory, useLocation } from 'react-router-dom';
 import { EditOutlined } from '@material-ui/icons';
 import FormDialog from './FormDialog';
-import showSnackbar from '../utils/show-snackbar';
-import * as FingerprintJS from '@fingerprintjs/fingerprintjs';        
+import showSnackbar from '../utils/show-snackbar'; 
 import { useAuth } from '../AuthProvider';
 import getAppID from '../utils/get-app-id';
 import { IDefaultCaseStudyAnalysisResult } from '../models/default-case-study-analysis-result';
@@ -99,7 +97,7 @@ function MinusSquare(props: SvgIconProps) {
     );
   }
 
-const VERBOSE_TEXT = ' - be very verbose and detailed when answering, also cite the pages you referenced when answering';
+const VERBOSE_TEXT = ' - be very verbose and detailed when answering, also cite the pages you referenced when answering in the following manner e.g. [P1] if the information was retrieved just from Page 1 or alternatively [P1, P3] if the information was retrieved from Page 1 and Page 3.';
 
 const AnalysisHistory = () => {
     const [history, setHistory] = useState<IDefaultCaseStudyAnalysisResult[]>([]);
@@ -135,20 +133,23 @@ const AnalysisHistory = () => {
             return;
         const queryString = location.search;
         const params = new URLSearchParams(queryString);
-        if (!params.has('expanded'))
+        if (!params.has('expanded')) {
             return;
+        }
         if (!params.has('customAnswerId')) {
             const matchingMainJobIdx = mainJobs.findIndex(mainJob => mainJob.id === params.get('expanded'));
-            if (matchingMainJobIdx === -1)
+            if (matchingMainJobIdx === -1) {
                 return;
+            }
             setSelectedAnswer(mainJobs[matchingMainJobIdx].parsedContent)
             setSelectedAnswerTitle(`Default case summary for ${mainJobs[matchingMainJobIdx].caseIdentifier}`)
             setExpandedNodes(prev => ['-1', `${matchingMainJobIdx}`])
             setSelectedNodes([`${matchingMainJobIdx}`])
         } else {
             const matchingMainJobIndex = mainJobs.findIndex(mainJob => mainJob.id === params.get('expanded'));
-            if (matchingMainJobIndex === -1)
+            if (matchingMainJobIndex === -1) {
                 return;
+            }
             const customResultIndex = mainJobs[matchingMainJobIndex].customResults.findIndex(customJob => customJob.id === params.get('customAnswerId'));
             if (customResultIndex === -1) {
                 setSelectedAnswer(mainJobs[matchingMainJobIndex].parsedContent)
@@ -243,7 +244,6 @@ const AnalysisHistory = () => {
             retrieveHistory(user);
             return;
         }
-        setQueryParams({}, 'expanded', 'customAnswerId');
         retrieveHistory(user);
     }, [caseIdentifier, user])
     

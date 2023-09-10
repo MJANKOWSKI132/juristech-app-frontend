@@ -108,3 +108,6 @@ html, body {
     padding-left: 2px;
   }
 
+.rpv-toolbar__right {
+  visibility: hidden !important;
+}

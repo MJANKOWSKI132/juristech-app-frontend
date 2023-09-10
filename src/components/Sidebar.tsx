@@ -169,9 +169,9 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
             </ListItem>
           </List>
         </Box>
-        <Divider />
         <Box>
-          <List>
+          <List disablePadding>
+            <Divider />
             <ListItem style={{borderLeft: isTabSelected("/app/invite") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/invite")} button component={Link} to="/app/invite">
               <ListItemIcon classes={{root: classes.listItemText}}>
                 <InsertInvitationOutlined />

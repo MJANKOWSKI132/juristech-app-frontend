@@ -63,21 +63,10 @@ const FormDialog: React.FC<FormDialogProps> = ({
     setHelperText('')
   };
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Enter') {
-      proceed();
-    }
-  };
-
   const onCancel = () => {
     setOpen(false)
     handleCancel();
   }
-
-  useEffect(() => {
-    if (!open)
-      setValue('');
-  }, [open])
 
   return (
       <Dialog onKeyUp={e => {
