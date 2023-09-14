@@ -49,6 +49,8 @@ const App = () => {
   const { darkMode } = useSelector((state: RootState) => state.theme);
   const { initialising, user } = useAuth();
 
+  const [referrer, setReferrer] = useState<string | null>(null);
+
   const darkTheme = createMuiTheme({
     palette: {
       background: {
@@ -117,12 +119,16 @@ const App = () => {
     if (!initialising) {
       const queryString = window.location.search;
       const params = new URLSearchParams(queryString);
+      if (params.has('referrer')) {
+        setAlignment('register');
+        setReferrer(params.get('referrer')!);
+        return;
+      } 
       if (!params.has('alignment'))
           return;
       const queryParamAlignment = params.get('alignment');
       if (queryParamAlignment !== 'login' && queryParamAlignment !== 'register')
         return;
-      setAlignment(queryParamAlignment);
     }
   }, [initialising])
 
@@ -226,6 +232,7 @@ const App = () => {
                 <RegisterScreen 
                   onSubmit={() => setEmailVerificationInProgress(true)} 
                   visible={alignment === 'register'}
+                  referrer={referrer}
                 />
               </Box>
             </Box>

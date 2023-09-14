@@ -19,7 +19,7 @@ import {
   makeStyles,
 } from '@material-ui/core';
 import { useAuth } from '../AuthProvider';
-import { Link, useHistory } from 'react-router-dom';
+import { Link, useHistory, useLocation } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import { addDoc, collection, doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, firestore, functions } from '../firebase';
@@ -54,9 +54,10 @@ const useStyles = makeStyles((theme) => ({
 interface RegisterScreenProps {
   onSubmit: () => void;
   visible: boolean;
+  referrer: string | null;
 }
 
-const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) => {
+const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible, referrer }) => {
   const classes = useStyles();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -180,6 +181,11 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
         }
         const newUserDocRef = doc(firestore, 'USERS', userCredentials.user.uid);
         await setDoc(newUserDocRef, newUser);
+        if (!!referrer) {
+          await httpsCallable(functions, 'completeReferral')({
+            referrerEmail: referrer
+          })
+        }
         onSubmit();
     } catch (error: any) {
         let errorStr = "Failed to register";
@@ -254,6 +260,11 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
         isAnonymous: false
       }
       await setDoc(newUserDocRef, newUser);
+      if (!!referrer) {
+        await httpsCallable(functions, 'completeReferral')({
+          referrerEmail: referrer
+        })
+      }
       setUser(userCredential.user);
       setInitialising(false);
       history.push("/app/upload");
@@ -272,6 +283,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible }) =>
 
   return (
     <Container maxWidth="xs" style={{ display: visible ? 'block' : 'none' }}>
+      {!!referrer && referrer}
       <Box className={classes.container}>
         <form onSubmit={handleSubmit}>
           <TextField

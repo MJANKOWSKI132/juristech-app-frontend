@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Route, Redirect, RouteProps } from 'react-router-dom';
+import { Route, Redirect, RouteProps, useLocation } from 'react-router-dom';
 import { useAuth } from '../AuthProvider';
 import { User } from 'firebase/auth';
 import { reload } from 'firebase/auth';
@@ -10,6 +10,8 @@ interface ProtectedRouteProps extends RouteProps {
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, ...rest }) => {
   const { user, initialising } = useAuth();
+
+  const location = useLocation();
 
   return (
     <Route
@@ -25,7 +27,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, ...rest }) =>
         ) : user ? (
           children
         ) : (
-          <Redirect to="/login" />
+          <Redirect to={{ pathname: `${'/login'}`, search: location.search }} />
         )
       }
     </Route>
