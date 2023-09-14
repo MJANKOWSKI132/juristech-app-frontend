@@ -1,10 +1,12 @@
-import { Avatar, Box, List, ListItem, ListItemIcon, ListItemText, TextField, Theme, Tooltip, Typography, createStyles, makeStyles } from '@material-ui/core'
-import { EmailOutlined } from '@material-ui/icons';
+import { Avatar, Box, IconButton, InputAdornment, List, ListItem, ListItemIcon, ListItemText, TextField, Theme, Tooltip, Typography, createStyles, makeStyles } from '@material-ui/core'
+import { EmailOutlined, FileCopyOutlined } from '@material-ui/icons';
 import React, { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
 import { deepPurple } from '@material-ui/core/colors';
 import formatDate from '../utils/format-date';
+import { useAuth } from '../AuthProvider';
+import showSnackbar from '../utils/show-snackbar';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -25,7 +27,28 @@ const useStyles = makeStyles((theme: Theme) =>
             backgroundColor: theme.palette.action.hover
         },
         borderBottom: `1px solid ${theme.palette.grey[500]}`
-    }
+    },
+    root: {
+        '&:hover $notchedOutline': {
+            border: '0px'
+        },
+        '& $focused $notchedOutline': {
+            border: '0px'
+        },
+        backgroundColor: theme.palette.background.paper,
+        cursor: 'pointer'
+    },
+    notchedOutline: {
+        border: '0px'
+    },
+    focused: {},
+    input: {
+        color: 'blue',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        cursor: 'pointer'
+    },
   }),
 );
 
@@ -41,6 +64,7 @@ const InviteFriend: React.FC = () => {
     const classes = useStyles();
     
     const { darkMode } = useSelector((state: RootState) => state.theme);
+    const { user } = useAuth();
 
     const [fakeUsers, setFakeUsers] = useState<IInvitedUser[]>([]);
 
@@ -117,11 +141,13 @@ const InviteFriend: React.FC = () => {
                                 }}
                                 InputProps={{
                                     endAdornment:
-                                        <Tooltip title="Send">
-                                            <EmailOutlined style={{cursor: 'pointer'}} onClick={async _ => {
-                                                console.log("Send email clicked!")
-                                            }} className={classes.sendIcon} />
-                                        </Tooltip>
+                                        <InputAdornment position="end">
+                                            <Tooltip title="Send">
+                                                <EmailOutlined style={{cursor: 'pointer'}} onClick={async _ => {
+                                                    console.log("Send email clicked!")
+                                                }} className={classes.sendIcon} />
+                                            </Tooltip>
+                                        </InputAdornment>
                                 }} 
                             />
                         </Box>
@@ -164,8 +190,41 @@ const InviteFriend: React.FC = () => {
                             </List>
                         </Box>
                     </Box>
-                    <Box width='50%' height='50vh' alignItems='center' display='flex' justifyContent='center'>
-                        Invite link + Stats section
+                    <Box width='50%' height='50vh' display='flex' flexDirection='column' marginTop='10px' marginLeft='50px'>
+                        <Box width='100%'>
+                            <Typography variant='h6' gutterBottom>
+                                Your invite link (click to copy)
+                            </Typography>
+                            <Tooltip title="Copy">
+                                <TextField
+                                    variant="outlined"
+                                    value={`${window.location.origin}/app/register?referrer=${user!.email}`}
+                                    fullWidth
+                                    style={{ border: '0px' }}
+                                    onClick={() => {
+                                        showSnackbar('Invite link copied to clipboard', 'success', false, 2000);
+                                    }}
+                                    InputProps={{
+                                        readOnly: true,
+                                        classes: {
+                                            root: classes.root,
+                                            notchedOutline: classes.notchedOutline,
+                                            focused: classes.focused,
+                                            input: classes.input,
+                                        },
+                                        endAdornment: (
+                                            <InputAdornment position="end">
+                                                <IconButton onClick={() => {
+                                                    showSnackbar('Invite link copied to clipboard', 'success', false, 2000);
+                                                }} edge="end">
+                                                    <FileCopyOutlined />
+                                                </IconButton>
+                                            </InputAdornment>
+                                        ),
+                                    }}
+                                />
+                            </Tooltip>
+                        </Box>
                     </Box>
                 </Box>
             </Box>
