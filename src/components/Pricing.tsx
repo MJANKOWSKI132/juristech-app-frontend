@@ -10,12 +10,7 @@ import { IProduct } from '../models/product';
 import { IPrice } from '../models/price';
 import { ISubscription } from '../models/subscription';
 
-const useStyles = makeStyles({
-
-});
-
 const Pricing: React.FC = () => {
-    const classes = useStyles();
     const [products, setProducts] = useState<IProduct[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadingText, setLoadingText] = useState('');
@@ -52,6 +47,7 @@ const Pricing: React.FC = () => {
                 }
                 if (sessionId) {
                     const stripe = await loadStripe("pk_test_51Nmb5xBvRSP6G8r60Og62KET4xXlRGNkUDnXA2I5ddzb4nVkbC6AwGpxpHFbJvd2NUPst7oJ7uxo6ybLlczUFgap00sXFplLWW");
+                    
                     if (!stripe) {
                         throw new Error('Failed to load stripe checkout');
                     }
