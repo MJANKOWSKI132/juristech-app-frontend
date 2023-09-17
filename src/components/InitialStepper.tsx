@@ -39,6 +39,8 @@ import { generateRandomKey } from '../utils/generate-random-key';
 import { useAuth } from '../AuthProvider';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';      
 import getAppID from '../utils/get-app-id';
+import InfoText from './InfoText';
+import { retrieveCompletedProcesses } from '../actions/retrieve-completed-processes.action';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -145,6 +147,11 @@ const InitialStepper = () => {
     setNewCustomPromptValue(event.target.value);
   }
 
+  const {
+    caseStudyAnalysis: caseStudyAnalysisLeft,
+    loading: completedProcessesLoading
+  } = useSelector((state: RootState) => state.completedProcesses)
+
   const { 
       loading, 
       pageToSelectionMap, 
@@ -172,6 +179,8 @@ const InitialStepper = () => {
       type: 'COMPLETE_REFRESH_PDF_VIEWER'
     } as Actions)
     setPrompts([]);
+    if (user && !caseStudyAnalysisLeft)
+      dispatch<any>(retrieveCompletedProcesses(user));
     return () => {
       dispatch({
         type: 'COMPLETE_REFRESH_PDF_VIEWER'
@@ -435,6 +444,21 @@ const InitialStepper = () => {
     );
   }
 
+  if (customPromptsLoading || completedProcessesLoading || !caseStudyAnalysisLeft) {
+    return (
+      <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
+        <Box display='flex' flexDirection='column' alignItems='center'>
+            <div style={{ display: 'inline-block', textAlign: 'center' }}>
+                <Typography variant="h4">
+                    Loading...
+                </Typography>
+                <LinearProgress style={{ width: '100%' }} />
+            </div>
+        </Box>
+      </Box>
+    )
+  }
+
   const applyPageSelectionToAll = () => {
     dispatch({
       type: 'APPLY_PAGE_SELECTION_TO_ALL',
@@ -516,7 +540,18 @@ const InitialStepper = () => {
     <div className={classes.root}>
       {
         activeStep === 0 &&
-        <Upload disabled={false} infoNode={<Typography>3 Case Study Analyses Left</Typography>} setFile={setFile} dropFileText='Drag and drop case to start process' paddingHorizontal='20vw' />
+        <Upload 
+          scale={false} 
+          disabled={false} 
+          infoNode={
+            <InfoText 
+              isError={caseStudyAnalysisLeft === 0} 
+              message={caseStudyAnalysisLeft > 0 ? `${caseStudyAnalysisLeft} ${caseStudyAnalysisLeft > 1 ? 'Case study analyses' : ''} remaining this month` : "You've reached your PDF Chat limit for the month"} 
+            />
+          } 
+          setFile={setFile} dropFileText='Drag and drop case to start process' 
+          paddingHorizontal='20vw' 
+        />
       }
       {
         (activeStep === 1 || activeStep === 2) && droppedFile &&
@@ -817,7 +852,7 @@ const InitialStepper = () => {
         </DialogActions>
       </Dialog>
       {
-        (loading || customPromptsLoading) &&
+        (loading) &&
         <Backdrop className={classes.backdrop} open={loading}>
             <CircularProgress color="inherit" />
         </Backdrop>

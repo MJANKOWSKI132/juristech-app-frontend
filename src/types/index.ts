@@ -22,6 +22,9 @@ import { EditCustomPromptFailure } from "./edit-custom-prompt-failure.type";
 import { AddCustomPromptInitiate } from "./add-custom-prompt-initiate.type";
 import { AddCustomPromptFailure } from "./add-custom-prompt-failure.type";
 import { AddCustomPromptSuccess } from "./add-custom-prompt-success.type";
+import { RetrieveCompletedProcessesInitiate } from "./retrieve-completed-processes-initiate.type";
+import { RetrieveCompletedProcessesError } from "./retrieve-completed-processes-error.type";
+import { RetrieveCompletedProcessesSuccess } from "./retrieve-completed-processes-success.type";
 
 export type Actions = StartExtractFileInformation
     | FinishExtractFileInformation
@@ -46,4 +49,7 @@ export type Actions = StartExtractFileInformation
     | EditCustomPromptFailure
     | AddCustomPromptInitiate
     | AddCustomPromptFailure
-    | AddCustomPromptSuccess;
+    | AddCustomPromptSuccess
+    | RetrieveCompletedProcessesInitiate
+    | RetrieveCompletedProcessesError
+    | RetrieveCompletedProcessesSuccess;

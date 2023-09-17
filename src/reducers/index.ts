@@ -3,12 +3,14 @@ import pdfViewerReducer from './pdf-viewer.reducer';
 import promptsReducer from './prompts-reducer';
 import caseStudyAnalysisReducer from './case-study-analysis.reducer';
 import themeReducer from './theme-reducer';
+import completedProcessReducer from './completed-processes-reducer';
 
 const rootReducer = combineReducers({
     pdfViewer: pdfViewerReducer,
     prompts: promptsReducer,
     caseStudyAnalysis: caseStudyAnalysisReducer,
-    theme: themeReducer
+    theme: themeReducer,
+    completedProcesses: completedProcessReducer
 });
 
 export type RootState = ReturnType<typeof rootReducer>;

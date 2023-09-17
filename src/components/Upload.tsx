@@ -8,6 +8,7 @@ interface UploadProps {
     paddingHorizontal: string;
     infoNode: ReactNode;
     disabled: boolean;
+    scale: boolean;
 }
 
 const useStyles = makeStyles((theme: Theme) => ({
@@ -19,13 +20,27 @@ const useStyles = makeStyles((theme: Theme) => ({
         pointerEvents: 'none',
         border: '2px dashed red',
         color: 'red'
+    },
+    scaleAnimation: {
+        animation: '$scaleEffect 0.5s ease-in-out',
+    },
+    '@keyframes scaleEffect': {
+        '0%': {
+            transform: 'scale(1)', // start from the original size
+        },
+        '50%': {
+            transform: 'scale(1.1)', // scale up at the mid-point
+        },
+        '100%': {
+            transform: 'scale(1)', // return to the original size
+        },
     }
 }));
 
-const Upload: React.FC<UploadProps> = ({ setFile, dropFileText, paddingHorizontal, infoNode, disabled }) => {
+const Upload: React.FC<UploadProps> = ({ setFile, dropFileText, paddingHorizontal, infoNode, disabled, scale }) => {
     const classes = useStyles();
     const onProceed = (files: File[]) => setFile(files[0]);
-
+    
     return (
         <div style={{width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
             <div style={{ width: '80vw', paddingLeft: paddingHorizontal , paddingRight: paddingHorizontal }}>
@@ -35,7 +50,7 @@ const Upload: React.FC<UploadProps> = ({ setFile, dropFileText, paddingHorizonta
                         disabled,
                     }}
                     classes={{
-                        root: `${classes.root} ${disabled ? classes.disabled : ''}`
+                        root: `${classes.root} ${disabled ? classes.disabled : ''} ${scale ? classes.scaleAnimation : ''}`
                     }}
                     showFileNames
                     clearOnUnmount={true}

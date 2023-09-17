@@ -26,6 +26,8 @@ import { useHistory, useLocation } from 'react-router-dom';
 import InfoText from './InfoText';
 import { getIdToken, getIdTokenResult } from 'firebase/auth';
 import { IUserLimit } from '../models/user-limit';
+import { useDispatch } from 'react-redux';
+import { retrieveCompletedProcesses } from '../actions/retrieve-completed-processes.action';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -90,8 +92,6 @@ const PDFChat: React.FC = () => {
     const [messagePending, setMessagePending] = useState(false);
     const [loadingEntireSection, setLoadingEntireSection] = useState(true);
 
-    const [PDFChatsRemaining, setPDFChatsRemaining] = useState(-1);
-
     const { user, auth } = useAuth();
 
     const history = useHistory();
@@ -100,7 +100,7 @@ const PDFChat: React.FC = () => {
     const bottomChatRef = useRef<HTMLDivElement>(null);
     const chatContainerRef = useRef<HTMLDivElement>(null);
     const messageRefs = useRef<HTMLDivElement[]>([]);
-    
+    const [uploadScale, setUploadScale] = useState(false);
     const [messages, setMessages] = useState<IChatMessage[]>([]);
     
     const initiateEditChatTitle = async (chat: IChat) => {
@@ -159,6 +159,8 @@ const PDFChat: React.FC = () => {
     }
 
     const { darkMode } = useSelector((root: RootState) => root.theme);
+    const { pdfChat, pdfChatMessage } = useSelector((root: RootState) => root.completedProcesses);
+    const dispatch = useDispatch();
 
 
     const initiateDeleteChat = (chat: IChat) => {
@@ -267,7 +269,7 @@ const PDFChat: React.FC = () => {
     const handleDropFile = async (file: File) => {
         if (!user)
             return;
-        if (PDFChatsRemaining === 0) {
+        if (pdfChat === 0) {
             showSnackbar("You've reached your PDF Chat Limit for the month", 'error', false, 3000);
             return;
         }
@@ -309,6 +311,13 @@ const PDFChat: React.FC = () => {
     }
 
     const startNewChat = () => {
+        if (!currentPDFFile && currentSelectedChatIndex === -1 && !currentSelectedChat) {
+            setUploadScale(true);
+            setTimeout(() => {
+                setUploadScale(false);
+            }, 500)
+            return;
+        }
         setCurrentSelectedChatIndex(-1)
         setCurrentSelectedChat(null)
         setCurrentPDFFile(null);
@@ -320,39 +329,6 @@ const PDFChat: React.FC = () => {
         setLoadingEntireSection(true);
         try {
             const appId = await getAppID(user);
-
-            const oneMonthAgo = new Date();
-            oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-            const oneMonthAgoTimestamp = Timestamp.fromDate(oneMonthAgo);
-            
-            const completedPDFChatsQuery = query(
-                collection(firestore, 'USERS', appId, 'COMPLETED_PROCESSES'),
-                where('timeFinished', '>', oneMonthAgoTimestamp),
-                where('type', '==', 'PDF_CHAT'),
-                where('status', '==', 'COMPLETED')
-            );
-            const completedPDFChatsQuerySnapshot = await getDocs(completedPDFChatsQuery);
-            const numPDFChatsCompleted = completedPDFChatsQuerySnapshot.size;
-
-            const decodedToken = await getIdTokenResult(user, true);
-            const stripeRole = decodedToken.claims.stripeRole;
-            let PDFChatLimit = -1;
-            if (stripeRole !== 'plus') {
-                const freePlanDocRef = await getDoc(doc(firestore, 'USER_LIMITS', 'free'));
-                if (!freePlanDocRef.exists())
-                    throw new Error("No USER_LIMITS doc exists with ID: 'free'");
-                const freePlanDocData = freePlanDocRef.data()! as IUserLimit;
-                PDFChatLimit = freePlanDocData.pdf_chat;
-            } else {
-                const plusPlanDocRef = await getDoc(doc(firestore, 'USER_LIMITS', 'plus'));
-                if (!plusPlanDocRef.exists())
-                    throw new Error("No USER_LIMITS doc exists with ID: 'plus'");
-                const plusPlanDocData = plusPlanDocRef.data()! as IUserLimit;
-                PDFChatLimit = plusPlanDocData.pdf_chat;
-            }
-
-            setPDFChatsRemaining(PDFChatLimit - numPDFChatsCompleted);
-
             const q = query(
                 collection(firestore, 'USERS', appId, 'CHATS'),
                 orderBy('timeLastModified', 'desc')
@@ -376,6 +352,8 @@ const PDFChat: React.FC = () => {
 
     useEffect(() => {
         retrieveChatHistory();
+        if (user && !pdfChat && !pdfChatMessage)
+            dispatch<any>(retrieveCompletedProcesses(user));
     }, [])
 
     useEffect(() => {
@@ -549,7 +527,7 @@ const PDFChat: React.FC = () => {
         }
     }, [initialisingChat, currentPDFFile])
 
-    if (loadingEntireSection) {
+    if (loadingEntireSection || !pdfChat || !pdfChatMessage) {
         return (
             <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
                 <Box display='flex' flexDirection='column' alignItems='center'>
@@ -690,9 +668,13 @@ const PDFChat: React.FC = () => {
                             !initialisingChat && !currentPDFFile &&
                             <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
                                 <Upload 
-                                    disabled={PDFChatsRemaining === 0}
+                                    scale={uploadScale}
+                                    disabled={pdfChat === 0}
                                     infoNode={
-                                        <InfoText isError={PDFChatsRemaining === 0} message={PDFChatsRemaining > 0 ? `${PDFChatsRemaining} PDF Chat${PDFChatsRemaining > 1 ? 's' : ''} remaining this month` : "You've reached your PDF Chat limit for the month"} />
+                                        <InfoText 
+                                            isError={pdfChat === 0} 
+                                            message={pdfChat > 0 ? `${pdfChat} PDF Chat${pdfChat > 1 ? 's' : ''} remaining this month` : "You've reached your PDF Chat limit for the month"} 
+                                        />
                                     } 
                                     paddingHorizontal='15vw' 
                                     setFile={async file => await handleDropFile(file)} 
