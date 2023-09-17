@@ -152,12 +152,11 @@ const InviteFriend: React.FC = () => {
     }
     return (
         <Box display='flex' flexDirection='column' justifyContent='center' alignItems='center' width='100%' height='calc(100vh - 64px)'>
-            <Box height='80vh'>
+            <Box height='80vh' width='80%'>
                 <Box>
-                    <Typography style={{ textAlign: 'center' }} variant='h4'>Invite friends for free access to JurisTech Plus for One Week!</Typography>
-                    <Typography style={{ textAlign: 'center', marginTop: '10px', fontSize: '13px' }}>For each friend that joins, we'll give you both a week of JurisTech Plus completely free!</Typography>
+                    <Typography style={{ textAlign: 'center' }} variant='h5'>Invite a friend and we'll give both of you 10 Free Case Study Analyses and 10 Free PDF Chats!</Typography>
                 </Box>
-                <Box display='flex' width='100%'>
+                <Box display='flex' width='100%' marginTop='20px'>
                     <Box width='50%' height='50vh' display='flex' flexDirection='column' marginTop='10px'>
                         <Box width='100%'>
                             <Typography variant='h6' gutterBottom>

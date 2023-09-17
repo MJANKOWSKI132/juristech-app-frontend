@@ -516,7 +516,7 @@ const InitialStepper = () => {
     <div className={classes.root}>
       {
         activeStep === 0 &&
-        <Upload setFile={setFile} dropFileText='Drag and drop case to start process' paddingHorizontal='20vw' />
+        <Upload disabled={false} infoNode={<Typography>3 Case Study Analyses Left</Typography>} setFile={setFile} dropFileText='Drag and drop case to start process' paddingHorizontal='20vw' />
       }
       {
         (activeStep === 1 || activeStep === 2) && droppedFile &&

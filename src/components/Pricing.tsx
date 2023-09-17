@@ -1,7 +1,7 @@
-import { Box, Button, Card, CardActions, CardContent, LinearProgress, Paper, Typography, makeStyles } from '@material-ui/core'
+import { Box, Button, Card, CardActions, CardContent, LinearProgress, Paper, Tooltip, Typography, makeStyles } from '@material-ui/core'
 import React, { useEffect, useState } from 'react'
 import Price from './Price';
-import { addDoc, collection, doc, getDoc, getDocs, onSnapshot } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, getDocs, onSnapshot, query, where } from 'firebase/firestore';
 import { firestore } from '../firebase';
 import showSnackbar from '../utils/show-snackbar';
 import { useAuth } from '../AuthProvider';
@@ -9,12 +9,14 @@ import { loadStripe } from '@stripe/stripe-js';
 import { IProduct } from '../models/product';
 import { IPrice } from '../models/price';
 import { ISubscription } from '../models/subscription';
+import { IUserLimit } from '../models/user-limit';
 
 const Pricing: React.FC = () => {
     const [products, setProducts] = useState<IProduct[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadingText, setLoadingText] = useState('');
     const [subscription, setSubscription] = useState<ISubscription | null>(null);
+    const [freePlanDetailsList, setFreePlansDetailList] = useState<string[]>([]);
 
     const { user } = useAuth();
 
@@ -32,7 +34,8 @@ const Pricing: React.FC = () => {
             const newCheckoutSession = {
                 price: priceId,
                 success_url: window.location.origin,
-                cancel_url: window.location.origin
+                cancel_url: window.location.origin,
+                allow_promotion_codes: true
             }
             const checkoutSessionSnapshot = await addDoc(checkoutsCollectionRef, newCheckoutSession);
             onSnapshot(checkoutSessionSnapshot, async snapshot => {
@@ -46,7 +49,7 @@ const Pricing: React.FC = () => {
                     return;
                 }
                 if (sessionId) {
-                    const stripe = await loadStripe("pk_test_51Nmb5xBvRSP6G8r60Og62KET4xXlRGNkUDnXA2I5ddzb4nVkbC6AwGpxpHFbJvd2NUPst7oJ7uxo6ybLlczUFgap00sXFplLWW");
+                    const stripe = await loadStripe("pk_live_51Nmb5xBvRSP6G8r61LtUVCpY6h9qHdsMxY27CxHlGBa6lC0rxyknHTjWeuZPxFPpDwGoNveofUIovEZrwKpr88ho00l9zo3vcf");
                     
                     if (!stripe) {
                         throw new Error('Failed to load stripe checkout');
@@ -68,7 +71,11 @@ const Pricing: React.FC = () => {
         try {
             setLoading(true);
             setLoadingText('Loading pricing information...')
-            const productDocRefs = await getDocs(collection(firestore, 'PRODUCTS'));
+            const q = query(
+                collection(firestore, 'PRODUCTS'),
+                where('active', '==', true)
+            );
+            const productDocRefs = await getDocs(q);
             const newProducts = [] as IProduct[];
             for (const productDoc of productDocRefs.docs) {
                 const newProductDoc = {
@@ -109,6 +116,15 @@ const Pricing: React.FC = () => {
                 break;
             }
 
+            const freePlanDocRef = await getDoc(doc(firestore, 'USER_LIMITS', 'free'));
+            if (!freePlanDocRef.exists())
+                throw new Error("No USER_LIMITS doc exists with ID: 'free'");
+            const freePlanDocData = freePlanDocRef.data()! as IUserLimit;
+            const newFreePlansDetailList = [] as string[];
+            newFreePlansDetailList.push(`${freePlanDocData.case_study_analysis === -1 ? 'Unlimited' : freePlanDocData.case_study_analysis} Case Study Analyses per month`);
+            newFreePlansDetailList.push(`${freePlanDocData.pdf_chat === -1 ? 'Unlimited' : freePlanDocData.pdf_chat} PDF Chats per month`);
+            newFreePlansDetailList.push(`${freePlanDocData.pdf_chat_message === -1 ? 'Unlimited' : freePlanDocData.pdf_chat_message} PDF Chat Messages per month`)
+            setFreePlansDetailList(newFreePlansDetailList);
         } catch (error: any) {
             console.error(error);
             showSnackbar('An error occurred whilst loading pricing information. Please try again later', 'error', false, 2000);
@@ -142,7 +158,6 @@ const Pricing: React.FC = () => {
             <Box height='80vh'>
                 <Box>
                     <Typography style={{ textAlign: 'center' }} variant='h4'>Start using JurisTech for free!</Typography>
-                    <Typography style={{ textAlign: 'center', marginTop: '10px', fontSize: '13px' }}>Switch to JurisTech plus for unlimited use of all features</Typography>
                 </Box>
                 <Box display='flex' justifyContent='space-between' width='100%' marginTop='20px'>
                     <Box width='50%'>
@@ -151,10 +166,7 @@ const Pricing: React.FC = () => {
                             planTitle='Free'
                             planDescription='Use JurisTech for free'
                             planPrice='0'
-                            planDetailsList={[
-                                '10 case study analysis per month',
-                                '50 chat messages per month'
-                            ]}
+                            planDetailsList={freePlanDetailsList}
                             subscription={null}
                         />
                     </Box>
@@ -171,20 +183,22 @@ const Pricing: React.FC = () => {
                             }
                             const isSubscribed = !!subscription && product.name.toLowerCase().includes(subscription.role);
                             return (
-                                <Box width='50%' onClick={_ => {
-                                    if (!isSubscribed)
-                                        loadCheckout(product.price.id);
-                                }}>
-                                    <Price
-                                        key={product.id}
-                                        isFree={false}
-                                        subscription={isSubscribed ? subscription : null}
-                                        planTitle={product.name}
-                                        planDescription={product.description}
-                                        planPrice={`${product.price.unit_amount / 100}`}
-                                        planDetailsList={planDetailsList}
-                                    />
-                                </Box>
+                                <Tooltip title="Navigate to payment">
+                                    <Box width='50%' onClick={_ => {
+                                        if (!isSubscribed)
+                                            loadCheckout(product.price.id);
+                                    }}>
+                                        <Price
+                                            key={product.id}
+                                            isFree={false}
+                                            subscription={isSubscribed ? subscription : null}
+                                            planTitle={product.name}
+                                            planDescription={product.description}
+                                            planPrice={`${product.price.unit_amount / 100}`}
+                                            planDetailsList={planDetailsList}
+                                        />
+                                    </Box>
+                                </Tooltip>
                             )
                         })
                     }

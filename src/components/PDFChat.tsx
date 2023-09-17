@@ -1,7 +1,7 @@
 import { Backdrop, Box, Button, CircularProgress, Grid, IconButton, LinearProgress, List, ListItem, ListItemIcon, ListItemText, TextField, Theme, Tooltip, Typography, createStyles, darken, fade, lighten, makeStyles } from '@material-ui/core';
 import React, { useState, useEffect, useRef } from 'react'
 import Upload from './Upload';
-import { AddOutlined, DeleteOutlineOutlined, EditOutlined, QuestionAnswerOutlined, RedoOutlined, RotateLeftOutlined, ScreenShareOutlined, SendOutlined } from '@material-ui/icons';
+import { AddOutlined, DeleteOutlineOutlined, EditOutlined, InfoOutlined, QuestionAnswerOutlined, RedoOutlined, RotateLeftOutlined, ScreenShareOutlined, SendOutlined } from '@material-ui/icons';
 import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
 import MenuCloseOutlinedIcon from '@material-ui/icons/MenuOpenOutlined';
@@ -13,7 +13,7 @@ import FormDialog from './FormDialog';
 import PDFChatPDFViewer from './PDFChatPDFViewer';
 import { firestore, functions, storage } from '../firebase';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { addDoc, collection, doc, getDocs, orderBy, query, updateDoc, where } from 'firebase/firestore';
+import { Timestamp, addDoc, collection, doc, getDoc, getDocs, orderBy, query, updateDoc, where } from 'firebase/firestore';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';     
 import { useAuth } from '../AuthProvider';
 import { httpsCallable } from 'firebase/functions';
@@ -23,6 +23,9 @@ import getAppID from '../utils/get-app-id';
 import { IChatMessage } from '../models/chat-message';
 import formatDate from '../utils/format-date';
 import { useHistory, useLocation } from 'react-router-dom';
+import InfoText from './InfoText';
+import { getIdToken, getIdTokenResult } from 'firebase/auth';
+import { IUserLimit } from '../models/user-limit';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -87,7 +90,9 @@ const PDFChat: React.FC = () => {
     const [messagePending, setMessagePending] = useState(false);
     const [loadingEntireSection, setLoadingEntireSection] = useState(true);
 
-    const { user } = useAuth();
+    const [PDFChatsRemaining, setPDFChatsRemaining] = useState(-1);
+
+    const { user, auth } = useAuth();
 
     const history = useHistory();
     const location = useLocation();
@@ -262,6 +267,10 @@ const PDFChat: React.FC = () => {
     const handleDropFile = async (file: File) => {
         if (!user)
             return;
+        if (PDFChatsRemaining === 0) {
+            showSnackbar("You've reached your PDF Chat Limit for the month", 'error', false, 3000);
+            return;
+        }
         setInitialisingChat(true);
         try {
             setCurrentPDFFile(file);
@@ -311,6 +320,39 @@ const PDFChat: React.FC = () => {
         setLoadingEntireSection(true);
         try {
             const appId = await getAppID(user);
+
+            const oneMonthAgo = new Date();
+            oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+            const oneMonthAgoTimestamp = Timestamp.fromDate(oneMonthAgo);
+            
+            const completedPDFChatsQuery = query(
+                collection(firestore, 'USERS', appId, 'COMPLETED_PROCESSES'),
+                where('timeFinished', '>', oneMonthAgoTimestamp),
+                where('type', '==', 'PDF_CHAT'),
+                where('status', '==', 'COMPLETED')
+            );
+            const completedPDFChatsQuerySnapshot = await getDocs(completedPDFChatsQuery);
+            const numPDFChatsCompleted = completedPDFChatsQuerySnapshot.size;
+
+            const decodedToken = await getIdTokenResult(user, true);
+            const stripeRole = decodedToken.claims.stripeRole;
+            let PDFChatLimit = -1;
+            if (stripeRole !== 'plus') {
+                const freePlanDocRef = await getDoc(doc(firestore, 'USER_LIMITS', 'free'));
+                if (!freePlanDocRef.exists())
+                    throw new Error("No USER_LIMITS doc exists with ID: 'free'");
+                const freePlanDocData = freePlanDocRef.data()! as IUserLimit;
+                PDFChatLimit = freePlanDocData.pdf_chat;
+            } else {
+                const plusPlanDocRef = await getDoc(doc(firestore, 'USER_LIMITS', 'plus'));
+                if (!plusPlanDocRef.exists())
+                    throw new Error("No USER_LIMITS doc exists with ID: 'plus'");
+                const plusPlanDocData = plusPlanDocRef.data()! as IUserLimit;
+                PDFChatLimit = plusPlanDocData.pdf_chat;
+            }
+
+            setPDFChatsRemaining(PDFChatLimit - numPDFChatsCompleted);
+
             const q = query(
                 collection(firestore, 'USERS', appId, 'CHATS'),
                 orderBy('timeLastModified', 'desc')
@@ -647,7 +689,15 @@ const PDFChat: React.FC = () => {
                         {
                             !initialisingChat && !currentPDFFile &&
                             <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
-                                <Upload paddingHorizontal='15vw' setFile={async file => await handleDropFile(file)} dropFileText='Drag and drop case study to start chat' />
+                                <Upload 
+                                    disabled={PDFChatsRemaining === 0}
+                                    infoNode={
+                                        <InfoText isError={PDFChatsRemaining === 0} message={PDFChatsRemaining > 0 ? `${PDFChatsRemaining} PDF Chat${PDFChatsRemaining > 1 ? 's' : ''} remaining this month` : "You've reached your PDF Chat limit for the month"} />
+                                    } 
+                                    paddingHorizontal='15vw' 
+                                    setFile={async file => await handleDropFile(file)} 
+                                    dropFileText='Drag and drop case study to start chat' 
+                                />
                             </Box>
                         }
                         {

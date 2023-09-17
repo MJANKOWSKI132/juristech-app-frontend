@@ -1,5 +1,5 @@
-import React from 'react';
-import { Box, Drawer, List, ListItem, ListItemIcon, ListItemText, ListSubheader } from '@material-ui/core';
+import React, { useState } from 'react';
+import { Box, Drawer, List, ListItem, ListItemIcon, ListItemText, ListSubheader, Tooltip } from '@material-ui/core';
 import { History, InsertInvitationOutlined, SettingsOutlined, Tune  } from '@material-ui/icons';
 import InfoOutlinedIcon from '@material-ui/icons/InfoOutlined';
 import ContactMailOutlinedIcon from '@material-ui/icons/ContactMailOutlined';
@@ -14,6 +14,7 @@ import ImageSearchOutlinedIcon from '@material-ui/icons/ImageSearchOutlined';
 import HelpOutlineOutlinedIcon from '@material-ui/icons/HelpOutlineOutlined';
 import QuestionAnswerOutlinedIcon from '@material-ui/icons/QuestionAnswerOutlined';
 import TuneOutlinedIcon from '@material-ui/icons/TuneOutlined';
+import ConditionalTooltip from './ConditionalTooltip';
 
 const drawerWidth = 230;
 
@@ -76,12 +77,17 @@ const useStyles = makeStyles((theme) => ({
 
 const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen }) => {
   const classes = useStyles({ darkMode, sidebarOpen, setSidebarOpen });
+  const [sidebarManuallySet, setSidebarManuallySet] = useState(false);
 
   const handleDrawerOpen = () => {
+    if (sidebarManuallySet)
+      return;
     setSidebarOpen(true);
   };
 
   const handleDrawerClose = () => {
+    if (sidebarManuallySet)
+      return;
     setSidebarOpen(false);
   };
 
@@ -107,83 +113,101 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
           backgroundColor: darkMode ? '#151A1D' : '#F7F8F9'
         }
       }}
-      onMouseEnter={() => {
-        handleDrawerOpen()
-      }}
-      onMouseLeave={() => {
-        handleDrawerClose()
-      }}
     >
       <Box display='flex' height='100%' flexDirection='column'>
         <Box flexGrow={1}>
-          <div className={classes.toolbar}>
+          <Box className={classes.toolbar}>
             {
               sidebarOpen ?
-              <IconButton onClick={handleDrawerClose}>
-                <ChevronLeftIcon />
-              </IconButton> :
-              <IconButton onClick={handleDrawerOpen}>
-                <ChevronRightIcon />
-              </IconButton>
+              <Tooltip title="Keep closed">
+                <IconButton onClick={() => {
+                  setSidebarManuallySet(true);
+                  setSidebarOpen(false);
+                }}>
+                  <ChevronLeftIcon />
+                </IconButton>
+              </Tooltip> :
+              <Tooltip title="Keep open">
+                <IconButton onClick={() => {
+                  setSidebarManuallySet(true);
+                  setSidebarOpen(true);
+                }}>
+                  <ChevronRightIcon />
+                </IconButton>
+              </Tooltip>
             }
-          </div>
+          </Box>
           <Divider />
-          <List>
-            {
-              sidebarOpen &&
-              <>
-                <ListSubheader className={classes.listSubheader}>Analysis</ListSubheader>
-                <Divider />
-              </>
-            }
-            <ListItem style={{borderLeft: isTabSelected("/app/upload") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} button selected={isTabSelected("/app/upload")} className={classes.sidebarTab} component={Link} to="/app/upload">
-              <ListItemIcon classes={{root: classes.listItemText}}>
-                <ImageSearchOutlinedIcon />
-              </ListItemIcon>
-              <ListItemText classes={{primary: classes.listItemText}} primary="PDF Analysis" />
-            </ListItem>
-            <ListItem style={{borderLeft: isTabSelected("/app/prompts") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} selected={isTabSelected("/app/prompts")} className={classes.sidebarTab} button component={Link} to="/app/prompts">
-              <ListItemIcon classes={{root: classes.listItemText}}>
-                <HelpOutlineOutlinedIcon />
-              </ListItemIcon>
-              <ListItemText classes={{primary: classes.listItemText}} primary="Custom Prompts" />
-            </ListItem>
-            <ListItem style={{borderLeft: isTabSelected("/app/history") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/history")} button component={Link} to="/app/history">
-              <ListItemIcon classes={{root: classes.listItemText}}>
-                <History />
-              </ListItemIcon>
-              <ListItemText classes={{primary: classes.listItemText}} primary="Analysis History" />
-            </ListItem>
-            {
-              sidebarOpen &&
-              <>
-                <ListSubheader className={classes.listSubheader}>Chat</ListSubheader>
-              </>
-            }
-            <Divider />
-            <ListItem style={{borderLeft: isTabSelected("/app/chat") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/chat")} button component={Link} to="/app/chat">
-              <ListItemIcon classes={{root: classes.listItemText}}>
-                <QuestionAnswerOutlinedIcon />
-              </ListItemIcon>
-              <ListItemText classes={{primary: classes.listItemText}} primary="Chat with PDF" />
-            </ListItem>
-          </List>
+          <Box flexGrow={1} height='100%' onMouseEnter={handleDrawerOpen} onMouseLeave={handleDrawerClose}>
+            <List>
+              {
+                sidebarOpen &&
+                <>
+                  <ListSubheader className={classes.listSubheader}>Analysis</ListSubheader>
+                  <Divider />
+                </>
+              }
+              <ConditionalTooltip placement="right" title='PDF Analysis' condition={sidebarManuallySet && !sidebarOpen}>
+                <ListItem style={{borderLeft: isTabSelected("/app/upload") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} button selected={isTabSelected("/app/upload")} className={classes.sidebarTab} component={Link} to="/app/upload">
+                  <ListItemIcon classes={{root: classes.listItemText}}>
+                    <ImageSearchOutlinedIcon />
+                  </ListItemIcon>
+                  <ListItemText classes={{primary: classes.listItemText}} primary="PDF Analysis" />
+                </ListItem>
+              </ConditionalTooltip>
+              <ConditionalTooltip placement="right" title='Custom Prompts' condition={sidebarManuallySet && !sidebarOpen}>
+                <ListItem style={{borderLeft: isTabSelected("/app/prompts") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} selected={isTabSelected("/app/prompts")} className={classes.sidebarTab} button component={Link} to="/app/prompts">
+                  <ListItemIcon classes={{root: classes.listItemText}}>
+                    <HelpOutlineOutlinedIcon />
+                  </ListItemIcon>
+                  <ListItemText classes={{primary: classes.listItemText}} primary="Custom Prompts" />
+                </ListItem>
+              </ConditionalTooltip>
+              <ConditionalTooltip placement="right" title='Analysis History' condition={sidebarManuallySet && !sidebarOpen}>
+                <ListItem style={{borderLeft: isTabSelected("/app/history") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/history")} button component={Link} to="/app/history">
+                  <ListItemIcon classes={{root: classes.listItemText}}>
+                    <History />
+                  </ListItemIcon>
+                  <ListItemText classes={{primary: classes.listItemText}} primary="Analysis History" />
+                </ListItem>
+              </ConditionalTooltip>
+              {
+                sidebarOpen &&
+                <>
+                  <ListSubheader className={classes.listSubheader}>Chat</ListSubheader>
+                </>
+              }
+              <Divider />
+              <ConditionalTooltip placement="right" title='Chat with PDF' condition={sidebarManuallySet && !sidebarOpen}>
+                <ListItem style={{borderLeft: isTabSelected("/app/chat") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/chat")} button component={Link} to="/app/chat">
+                  <ListItemIcon classes={{root: classes.listItemText}}>
+                    <QuestionAnswerOutlinedIcon />
+                  </ListItemIcon>
+                  <ListItemText classes={{primary: classes.listItemText}} primary="Chat with PDF" />
+                </ListItem>
+              </ConditionalTooltip>
+            </List>
+          </Box>
         </Box>
-        <Box>
+        <Box onMouseEnter={handleDrawerOpen} onMouseLeave={handleDrawerClose}>
           <List disablePadding>
             <Divider />
-            <ListItem style={{borderLeft: isTabSelected("/app/invite") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/invite")} button component={Link} to="/app/invite">
-              <ListItemIcon classes={{root: classes.listItemText}}>
-                <InsertInvitationOutlined />
-              </ListItemIcon>
-              <ListItemText classes={{primary: classes.listItemText}} primary="Invite a Friend" />
-            </ListItem>
-            <ListItem style={{borderLeft: isTabSelected("/app/settings") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/settings")} button component={Link} to="/app/settings">
-              <ListItemIcon classes={{root: classes.listItemText}}>
-                <SettingsOutlined />
-              </ListItemIcon>
-              <ListItemText classes={{primary: classes.listItemText}} primary="Settings" />
-            </ListItem>
+            <ConditionalTooltip placement="right" title='Invite a Friend' condition={sidebarManuallySet && !sidebarOpen}>
+              <ListItem style={{borderLeft: isTabSelected("/app/invite") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/invite")} button component={Link} to="/app/invite">
+                <ListItemIcon classes={{root: classes.listItemText}}>
+                  <InsertInvitationOutlined />
+                </ListItemIcon>
+                <ListItemText classes={{primary: classes.listItemText}} primary="Invite a Friend" />
+              </ListItem>
+            </ConditionalTooltip>
+            <ConditionalTooltip placement="right" title='Settings' condition={sidebarManuallySet && !sidebarOpen}>
+              <ListItem style={{borderLeft: isTabSelected("/app/settings") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/settings")} button component={Link} to="/app/settings">
+                <ListItemIcon classes={{root: classes.listItemText}}>
+                  <SettingsOutlined />
+                </ListItemIcon>
+                <ListItemText classes={{primary: classes.listItemText}} primary="Settings" />
+              </ListItem>
+            </ConditionalTooltip>
           </List>
         </Box>
       </Box>

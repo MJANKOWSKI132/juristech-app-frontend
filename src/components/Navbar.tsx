@@ -515,6 +515,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const handleManageBillingClick = async () => {
     if (!user)
       return;
+    console.log("here")
     try {
       const authToken = await user.getIdToken(false);
       const { result } = await fetch('https://australia-southeast1-case-study-app-7dbed.cloudfunctions.net/ext-firestore-stripe-payments-createPortalLink', {

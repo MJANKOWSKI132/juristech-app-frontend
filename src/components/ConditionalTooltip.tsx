@@ -1,22 +1,21 @@
-import { Tooltip } from "@material-ui/core";
-import React, { ReactElement } from "react";
+import { Tooltip, TooltipProps } from "@material-ui/core";
+import React, { forwardRef } from "react";
 
 interface ConditionalTooltipProps {
     condition: boolean;
-    title: string;
-    children: ReactElement<any, any>
 }
 
-const ConditionalTooltip: React.FC<ConditionalTooltipProps> = ({ condition, title, children }) => {
+const ConditionalTooltip = forwardRef<any, ConditionalTooltipProps & TooltipProps>(
+  ({ condition, placement, title, children }, ref) => {
     if (condition) {
       return (
-        <Tooltip title={title}>
+        <Tooltip title={title} placement={placement} ref={ref}>
           {children}
         </Tooltip>
       );
     }
-    return children;
-};
+    return React.cloneElement(children as React.ReactElement, { ref });
+  }
+);
 
 export default ConditionalTooltip;
-  
