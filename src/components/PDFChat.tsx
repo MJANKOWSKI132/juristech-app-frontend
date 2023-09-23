@@ -476,12 +476,20 @@ const PDFChat: React.FC = () => {
     const sendMessage = async (msg?: string) => {
         if (!currentSelectedChat)
             return;
+        if (pdfChatMessage === 0) {
+            showSnackbar('PDF Chat Message limit reached for the month', 'error', false, 3000);
+            return;
+        }
         let newMessageStr = userTypedMessage;
         setMessagePending(true);
         if (!!msg) {
             newMessageStr = msg;
         } else {
             setUserTypedMessage('');
+        }
+        if (!newMessageStr || newMessageStr.trim() === "") {
+            showSnackbar('Message cannot be empty', 'error', false, 3000);
+            return;
         }
         try {
             setMessages(prev => [...prev, {
@@ -546,7 +554,7 @@ const PDFChat: React.FC = () => {
         }
     }, [initialisingChat, currentPDFFile])
 
-    if (loadingEntireSection || !pdfChat || !pdfChatMessage) {
+    if (loadingEntireSection || pdfChat === null || pdfChatMessage === null) {
         return (
             <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
                 <Box display='flex' flexDirection='column' alignItems='center'>
@@ -688,11 +696,11 @@ const PDFChat: React.FC = () => {
                             <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
                                 <Upload 
                                     scale={uploadScale}
-                                    disabled={pdfChat === 0}
+                                    disabled={pdfChat === 0 || pdfChatMessage === 0}
                                     infoNode={
                                         <InfoText 
-                                            isError={pdfChat === 0} 
-                                            message={pdfChat > 0 ? `${pdfChat} PDF Chat${pdfChat > 1 ? 's' : ''} remaining this month` : (pdfChat === 0 ? "You've reached your PDF Chat limit for the month" : "Unlimited PDF Chats remaining this month")} 
+                                            isError={pdfChat === 0 || pdfChatMessage === 0} 
+                                            message={(pdfChat > 0 && pdfChatMessage > 0) ? `${pdfChat} PDF Chat${pdfChat > 1 ? 's' : ''} remaining this month` : (pdfChat === 0 ? "You've reached your PDF Chat limit for the month" : (pdfChatMessage === 0 ? "You have reached your PDF chat message limit for this month" : "Unlimited PDF Chats remaining this month"))} 
                                         />
                                     } 
                                     paddingHorizontal='15vw' 
@@ -724,11 +732,14 @@ const PDFChat: React.FC = () => {
                                                     />
                                                 </Box>
                                                 <Box display='flex' alignItems='center'>
-                                                    <Tooltip title="Regenerate last response" onClick={async () => await regenerateLastResponse()}>
-                                                        <IconButton style={{ marginRight: '-20px' }} disabled={!messages || messages.length < 2}>
-                                                            <RedoOutlined />
-                                                        </IconButton>
-                                                    </Tooltip>
+                                                    {
+                                                        pdfChatMessage !== 0 &&
+                                                        <Tooltip title="Regenerate last response" onClick={async () => await regenerateLastResponse()}>
+                                                            <IconButton style={{ marginRight: '-20px' }} disabled={!messages || messages.length < 2}>
+                                                                <RedoOutlined />
+                                                            </IconButton>
+                                                        </Tooltip>
+                                                    }
                                                     <Box width="8px"></Box> {/* This is to give some space between the buttons */}
                                                     <Tooltip title="Clear chat">
                                                         <IconButton onClick={initiateClearChat}>
@@ -773,8 +784,8 @@ const PDFChat: React.FC = () => {
                                                                                 return (
                                                                                     <React.Fragment key={idx}>
                                                                                         <Box display='flex'>
-                                                                                            <Tooltip title="Ask question">
-                                                                                                <SendOutlined style={{cursor: 'pointer', marginRight: '10px' }} onClick={async _ => {
+                                                                                            <Tooltip title={pdfChatMessage === 0 ? 'PDF Chat Message limit reached' : 'Ask question'}>
+                                                                                                <SendOutlined style={{cursor: pdfChatMessage === 0 ? 'default' : 'pointer', marginRight: '10px' }} onClick={async e => {
                                                                                                     await sendMessage(txt.replace(/\d+\./g, ""))
                                                                                                 }} className={classes.sendIcon} />
                                                                                             </Tooltip>
@@ -837,6 +848,7 @@ const PDFChat: React.FC = () => {
                                         </div>
                                         <Box marginLeft='10px' marginRight='10px'>
                                             <TextField 
+                                                disabled={pdfChatMessage === 0}
                                                 onKeyDown={async e => {
                                                     if (e.keyCode === 13) {
                                                         e.preventDefault();
@@ -858,8 +870,8 @@ const PDFChat: React.FC = () => {
                                                 }}
                                                 InputProps={{
                                                     endAdornment:
-                                                        <Tooltip title="Send">
-                                                            <SendOutlined style={{cursor: 'pointer'}} onClick={async _ => {
+                                                        <Tooltip title={pdfChatMessage === 0 ? 'PDF Chat Message limit reached' : 'Send'}>
+                                                            <SendOutlined style={{cursor: pdfChatMessage === 0 ? 'default' : 'pointer'}} onClick={async e => {
                                                                 await sendMessage()
                                                             }} className={classes.sendIcon} />
                                                         </Tooltip>

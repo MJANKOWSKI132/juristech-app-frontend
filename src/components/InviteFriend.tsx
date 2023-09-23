@@ -164,7 +164,7 @@ const InviteFriend: React.FC = () => {
         <Box display='flex' flexDirection='column' justifyContent='center' alignItems='center' width='100%' height='calc(100vh - 64px)'>
             <Box height='80vh' width='80%'>
                 <Box>
-                    <Typography style={{ textAlign: 'center' }} variant='h5'>Invite a friend and we'll give both of you {freeCaseStudyAnalysisAddOn} Free Case Study Analyses, {freePdfChatAddOn} Free PDF Chats and {freePdfChatMessageAddOn} PDF Chat messages!</Typography>
+                    <Typography style={{ textAlign: 'center' }} variant='h5'>Invite a friend and we'll give both of you JurisTech Plus for a week!</Typography>
                 </Box>
                 <Box display='flex' width='100%' marginTop='20px'>
                     <Box width='50%' height='50vh' display='flex' flexDirection='column' marginTop='10px'>

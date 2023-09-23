@@ -444,7 +444,7 @@ const InitialStepper = () => {
     );
   }
 
-  if (customPromptsLoading || completedProcessesLoading || !caseStudyAnalysisLeft) {
+  if (customPromptsLoading || completedProcessesLoading || caseStudyAnalysisLeft === null) {
     return (
       <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
         <Box display='flex' flexDirection='column' alignItems='center'>
@@ -542,7 +542,7 @@ const InitialStepper = () => {
         activeStep === 0 &&
         <Upload 
           scale={false} 
-          disabled={false} 
+          disabled={caseStudyAnalysisLeft === 0} 
           infoNode={
             <InfoText 
               isError={caseStudyAnalysisLeft === 0} 

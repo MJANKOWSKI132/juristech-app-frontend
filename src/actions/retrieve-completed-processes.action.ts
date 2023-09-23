@@ -74,10 +74,13 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
             pdfChatMessage: freeAddOnDocData.pdf_chat_message,
             caseStudyAnalysis: freeAddOnDocData.case_study_analysis
         } as Actions)
-
-        caseStudyAnalysis += (freeAddOnDocData.case_study_analysis * querySnapshot.size);
-        pdfChat += (freeAddOnDocData.pdf_chat * querySnapshot.size);
-        pdfChatMessage += (freeAddOnDocData.pdf_chat_message * querySnapshot.size);
+        
+        if (caseStudyAnalysis !== -1)
+            caseStudyAnalysis += (freeAddOnDocData.case_study_analysis * querySnapshot.size);
+        if (pdfChat !== -1)
+            pdfChat += (freeAddOnDocData.pdf_chat * querySnapshot.size);
+        if (pdfChatMessage !== -1)
+            pdfChatMessage += (freeAddOnDocData.pdf_chat_message * querySnapshot.size);
 
         q = query(
             collection(firestore, 'USERS', appId, 'REFERRED_BY'),
@@ -86,9 +89,12 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
         );
         querySnapshot = await getDocs(q);
         if (!querySnapshot.empty) {
-            caseStudyAnalysis += freeAddOnDocData.case_study_analysis;
-            pdfChat += freeAddOnDocData.pdf_chat;
-            pdfChatMessage += freeAddOnDocData.pdf_chat_message;
+            if (caseStudyAnalysis !== -1)
+                caseStudyAnalysis += freeAddOnDocData.case_study_analysis;
+            if (pdfChat !== -1)
+                pdfChat += freeAddOnDocData.pdf_chat;
+            if (pdfChatMessage !== -1)
+                pdfChatMessage += freeAddOnDocData.pdf_chat_message;
         }
 
         dispatch({
