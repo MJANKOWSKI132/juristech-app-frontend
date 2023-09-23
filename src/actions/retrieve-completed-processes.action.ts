@@ -14,13 +14,14 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
         } as Actions)
         const appId = await getAppID(user);
 
-        const oneMonthAgo = new Date();
-        oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-        const oneMonthAgoTimestamp = Timestamp.fromDate(oneMonthAgo);
+        const startOfMonth = new Date();
+        startOfMonth.setDate(1);
+        startOfMonth.setHours(0, 0, 0, 0);
+        const startOfMonthTimestamp = Timestamp.fromDate(startOfMonth);
         
         let q = query(
             collection(firestore, 'USERS', appId, 'COMPLETED_PROCESSES'),
-            where('timeFinished', '>', oneMonthAgoTimestamp),
+            where('timeFinished', '>', startOfMonthTimestamp),
             where('status', '==', 'COMPLETED')
         );
         let querySnapshot = await getDocs(q);
@@ -58,7 +59,7 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
         }
         q = query(
             collection(firestore, 'USERS', appId, 'JOINED_USERS'),
-            where('timeJoined', '>', oneMonthAgoTimestamp)
+            where('timeJoined', '>', startOfMonthTimestamp)
         )
         querySnapshot = await getDocs(q);
 
@@ -73,14 +74,14 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
             pdfChatMessage: freeAddOnDocData.pdf_chat_message,
             caseStudyAnalysis: freeAddOnDocData.case_study_analysis
         } as Actions)
-        
+
         caseStudyAnalysis += (freeAddOnDocData.case_study_analysis * querySnapshot.size);
         pdfChat += (freeAddOnDocData.pdf_chat * querySnapshot.size);
         pdfChatMessage += (freeAddOnDocData.pdf_chat_message * querySnapshot.size);
 
         q = query(
             collection(firestore, 'USERS', appId, 'REFERRED_BY'),
-            where('referredDate', '>', oneMonthAgoTimestamp),
+            where('referredDate', '>', startOfMonthTimestamp),
             limit(1)
         );
         querySnapshot = await getDocs(q);
