@@ -673,7 +673,7 @@ const PDFChat: React.FC = () => {
                                     infoNode={
                                         <InfoText 
                                             isError={pdfChat === 0} 
-                                            message={pdfChat > 0 ? `${pdfChat} PDF Chat${pdfChat > 1 ? 's' : ''} remaining this month` : "You've reached your PDF Chat limit for the month"} 
+                                            message={pdfChat > 0 ? `${pdfChat} PDF Chat${pdfChat > 1 ? 's' : ''} remaining this month` : (pdfChat === 0 ? "You've reached your PDF Chat limit for the month" : "Unlimited PDF Chats remaining this month")} 
                                         />
                                     } 
                                     paddingHorizontal='15vw' 

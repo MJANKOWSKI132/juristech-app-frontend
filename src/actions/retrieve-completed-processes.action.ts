@@ -18,12 +18,12 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
         oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
         const oneMonthAgoTimestamp = Timestamp.fromDate(oneMonthAgo);
         
-        const q = query(
+        let q = query(
             collection(firestore, 'USERS', appId, 'COMPLETED_PROCESSES'),
             where('timeFinished', '>', oneMonthAgoTimestamp),
             where('status', '==', 'COMPLETED')
         );
-        const querySnapshot = await getDocs(q);
+        let querySnapshot = await getDocs(q);
 
         const decodedToken = await getIdTokenResult(user, true);
         const stripeRole = decodedToken.claims.stripeRole;
@@ -56,6 +56,13 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
                 --pdfChatMessage;
             }
         }
+        q = query(
+            collection(firestore, 'USERS', appId, 'JOINED_USERS'),
+            where('timeJoined', '>', oneMonthAgoTimestamp)
+        )
+        querySnapshot = await getDocs(q);
+        caseStudyAnalysis += (10 * querySnapshot.size);
+        pdfChat += (10 * querySnapshot.size);
         dispatch({
             type: "RETRIEVE_COMPLETED_PROCESSES_SUCCESS",
             caseStudyAnalysis,

@@ -28,6 +28,7 @@ import { EmailOutlined, Visibility, VisibilityOff, VisibilityOffOutlined, Visibi
 import GoogleIcon from '../icons/GoogleIcon';
 import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
+import InfoText from './InfoText';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -283,7 +284,6 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible, refe
 
   return (
     <Container maxWidth="xs" style={{ display: visible ? 'block' : 'none' }}>
-      {!!referrer && referrer}
       <Box className={classes.container}>
         <form onSubmit={handleSubmit}>
           <TextField
@@ -368,6 +368,12 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible, refe
         </Button>
         {modalOpen && <CustomDialog open={modalOpen} content={modalContent} title={modalTitle} setOpen={setModalOpen} onProceed={() => setModalOpen(false)} />}
       </Box>
+      {
+        !!referrer &&
+        <Box marginTop='20px'>
+          <InfoText isError={false} message={`Referred by: ${referrer}`} />
+        </Box>
+      }
       {
         user && user.isAnonymous &&
         <Box display='flex' justifyContent='center' alignItems='center'>

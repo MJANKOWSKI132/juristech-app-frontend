@@ -89,7 +89,6 @@ const InviteFriend: React.FC = () => {
             const joinedUserDocRefs = await getDocs(collection(firestore, 'USERS', appId, 'JOINED_USERS'));
             setJoinedUsers(joinedUserDocRefs.docs.map(doc => {
                 const docData = doc.data();
-                console.log(docData);
                 return {
                     id: doc.id,
                     email: docData.email,
@@ -134,6 +133,16 @@ const InviteFriend: React.FC = () => {
         } finally {
             setLoading(false);
         }
+    }
+
+    const handleCopy = () => {
+        const textArea = document.createElement('textarea');
+        textArea.value = `${window.location.origin}/app/register?referrer=${user!.email}`;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+        showSnackbar('Invite link copied to clipboard', 'success', false, 2000);
     }
 
     if (initialLoading) {
@@ -227,7 +236,7 @@ const InviteFriend: React.FC = () => {
                                     onClick={e => {
                                         e.preventDefault();
                                         e.stopPropagation();
-                                        showSnackbar('Invite link copied to clipboard', 'success', false, 2000);
+                                        handleCopy();
                                     }}
                                     InputProps={{
                                         readOnly: true,
@@ -238,8 +247,10 @@ const InviteFriend: React.FC = () => {
                                         },
                                         endAdornment: (
                                             <InputAdornment position="end">
-                                                <IconButton onClick={() => {
-                                                    showSnackbar('Invite link copied to clipboard', 'success', false, 2000);
+                                                <IconButton onClick={e => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    handleCopy()
                                                 }} edge="end">
                                                     <FileCopyOutlined />
                                                 </IconButton>
