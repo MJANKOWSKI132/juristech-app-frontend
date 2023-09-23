@@ -5,13 +5,19 @@ interface ICompletedProcessesState {
     pdfChat: number | null;
     pdfChatMessage: number | null;
     loading: boolean;
+    freeCaseStudyAnalysisAddOn: number;
+    freePdfChatAddOn: number;
+    freePdfChatMessageAddOn: number;
 }
 
 const initialState = {
     caseStudyAnalysis: null,
     pdfChat: null,
     pdfChatMessage: null,
-    loading: false
+    loading: false,
+    freeCaseStudyAnalysisAddOn: 10,
+    freePdfChatAddOn: 10,
+    freePdfChatMessageAddOn: 20
 } as ICompletedProcessesState;
 
 const completedProcessReducer = (state = initialState, action: Actions): ICompletedProcessesState => {
@@ -36,6 +42,24 @@ const completedProcessReducer = (state = initialState, action: Actions): IComple
                 ...state,
                 loading: false
             }
+        }
+        case 'RETRIEVE_FREE_ADD_ON_DATA': {
+            return {
+                ...state,
+                freePdfChatAddOn: action.pdfChat,
+                freePdfChatMessageAddOn: action.pdfChatMessage,
+                freeCaseStudyAnalysisAddOn: action.caseStudyAnalysis
+            }
+        }
+        case 'SET_COMPLETED_PROCESSES': {
+            const newState = { ...state };
+            if (action.caseStudyAnalysis)
+                newState.caseStudyAnalysis = action.caseStudyAnalysis;
+            if (action.pdfChat)
+                newState.pdfChat = action.pdfChat;
+            if (action.pdfChatMessage)
+                newState.pdfChatMessage = action.pdfChatMessage;
+            return newState;
         }
         default:
             return state;

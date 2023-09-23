@@ -28,6 +28,7 @@ import { getIdToken, getIdTokenResult } from 'firebase/auth';
 import { IUserLimit } from '../models/user-limit';
 import { useDispatch } from 'react-redux';
 import { retrieveCompletedProcesses } from '../actions/retrieve-completed-processes.action';
+import { Actions } from '../types';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -258,6 +259,12 @@ const PDFChat: React.FC = () => {
             })
             const newData = data as any;
             setMessages(prev => [...prev, {...newData, id: currentSelectedChat.id} as IChatMessage]);
+            if (!!pdfChatMessage && pdfChatMessage > 0) {
+                dispatch({
+                  type: 'SET_COMPLETED_PROCESSES',
+                  pdfChatMessage: pdfChatMessage - 1
+                } as Actions)
+            }
         } catch (error: any) {
             console.error(error);
             showSnackbar('An error occurred whilst regenerating the last response for this chat. Please try again later', 'error', false, 3000);
@@ -299,6 +306,12 @@ const PDFChat: React.FC = () => {
             setCurrentSelectedChat(newChatResponse as IChat)
             await setMessagesForChat(newChatResponse as IChat);
             setCurrentSelectedChatIndex(0)
+            if (!!pdfChat && pdfChat > 0) {
+                dispatch({
+                  type: 'SET_COMPLETED_PROCESSES',
+                  pdfChat: pdfChat - 1
+                } as Actions)
+            }
         } catch (error: any) {
             console.error(error);
             showSnackbar('An error occurred whilst creating the new chat. Please try again later', 'error', false, 3000);
@@ -488,6 +501,12 @@ const PDFChat: React.FC = () => {
                 ...newData,
                 chatId: currentSelectedChat.id
             } as IChatMessage]);
+            if (!!pdfChatMessage && pdfChatMessage > 0) {
+                dispatch({
+                  type: 'SET_COMPLETED_PROCESSES',
+                  pdfChatMessage: pdfChatMessage - 1
+                } as Actions)
+            }
         } catch (error: any) {
             console.error(error);
         } finally {
@@ -698,10 +717,11 @@ const PDFChat: React.FC = () => {
                                             justifyContent: 'flex-end'
                                         }}>
                                             <Box display='flex' justifyContent='space-between' width='100%' alignItems='center' padding='8px' minHeight='50px'>
-                                                <Box>
-                                                    <Typography style={{ fontSize: '1.5em', fontWeight: 'bold' }}>
-                                                        Chat
-                                                    </Typography>
+                                                <Box display='flex'>
+                                                    <InfoText 
+                                                        isError={pdfChatMessage === 0} 
+                                                        message={pdfChatMessage > 0 ? `${pdfChatMessage} message${pdfChatMessage > 1 ? 's' : ''} remaining this month` : (pdfChatMessage === 0 ? "You've reached your PDF Chat Message limit for the month" : "Unlimited messages remaining this month")} 
+                                                    />
                                                 </Box>
                                                 <Box display='flex' alignItems='center'>
                                                     <Tooltip title="Regenerate last response" onClick={async () => await regenerateLastResponse()}>

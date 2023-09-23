@@ -1,7 +1,7 @@
 import { Dispatch } from 'redux';
 import { Actions } from '../types';
 import { firestore } from '../firebase';
-import { Timestamp, collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { Timestamp, collection, doc, getDoc, getDocs, limit, query, where } from 'firebase/firestore';
 import { User, getIdTokenResult } from 'firebase/auth';
 import getAppID from '../utils/get-app-id';
 import { IUserLimit } from '../models/user-limit';
@@ -61,8 +61,35 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
             where('timeJoined', '>', oneMonthAgoTimestamp)
         )
         querySnapshot = await getDocs(q);
-        caseStudyAnalysis += (10 * querySnapshot.size);
-        pdfChat += (10 * querySnapshot.size);
+
+        const freeAddOnDocRef = await getDoc(doc(firestore, 'FREE_ADD_ONS', 'user_joined'));
+        if (!freeAddOnDocRef.exists()) 
+            throw new Error('Error, no Free Add On doc ref exists with ID: user_joined');
+        const freeAddOnDocData = freeAddOnDocRef.data()! as IUserLimit;
+
+        dispatch({
+            type: 'RETRIEVE_FREE_ADD_ON_DATA',
+            pdfChat: freeAddOnDocData.pdf_chat,
+            pdfChatMessage: freeAddOnDocData.pdf_chat_message,
+            caseStudyAnalysis: freeAddOnDocData.case_study_analysis
+        } as Actions)
+        
+        caseStudyAnalysis += (freeAddOnDocData.case_study_analysis * querySnapshot.size);
+        pdfChat += (freeAddOnDocData.pdf_chat * querySnapshot.size);
+        pdfChatMessage += (freeAddOnDocData.pdf_chat_message * querySnapshot.size);
+
+        q = query(
+            collection(firestore, 'USERS', appId, 'REFERRED_BY'),
+            where('referredDate', '>', oneMonthAgoTimestamp),
+            limit(1)
+        );
+        querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            caseStudyAnalysis += freeAddOnDocData.case_study_analysis;
+            pdfChat += freeAddOnDocData.pdf_chat;
+            pdfChatMessage += freeAddOnDocData.pdf_chat_message;
+        }
+
         dispatch({
             type: "RETRIEVE_COMPLETED_PROCESSES_SUCCESS",
             caseStudyAnalysis,

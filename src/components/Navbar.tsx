@@ -168,6 +168,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const [searchQueryBeingTyped, setSearchQueryBeingTyped] = useState(false);
 
   const { caseIdentifier: caseInProgressIdentifier } = useSelector((state: RootState) => state.caseStudyAnalysis);
+  const { caseStudyAnalysis } = useSelector((state: RootState) => state.completedProcesses);
   const dispatch = useDispatch();
 
   const inputRef = React.useRef(null);
@@ -401,6 +402,12 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     dispatch({
       type: 'FINISH_CASE_STUDY_ANALYSIS'
     } as Actions)
+    if (!!caseStudyAnalysis && caseStudyAnalysis > 0) {
+      dispatch({
+        type: 'SET_COMPLETED_PROCESSES',
+        caseStudyAnalysis: caseStudyAnalysis - 1
+      } as Actions)
+    }
     showSnackbar(payload.data.content, 'info', false, 10000);
   }
 
@@ -492,6 +499,12 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           dispatch({
             type: 'FINISH_CASE_STUDY_ANALYSIS'
           } as Actions)
+          if (!!caseStudyAnalysis && caseStudyAnalysis > 0) {
+            dispatch({
+              type: 'SET_COMPLETED_PROCESSES',
+              caseStudyAnalysis: caseStudyAnalysis - 1
+            } as Actions)
+          }
           return;
         }
         dispatch({

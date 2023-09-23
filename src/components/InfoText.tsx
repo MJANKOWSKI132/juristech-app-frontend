@@ -7,7 +7,6 @@ const useStyles = makeStyles((theme: Theme) => ({
   container: {
     display: 'flex',
     alignItems: 'center',
-    marginTop: '10px',
     justifyContent: 'center'
   },
   infoColor: {
