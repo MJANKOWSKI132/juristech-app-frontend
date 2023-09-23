@@ -160,7 +160,7 @@ const PDFChat: React.FC = () => {
     }
 
     const { darkMode } = useSelector((root: RootState) => root.theme);
-    const { pdfChat, pdfChatMessage } = useSelector((root: RootState) => root.completedProcesses);
+    const { pdfChat, pdfChatMessage, plusExpiryDate } = useSelector((root: RootState) => root.completedProcesses);
     const dispatch = useDispatch();
 
 
@@ -700,7 +700,7 @@ const PDFChat: React.FC = () => {
                                     infoNode={
                                         <InfoText 
                                             isError={pdfChat === 0 || pdfChatMessage === 0} 
-                                            message={(pdfChat > 0 && pdfChatMessage > 0) ? `${pdfChat} PDF Chat${pdfChat > 1 ? 's' : ''} remaining this month` : (pdfChat === 0 ? "You've reached your PDF Chat limit for the month" : (pdfChatMessage === 0 ? "You have reached your PDF chat message limit for this month" : "Unlimited PDF Chats remaining this month"))} 
+                                            message={(pdfChat > 0 && pdfChatMessage > 0) ? `${pdfChat} PDF Chat${pdfChat > 1 ? 's' : ''} remaining ${!!plusExpiryDate ? `until ${plusExpiryDate}` : 'this month'}` : (pdfChat === 0 ? "You've reached your PDF Chat limit for the month" : (pdfChatMessage === 0 ? "You have reached your PDF chat message limit for this month" : `Unlimited PDF Chats remaining ${!!plusExpiryDate ? `until ${plusExpiryDate}` : 'this month'}`))} 
                                         />
                                     } 
                                     paddingHorizontal='15vw' 
@@ -728,7 +728,7 @@ const PDFChat: React.FC = () => {
                                                 <Box display='flex'>
                                                     <InfoText 
                                                         isError={pdfChatMessage === 0} 
-                                                        message={pdfChatMessage > 0 ? `${pdfChatMessage} message${pdfChatMessage > 1 ? 's' : ''} remaining this month` : (pdfChatMessage === 0 ? "You've reached your PDF Chat Message limit for the month" : "Unlimited messages remaining this month")} 
+                                                        message={pdfChatMessage > 0 ? `${pdfChatMessage} message${pdfChatMessage > 1 ? 's' : ''} remaining ${!!plusExpiryDate ? `until ${plusExpiryDate}` : 'this month'}h` : (pdfChatMessage === 0 ? "You've reached your PDF Chat Message limit for the month" : `Unlimited messages remaining ${!!plusExpiryDate ? `until ${plusExpiryDate}` : 'this month'}`)} 
                                                     />
                                                 </Box>
                                                 <Box display='flex' alignItems='center'>

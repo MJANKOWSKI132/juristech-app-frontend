@@ -25,7 +25,6 @@ import { AddCustomPromptSuccess } from "./add-custom-prompt-success.type";
 import { RetrieveCompletedProcessesInitiate } from "./retrieve-completed-processes-initiate.type";
 import { RetrieveCompletedProcessesError } from "./retrieve-completed-processes-error.type";
 import { RetrieveCompletedProcessesSuccess } from "./retrieve-completed-processes-success.type";
-import { RetrieveFreeAddOnData } from "./retrieve-free-add-on-data.type";
 import { SetCompletedProcesses } from "./set-completed-processes.type";
 
 export type Actions = StartExtractFileInformation
@@ -55,5 +54,4 @@ export type Actions = StartExtractFileInformation
     | RetrieveCompletedProcessesInitiate
     | RetrieveCompletedProcessesError
     | RetrieveCompletedProcessesSuccess
-    | RetrieveFreeAddOnData
     | SetCompletedProcesses;

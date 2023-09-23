@@ -5,9 +5,8 @@ interface ICompletedProcessesState {
     pdfChat: number | null;
     pdfChatMessage: number | null;
     loading: boolean;
-    freeCaseStudyAnalysisAddOn: number;
-    freePdfChatAddOn: number;
-    freePdfChatMessageAddOn: number;
+    isPlusUser: boolean;
+    plusExpiryDate?: string;
 }
 
 const initialState = {
@@ -15,21 +14,28 @@ const initialState = {
     pdfChat: null,
     pdfChatMessage: null,
     loading: false,
-    freeCaseStudyAnalysisAddOn: 10,
-    freePdfChatAddOn: 10,
-    freePdfChatMessageAddOn: 20
+    isPlusUser: false
 } as ICompletedProcessesState;
 
 const completedProcessReducer = (state = initialState, action: Actions): ICompletedProcessesState => {
     switch (action.type) {
         case "RETRIEVE_COMPLETED_PROCESSES_SUCCESS": {
-            return {
+            const newState = {
                 ...state,
                 caseStudyAnalysis: action.caseStudyAnalysis,
                 pdfChat: action.pdfChat,
                 pdfChatMessage: action.pdfChatMessage,
-                loading: false
+                loading: false,
+                isPlusUser: action.plusUser
+            };
+            if (!!action.plusExpiryDate) {
+                newState.plusExpiryDate = action.plusExpiryDate.toLocaleString('en-US', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: '2-digit'
+                })
             }
+            return newState;
         }
         case 'RETRIEVE_COMPLETED_PROCESSES_INITIATE': {
             return {
@@ -43,21 +49,13 @@ const completedProcessReducer = (state = initialState, action: Actions): IComple
                 loading: false
             }
         }
-        case 'RETRIEVE_FREE_ADD_ON_DATA': {
-            return {
-                ...state,
-                freePdfChatAddOn: action.pdfChat,
-                freePdfChatMessageAddOn: action.pdfChatMessage,
-                freeCaseStudyAnalysisAddOn: action.caseStudyAnalysis
-            }
-        }
         case 'SET_COMPLETED_PROCESSES': {
             const newState = { ...state };
-            if (action.caseStudyAnalysis)
+            if (action.caseStudyAnalysis && newState.caseStudyAnalysis !== -1)
                 newState.caseStudyAnalysis = action.caseStudyAnalysis;
-            if (action.pdfChat)
+            if (action.pdfChat && newState.pdfChat !== -1)
                 newState.pdfChat = action.pdfChat;
-            if (action.pdfChatMessage)
+            if (action.pdfChatMessage && newState.pdfChatMessage !== -1)
                 newState.pdfChatMessage = action.pdfChatMessage;
             return newState;
         }

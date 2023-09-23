@@ -1,11 +1,38 @@
 import { Dispatch } from 'redux';
 import { Actions } from '../types';
 import { firestore } from '../firebase';
-import { Timestamp, collection, doc, getDoc, getDocs, limit, query, where } from 'firebase/firestore';
+import { Timestamp, collection, doc, getDoc, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
 import { User, getIdTokenResult } from 'firebase/auth';
 import getAppID from '../utils/get-app-id';
 import { IUserLimit } from '../models/user-limit';
 import showSnackbar from '../utils/show-snackbar';
+
+const areDatesWithinAWeekInSeconds = (date1: Date, date2: Date) => {
+    const diffSeconds = Math.abs((date1.getTime() - date2.getTime()) / 1000);
+    const secondsInAWeek = 7 * 24 * 60 * 60;
+    return diffSeconds <= secondsInAWeek;
+}
+
+const addWeeksToDate = (date: Date, numWeeks = 1) => new Date(date.getTime() + numWeeks * (7 * 24 * 60 * 60 * 1000));
+
+const insertDate = (dates: Date[], date: Date) => {
+    let left = 0;
+    let right = dates.length - 1;
+
+    while (left <= right) {
+      const mid = Math.floor((left + right) / 2);
+      if (dates[mid] < date) {
+        left = mid + 1;
+      } else if (dates[mid] > date) {
+        right = mid - 1;
+      } else {
+        break;
+      }
+    }
+
+    dates.splice(left, 0, date);
+    return dates;
+}
 
 export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispatch<Actions>) => {
     try {
@@ -14,34 +41,89 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
         } as Actions)
         const appId = await getAppID(user);
 
-        const startOfMonth = new Date();
-        startOfMonth.setDate(1);
-        startOfMonth.setHours(0, 0, 0, 0);
-        const startOfMonthTimestamp = Timestamp.fromDate(startOfMonth);
-        
-        let q = query(
-            collection(firestore, 'USERS', appId, 'COMPLETED_PROCESSES'),
-            where('timeFinished', '>', startOfMonthTimestamp),
-            where('status', '==', 'COMPLETED')
-        );
-        let querySnapshot = await getDocs(q);
-
         const decodedToken = await getIdTokenResult(user, true);
         const stripeRole = decodedToken.claims.stripeRole;
 
         let userLimitDoc: IUserLimit | null = null;
 
-        if (stripeRole !== 'plus') {
-            const freePlanDocRef = await getDoc(doc(firestore, 'USER_LIMITS', 'free'));
-            if (!freePlanDocRef.exists())
-                throw new Error("No USER_LIMITS doc exists with ID: 'free'");
-            userLimitDoc = freePlanDocRef.data()! as IUserLimit;
-        } else {
-            const plusPlanDocRef = await getDoc(doc(firestore, 'USER_LIMITS', 'plus'));
-            if (!plusPlanDocRef.exists())
-                throw new Error("No USER_LIMITS doc exists with ID: 'plus'");
-            userLimitDoc = plusPlanDocRef.data()! as IUserLimit;
+        const isPlusUser = stripeRole === 'plus';
+        if (isPlusUser) {
+            dispatch({
+                type: "RETRIEVE_COMPLETED_PROCESSES_SUCCESS",
+                caseStudyAnalysis: -1,
+                pdfChat: -1,
+                pdfChatMessage: -1,
+                plusUser: true
+            } as Actions)
+            return;
         }
+
+        let q = query(
+            collection(firestore, 'USERS', appId, 'REFERRED_BY'),
+            limit(1)
+        );
+        let querySnapshot = await getDocs(q);
+        if (querySnapshot.empty)
+            return;
+        const referralDoc = querySnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }))[0] as any;
+    
+        let dates = [] as Date[];
+        const referredDate = (referralDoc.referredDate as Timestamp).toDate();
+        dates.push(referredDate);
+
+        q = query(
+            collection(firestore, 'USERS', appId, 'JOINED_USERS'),
+            orderBy('timeJoined', 'asc')
+        )
+        querySnapshot = await getDocs(q);
+        for (const dateTimestamp of querySnapshot.docs.map(doc => doc.data().timeJoined))
+            insertDate(dates, (dateTimestamp as Timestamp).toDate());
+        let newPlusDateExpiry = new Date();
+        if (dates.length === 1) {
+            newPlusDateExpiry = addWeeksToDate(dates[0]);
+        } else {
+            newPlusDateExpiry = addWeeksToDate(dates[0]);
+            for (let i = 1; i < dates.length; ++i) {
+                const currDate = dates[i];
+                if (areDatesWithinAWeekInSeconds(currDate, newPlusDateExpiry)) {
+                    newPlusDateExpiry = addWeeksToDate(newPlusDateExpiry);
+                } else {
+                    newPlusDateExpiry = addWeeksToDate(currDate);
+                }
+            }
+        }
+        const now = new Date();
+        if (newPlusDateExpiry.getTime() - now.getTime() > 0) {
+            dispatch({
+                type: "RETRIEVE_COMPLETED_PROCESSES_SUCCESS",
+                caseStudyAnalysis: -1,
+                pdfChat: -1,
+                pdfChatMessage: -1,
+                plusUser: false,
+                plusExpiryDate: newPlusDateExpiry
+            } as Actions)
+            return;
+        }
+
+        const freePlanDocRef = await getDoc(doc(firestore, 'USER_LIMITS', 'free'));
+        if (!freePlanDocRef.exists())
+            throw new Error("No USER_LIMITS doc exists with ID: 'free'");
+        userLimitDoc = freePlanDocRef.data()! as IUserLimit;
+
+        const startOfMonth = new Date();
+        startOfMonth.setDate(1);
+        startOfMonth.setHours(0, 0, 0, 0);
+        const startOfMonthTimestamp = Timestamp.fromDate(startOfMonth);
+        
+        q = query(
+            collection(firestore, 'USERS', appId, 'COMPLETED_PROCESSES'),
+            where('timeFinished', '>', startOfMonthTimestamp),
+            where('status', '==', 'COMPLETED')
+        );
+        querySnapshot = await getDocs(q);
 
         let caseStudyAnalysis = userLimitDoc.case_study_analysis;
         let pdfChat = userLimitDoc.pdf_chat;
@@ -57,51 +139,13 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
                 --pdfChatMessage;
             }
         }
-        q = query(
-            collection(firestore, 'USERS', appId, 'JOINED_USERS'),
-            where('timeJoined', '>', startOfMonthTimestamp)
-        )
-        querySnapshot = await getDocs(q);
-
-        const freeAddOnDocRef = await getDoc(doc(firestore, 'FREE_ADD_ONS', 'user_joined'));
-        if (!freeAddOnDocRef.exists()) 
-            throw new Error('Error, no Free Add On doc ref exists with ID: user_joined');
-        const freeAddOnDocData = freeAddOnDocRef.data()! as IUserLimit;
-
-        dispatch({
-            type: 'RETRIEVE_FREE_ADD_ON_DATA',
-            pdfChat: freeAddOnDocData.pdf_chat,
-            pdfChatMessage: freeAddOnDocData.pdf_chat_message,
-            caseStudyAnalysis: freeAddOnDocData.case_study_analysis
-        } as Actions)
-        
-        if (caseStudyAnalysis !== -1)
-            caseStudyAnalysis += (freeAddOnDocData.case_study_analysis * querySnapshot.size);
-        if (pdfChat !== -1)
-            pdfChat += (freeAddOnDocData.pdf_chat * querySnapshot.size);
-        if (pdfChatMessage !== -1)
-            pdfChatMessage += (freeAddOnDocData.pdf_chat_message * querySnapshot.size);
-
-        q = query(
-            collection(firestore, 'USERS', appId, 'REFERRED_BY'),
-            where('referredDate', '>', startOfMonthTimestamp),
-            limit(1)
-        );
-        querySnapshot = await getDocs(q);
-        if (!querySnapshot.empty) {
-            if (caseStudyAnalysis !== -1)
-                caseStudyAnalysis += freeAddOnDocData.case_study_analysis;
-            if (pdfChat !== -1)
-                pdfChat += freeAddOnDocData.pdf_chat;
-            if (pdfChatMessage !== -1)
-                pdfChatMessage += freeAddOnDocData.pdf_chat_message;
-        }
 
         dispatch({
             type: "RETRIEVE_COMPLETED_PROCESSES_SUCCESS",
             caseStudyAnalysis,
             pdfChat,
-            pdfChatMessage
+            pdfChatMessage,
+            plusUser: false
         } as Actions)
     } catch (error: any) {
         console.error(error);

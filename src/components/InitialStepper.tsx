@@ -149,7 +149,8 @@ const InitialStepper = () => {
 
   const {
     caseStudyAnalysis: caseStudyAnalysisLeft,
-    loading: completedProcessesLoading
+    loading: completedProcessesLoading,
+    plusExpiryDate
   } = useSelector((state: RootState) => state.completedProcesses)
 
   const { 
@@ -546,7 +547,7 @@ const InitialStepper = () => {
           infoNode={
             <InfoText 
               isError={caseStudyAnalysisLeft === 0} 
-              message={caseStudyAnalysisLeft > 0 ? `${caseStudyAnalysisLeft} ${caseStudyAnalysisLeft > 1 ? 'Case study analyses' : ''} remaining this month` : (caseStudyAnalysisLeft === 0 ? "You've reached your PDF Chat limit for the month" : "Unlimited Case Study Analyses remaining this month")} 
+              message={caseStudyAnalysisLeft > 0 ? `${caseStudyAnalysisLeft} ${caseStudyAnalysisLeft > 1 ? 'Case study analyses' : ''} remaining ${!!plusExpiryDate ? `until ${plusExpiryDate}` : 'this month'}` : (caseStudyAnalysisLeft === 0 ? "You've reached your PDF Chat limit for the month" : `Unlimited Case Study Analyses remaining ${!!plusExpiryDate ? `until ${plusExpiryDate}` : 'this month'}`)} 
             />
           } 
           setFile={setFile} dropFileText='Drag and drop case to start process' 

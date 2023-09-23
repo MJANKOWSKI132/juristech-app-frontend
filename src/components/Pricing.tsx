@@ -10,6 +10,7 @@ import { IProduct } from '../models/product';
 import { IPrice } from '../models/price';
 import { ISubscription } from '../models/subscription';
 import { IUserLimit } from '../models/user-limit';
+import ConditionalTooltip from './ConditionalTooltip';
 
 const Pricing: React.FC = () => {
     const [products, setProducts] = useState<IProduct[]>([]);
@@ -184,7 +185,7 @@ const Pricing: React.FC = () => {
                             }
                             const isSubscribed = !!subscription && product.name.toLowerCase().includes(subscription.role);
                             return (
-                                <Tooltip title="Navigate to payment">
+                                <ConditionalTooltip condition={!isSubscribed} title="Navigate to payment">
                                     <Box width='50%' onClick={_ => {
                                         if (!isSubscribed)
                                             loadCheckout(product.price.id);
@@ -199,7 +200,7 @@ const Pricing: React.FC = () => {
                                             planDetailsList={planDetailsList}
                                         />
                                     </Box>
-                                </Tooltip>
+                                </ConditionalTooltip>
                             )
                         })
                     }

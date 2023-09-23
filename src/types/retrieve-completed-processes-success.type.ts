@@ -3,4 +3,6 @@ export interface RetrieveCompletedProcessesSuccess {
     caseStudyAnalysis: number;
     pdfChat: number;
     pdfChatMessage: number;
+    plusUser: boolean;
+    plusExpiryDate?: Date;
 }

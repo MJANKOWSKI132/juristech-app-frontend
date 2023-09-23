@@ -62,7 +62,6 @@ const InviteFriend: React.FC = () => {
     const classes = useStyles();
     
     const { darkMode } = useSelector((state: RootState) => state.theme);
-    const { freePdfChatAddOn, freePdfChatMessageAddOn, freeCaseStudyAnalysisAddOn } = useSelector((state: RootState) => state.completedProcesses)
     const { user } = useAuth();
 
     const [referredUsers, setReferredUsers] = useState<IReferredUser[]>([]);

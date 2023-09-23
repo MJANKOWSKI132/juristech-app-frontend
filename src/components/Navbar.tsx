@@ -177,7 +177,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const isMenuOpen = Boolean(anchorEl);
   const isMobileMenuOpen = Boolean(mobileMoreAnchorEl);
 
-  const { user } = useAuth();
+  const { user, setInitialising } = useAuth();
 
   const debouncedSearch = useCallback(
     debounce((query) => {
@@ -528,7 +528,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
   const handleManageBillingClick = async () => {
     if (!user)
       return;
-    console.log("here")
+    setInitialising(true);
     try {
       const authToken = await user.getIdToken(false);
       const { result } = await fetch('https://australia-southeast1-case-study-app-7dbed.cloudfunctions.net/ext-firestore-stripe-payments-createPortalLink', {
@@ -548,6 +548,8 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     } catch (error: any) {
       console.error(error);
       showSnackbar('An error occurred whilst navigating to the billing manager. Please try again later', 'error', false, 3000);
+    } finally {
+      setInitialising(false);
     }
   }
 
