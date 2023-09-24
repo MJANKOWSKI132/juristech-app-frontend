@@ -7,13 +7,16 @@ import type { ToolbarSlot, TransformToolbarSlot } from '@react-pdf-viewer/toolba
 import { thumbnailPlugin } from '@react-pdf-viewer/thumbnail';
 import '../index.css';
 import useReadingIndicatorPlugin from './readingIndicatorPlugin';
+import JumpToPagePlugin from './JumpToPagePlugin';
 
 interface PDFChatPDFViewerProps {
     file: File;
+    goToPage: number;
 }
 
 const PDFChatPDFViewer: React.FC<PDFChatPDFViewerProps> = ({ 
-    file
+    file,
+    goToPage
 }) => {
     const [fileArray, setFileArray] = useState<Uint8Array | null>(null);
 
@@ -29,6 +32,11 @@ const PDFChatPDFViewer: React.FC<PDFChatPDFViewerProps> = ({
         loadPDFFile(file);
     }, [file])
     
+    useEffect(() => {
+        if (goToPage === -1)
+            return;
+        jumpToPage(goToPage);
+    }, [goToPage])
 
     const transform: TransformToolbarSlot = (slot: ToolbarSlot) => ({
         ...slot,
@@ -73,6 +81,9 @@ const PDFChatPDFViewer: React.FC<PDFChatPDFViewerProps> = ({
     const { renderDefaultToolbar } = defaultLayoutPluginInstance.toolbarPluginInstance;
     const thumbnailPluginInstance = thumbnailPlugin();
 
+    const jumpToPagePluginInstance = JumpToPagePlugin();
+    const { jumpToPage } = jumpToPagePluginInstance;
+
     return (
         <div style={{width: '100%', height: '100%', overflowY: 'hidden'}}>
             {
@@ -93,7 +104,7 @@ const PDFChatPDFViewer: React.FC<PDFChatPDFViewerProps> = ({
                         >
                             <Viewer
                                 fileUrl={fileArray!}
-                                plugins={[thumbnailPluginInstance, defaultLayoutPluginInstance, readingIndicatorPluginInstance]}
+                                plugins={[thumbnailPluginInstance, defaultLayoutPluginInstance, readingIndicatorPluginInstance, jumpToPagePluginInstance]}
                                 defaultScale={SpecialZoomLevel.PageFit}
                             />
                         </div>

@@ -63,49 +63,47 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
             limit(1)
         );
         let querySnapshot = await getDocs(q);
-        if (querySnapshot.empty)
-            return;
-        const referralDoc = querySnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
-        }))[0] as any;
-    
         let dates = [] as Date[];
-        const referredDate = (referralDoc.referredDate as Timestamp).toDate();
-        dates.push(referredDate);
+        if (!querySnapshot.empty) {
+            const referredDate = querySnapshot.docs.map(doc => doc.data()!.referredDate as Timestamp).map(ts => ts.toDate())[0] as any;
+            dates.push(referredDate)
+        }
 
         q = query(
             collection(firestore, 'USERS', appId, 'JOINED_USERS'),
             orderBy('timeJoined', 'asc')
         )
         querySnapshot = await getDocs(q);
-        for (const dateTimestamp of querySnapshot.docs.map(doc => doc.data().timeJoined))
-            insertDate(dates, (dateTimestamp as Timestamp).toDate());
-        let newPlusDateExpiry = new Date();
-        if (dates.length === 1) {
-            newPlusDateExpiry = addWeeksToDate(dates[0]);
-        } else {
-            newPlusDateExpiry = addWeeksToDate(dates[0]);
-            for (let i = 1; i < dates.length; ++i) {
-                const currDate = dates[i];
-                if (areDatesWithinAWeekInSeconds(currDate, newPlusDateExpiry)) {
-                    newPlusDateExpiry = addWeeksToDate(newPlusDateExpiry);
-                } else {
-                    newPlusDateExpiry = addWeeksToDate(currDate);
+        for (const date of querySnapshot.docs.map(doc => doc.data().timeJoined as Timestamp).map(ts => ts.toDate()))
+            insertDate(dates, date);
+
+        if (dates.length > 0) {
+            let newPlusDateExpiry = new Date();
+            if (dates.length === 1) {
+                newPlusDateExpiry = addWeeksToDate(dates[0]);
+            } else {
+                newPlusDateExpiry = addWeeksToDate(dates[0]);
+                for (let i = 1; i < dates.length; ++i) {
+                    const currDate = dates[i];
+                    if (areDatesWithinAWeekInSeconds(currDate, newPlusDateExpiry)) {
+                        newPlusDateExpiry = addWeeksToDate(newPlusDateExpiry);
+                    } else {
+                        newPlusDateExpiry = addWeeksToDate(currDate);
+                    }
                 }
             }
-        }
-        const now = new Date();
-        if (newPlusDateExpiry.getTime() - now.getTime() > 0) {
-            dispatch({
-                type: "RETRIEVE_COMPLETED_PROCESSES_SUCCESS",
-                caseStudyAnalysis: -1,
-                pdfChat: -1,
-                pdfChatMessage: -1,
-                plusUser: false,
-                plusExpiryDate: newPlusDateExpiry
-            } as Actions)
-            return;
+            const now = new Date();
+            if (newPlusDateExpiry.getTime() - now.getTime() > 0) {
+                dispatch({
+                    type: "RETRIEVE_COMPLETED_PROCESSES_SUCCESS",
+                    caseStudyAnalysis: -1,
+                    pdfChat: -1,
+                    pdfChatMessage: -1,
+                    plusUser: false,
+                    plusExpiryDate: newPlusDateExpiry
+                } as Actions)
+                return;
+            }
         }
 
         const freePlanDocRef = await getDoc(doc(firestore, 'USER_LIMITS', 'free'));

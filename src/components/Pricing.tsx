@@ -50,7 +50,7 @@ const Pricing: React.FC = () => {
                     return;
                 }
                 if (sessionId) {
-                    const stripe = await loadStripe("pk_test_51Nmb5xBvRSP6G8r60Og62KET4xXlRGNkUDnXA2I5ddzb4nVkbC6AwGpxpHFbJvd2NUPst7oJ7uxo6ybLlczUFgap00sXFplLWW");
+                    const stripe = await loadStripe("pk_live_51Nmb5xBvRSP6G8r61LtUVCpY6h9qHdsMxY27CxHlGBa6lC0rxyknHTjWeuZPxFPpDwGoNveofUIovEZrwKpr88ho00l9zo3vcf");
                     
                     if (!stripe) {
                         throw new Error('Failed to load stripe checkout');
@@ -125,7 +125,6 @@ const Pricing: React.FC = () => {
             newFreePlansDetailList.push(`${freePlanDocData.case_study_analysis === -1 ? 'Unlimited' : freePlanDocData.case_study_analysis} Case Study Analyses per month`);
             newFreePlansDetailList.push(`${freePlanDocData.pdf_chat === -1 ? 'Unlimited' : freePlanDocData.pdf_chat} PDF Chats per month`);
             newFreePlansDetailList.push(`${freePlanDocData.pdf_chat_message === -1 ? 'Unlimited' : freePlanDocData.pdf_chat_message} PDF Chat Messages per month`)
-            console.log(newFreePlansDetailList)
             setFreePlansDetailList(newFreePlansDetailList);
         } catch (error: any) {
             console.error(error);

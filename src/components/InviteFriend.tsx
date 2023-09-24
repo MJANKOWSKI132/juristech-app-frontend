@@ -120,10 +120,11 @@ const InviteFriend: React.FC = () => {
                 referredEmail
             });
             const returnedData = data as any;
+            console.log(returnedData);
             setReferredUsers([...referredUsers, {
                 id: returnedData.id,
                 email: returnedData.email,
-                timeStr: formatDate((returnedData.timeReferred as Timestamp).toDate())
+                timeStr: formatDate(returnedData.timeReferred)
             }])
             showSnackbar(`Successfully referred ${origValue}`, 'success', false, 3000);
             setReferredEmail('');

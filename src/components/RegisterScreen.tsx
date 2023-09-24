@@ -29,6 +29,7 @@ import GoogleIcon from '../icons/GoogleIcon';
 import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
 import InfoText from './InfoText';
+import showSnackbar from '../utils/show-snackbar';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -183,9 +184,14 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible, refe
         const newUserDocRef = doc(firestore, 'USERS', userCredentials.user.uid);
         await setDoc(newUserDocRef, newUser);
         if (!!referrer) {
-          await httpsCallable(functions, 'completeReferral')({
-            referrerEmail: referrer
-          })
+          try {
+            await httpsCallable(functions, 'completeReferral')({
+              referrerEmail: referrer
+            })
+          } catch (e: any) {
+            console.error(e);
+            showSnackbar('An error occurred whilst completing the referral', 'error', false, 3000);
+          }
         }
         onSubmit();
     } catch (error: any) {
@@ -262,9 +268,14 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible, refe
       }
       await setDoc(newUserDocRef, newUser);
       if (!!referrer) {
-        await httpsCallable(functions, 'completeReferral')({
-          referrerEmail: referrer
-        })
+        try {
+          await httpsCallable(functions, 'completeReferral')({
+            referrerEmail: referrer
+          })
+        } catch (e: any) {
+          console.error(e);
+          showSnackbar('An error occurred whilst completing the referral', 'error', false, 3000);
+        }
       }
       setUser(userCredential.user);
       setInitialising(false);

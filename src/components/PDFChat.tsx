@@ -1,4 +1,4 @@
-import { Backdrop, Box, Button, CircularProgress, Grid, IconButton, LinearProgress, List, ListItem, ListItemIcon, ListItemText, TextField, Theme, Tooltip, Typography, createStyles, darken, fade, lighten, makeStyles } from '@material-ui/core';
+import { Avatar, Backdrop, Badge, Box, Button, CircularProgress, Grid, IconButton, LinearProgress, List, ListItem, ListItemIcon, ListItemText, TextField, Theme, Tooltip, Typography, createStyles, darken, fade, lighten, makeStyles } from '@material-ui/core';
 import React, { useState, useEffect, useRef } from 'react'
 import Upload from './Upload';
 import { AddOutlined, DeleteOutlineOutlined, EditOutlined, InfoOutlined, QuestionAnswerOutlined, RedoOutlined, RotateLeftOutlined, ScreenShareOutlined, SendOutlined } from '@material-ui/icons';
@@ -29,6 +29,7 @@ import { IUserLimit } from '../models/user-limit';
 import { useDispatch } from 'react-redux';
 import { retrieveCompletedProcesses } from '../actions/retrieve-completed-processes.action';
 import { Actions } from '../types';
+import deepPurple from '@material-ui/core/colors/deepPurple';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -55,12 +56,23 @@ const useStyles = makeStyles((theme: Theme) =>
     backdrop: {
         zIndex: theme.zIndex.drawer + 1,
         color: '#fff',
+    },
+    pageBadge: {
+        cursor: 'pointer',
+        opacity: 1,
+        '&:hover': {
+            opacity: 0.7,
+            transition: '0.3s'
+        },
+        marginLeft: '15px',
+        marginRight: '15px'
     }
   }),
 );
 
 const PDFChat: React.FC = () => {
     const [currentSelectedChatIndex, setCurrentSelectedChatIndex] = useState(-1);
+    const [goToPage, setGoToPage] = useState(-1);
     const classes = useStyles();
     const [chatHistory, setChatHistory] = useState<IChat[]>([]);
     const [userTypedMessage, setUserTypedMessage] = useState('');
@@ -713,7 +725,7 @@ const PDFChat: React.FC = () => {
                             !initialisingChat && currentPDFFile &&
                             <Grid container>
                                 <Grid item xs={7}>
-                                    <PDFChatPDFViewer file={currentPDFFile!} />
+                                    <PDFChatPDFViewer file={currentPDFFile!} goToPage={goToPage} />
                                 </Grid>
                                 <Grid item xs={5}>
                                     <Box display='flex' width='100%' height='calc(100vh - 64px)' flexDirection='column'>
@@ -780,19 +792,65 @@ const PDFChat: React.FC = () => {
                                                                 >
                                                                     {
                                                                         messageSplit.map((txt, idx) => {
-                                                                            if (chatMessage.role === 'assistant' && txt.endsWith('?')) {
-                                                                                return (
-                                                                                    <React.Fragment key={idx}>
-                                                                                        <Box display='flex'>
-                                                                                            <Tooltip title={pdfChatMessage === 0 ? 'PDF Chat Message limit reached' : 'Ask question'}>
-                                                                                                <SendOutlined style={{cursor: pdfChatMessage === 0 ? 'default' : 'pointer', marginRight: '10px' }} onClick={async e => {
-                                                                                                    await sendMessage(txt.replace(/\d+\./g, ""))
-                                                                                                }} className={classes.sendIcon} />
-                                                                                            </Tooltip>
-                                                                                            <Typography style={{ whiteSpace: 'pre-wrap'}}>{txt.replace(/\d+\./g, "")}</Typography>
-                                                                                        </Box>
-                                                                                    </React.Fragment>
-                                                                                )  
+                                                                            txt = txt.trim();
+                                                                            if (chatMessage.role === 'assistant') {
+                                                                                if (txt.endsWith('?'))
+                                                                                    txt = txt.replace(/\d+\./g, "");
+    
+                                                                                const txtSplitBySpace = txt.split(/\s+/g);
+                                                                                const pageIndices = {} as Record<number, number[]>;
+                                                                                for (let i = 0; i < txtSplitBySpace.length; ++i) {
+                                                                                    const word = txtSplitBySpace[i];
+                                                                                    if (!word.startsWith('[') || !word.endsWith(']'))
+                                                                                        continue;
+                                                                                    const pages = word.substring(1, word.length - 1).split(/(,)|(,\s)+/g).map(pageStr => Number(pageStr.replace("P", "")));
+                                                                                    pageIndices[i] = pages;
+                                                                                }
+                                                                                
+                                                                                if (txt.endsWith('?')) {
+                                                                                    return (
+                                                                                        <React.Fragment key={idx}>
+                                                                                            <Box display='flex'>
+                                                                                                <Tooltip title={pdfChatMessage === 0 ? 'PDF Chat Message limit reached' : 'Ask question'}>
+                                                                                                    <SendOutlined style={{cursor: pdfChatMessage === 0 ? 'default' : 'pointer', marginRight: '10px' }} onClick={async e => {
+                                                                                                        await sendMessage(txt.replace(/\d+\./g, ""))
+                                                                                                    }} className={classes.sendIcon} />
+                                                                                                </Tooltip>
+                                                                                                <Typography style={{ whiteSpace: 'pre-wrap'}}>
+                                                                                                    {txtSplitBySpace.map((elem, i) => {
+                                                                                                        if (!!pageIndices[i]) {
+                                                                                                            return pageIndices[i].map(pageNum => {
+                                                                                                                return <Tooltip key={`${idx}-elem-with-page-${i}`} title={`Go to Page ${pageNum}`}><Badge onClick={() => {
+                                                                                                                    setGoToPage(pageNum - 1);
+                                                                                                                    setTimeout(() => setGoToPage(-1), 100);
+                                                                                                                }} className={classes.pageBadge} badgeContent={pageNum} color="primary" /></Tooltip>
+                                                                                                            })
+                                                                                                        } else {
+                                                                                                            return <React.Fragment key={`${idx}-elem-no-page-${i}`}>{elem} </React.Fragment>;
+                                                                                                        }
+                                                                                                    })}
+                                                                                                </Typography>
+                                                                                            </Box>
+                                                                                        </React.Fragment>
+                                                                                    )  
+                                                                                } else {
+                                                                                    return (
+                                                                                        <Typography key={idx} style={{ whiteSpace: 'pre-wrap'}}>
+                                                                                            {txtSplitBySpace.map((elem, i) => {
+                                                                                                if (!!pageIndices[i]) {
+                                                                                                    return pageIndices[i].map(pageNum => {
+                                                                                                        return <Tooltip key={`${idx}-elem-with-page-${i}`} title={`Go to Page ${pageNum}`}><Badge onClick={() => {
+                                                                                                            setGoToPage(pageNum - 1);
+                                                                                                            setTimeout(() => setGoToPage(-1), 100);
+                                                                                                        }} className={classes.pageBadge} badgeContent={pageNum} color="primary" /></Tooltip>
+                                                                                                    })
+                                                                                                } else {
+                                                                                                    return <React.Fragment key={`${idx}-elem-no-page-${i}`}>{elem} </React.Fragment>;
+                                                                                                }
+                                                                                            })}
+                                                                                        </Typography>
+                                                                                    )  
+                                                                                }
                                                                             }
                                                                             if (idx === messageSplit.length - 1) {
                                                                                 return (
