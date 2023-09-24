@@ -158,7 +158,7 @@ const AnalysisHistory = () => {
                 setExpandedNodes(prev => ['-1', `${matchingMainJobIndex}`])
             } else {
                 setSelectedAnswer(mainJobs[matchingMainJobIndex].customResults[customResultIndex].parsedContent)
-                setSelectedAnswerTitle(`Answer to: ${mainJobs[matchingMainJobIndex]!.customResults![customResultIndex].prompt.replace(VERBOSE_TEXT, '')}`)
+                setSelectedAnswerTitle(`Answer to: ${mainJobs[matchingMainJobIndex]!.customResults![customResultIndex].prompt.replaceAll(VERBOSE_TEXT, '')}`)
                 setExpandedNodes(prev => ['-1', `${matchingMainJobIndex}`])
                 setSelectedNodes([`${matchingMainJobIndex}-${customResultIndex + 1}`])
             }
@@ -289,7 +289,7 @@ const AnalysisHistory = () => {
             return;
         }
         setSelectedNodes([`${jobIdx}-${customAnswerIdx}`])
-        setSelectedAnswerTitle(`Answer to: ${history[jobIdx]!.customResults![customAnswerIdx - 1].prompt.replace(VERBOSE_TEXT, '')}`)
+        setSelectedAnswerTitle(`Answer to: ${history[jobIdx]!.customResults![customAnswerIdx - 1].prompt.replaceAll(VERBOSE_TEXT, '')}`)
         setSelectedAnswer(history[jobIdx]!.customResults![customAnswerIdx - 1].parsedContent)
         setQueryParams({
             'customAnswerId': history[jobIdx]!.customResults![customAnswerIdx - 1].id
@@ -427,7 +427,7 @@ const AnalysisHistory = () => {
                                             return (
                                                 <React.Fragment key={qaPairIndex}>
                                                     {qaPairIndex !== 0 && <br />}
-                                                    <span style={{ fontSize: '20px', fontStyle: 'italic' }}>{questionAnswerPair.Question.replace(VERBOSE_TEXT, '')}</span>
+                                                    <span style={{ fontSize: '20px', fontStyle: 'italic' }}>{questionAnswerPair.Question.replaceAll(VERBOSE_TEXT, '')}</span>
                                                     <br />
                                                     <br />
                                                     {questionAnswerPair.Answer.split('\n').map((splitTxt, splitIndex) => {

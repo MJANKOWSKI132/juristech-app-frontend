@@ -9,7 +9,7 @@ export const loadPdfFile = (file: File) => async (dispatch: Dispatch<Actions>) =
         })
         const arrayBuffer = await file.arrayBuffer();
         const fileArray = new Uint8Array(arrayBuffer);
-        const fileInformation = await extractTextFromPDF(file);
+        const fileInformation = await extractTextFromPDF(file, true);
         dispatch({
             type: 'FINISH_EXTRACT_FILE_INFORMATION',
             fileArray,

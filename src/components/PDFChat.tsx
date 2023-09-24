@@ -30,6 +30,8 @@ import { useDispatch } from 'react-redux';
 import { retrieveCompletedProcesses } from '../actions/retrieve-completed-processes.action';
 import { Actions } from '../types';
 import deepPurple from '@material-ui/core/colors/deepPurple';
+import extractTextFromPDF from '../utils/extractTextFromPDF';
+import { ITokenInformation } from '../models/token-information';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -70,6 +72,31 @@ const useStyles = makeStyles((theme: Theme) =>
   }),
 );
 
+function levenshtein(a: string, b: string): number {
+    const matrix = Array.from(Array(a.length + 1), () => new Array(b.length + 1).fill(0));
+
+    for (let i = 1; i <= a.length; i++) {
+        matrix[i][0] = i;
+    }
+
+    for (let j = 1; j <= b.length; j++) {
+        matrix[0][j] = j;
+    }
+
+    for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            matrix[i][j] = Math.min(
+                matrix[i - 1][j] + 1, // deletion
+                matrix[i][j - 1] + 1, // insertion
+                matrix[i - 1][j - 1] + cost, // substitution
+            );
+        }
+    }
+
+    return matrix[a.length][b.length];
+}
+
 const PDFChat: React.FC = () => {
     const [currentSelectedChatIndex, setCurrentSelectedChatIndex] = useState(-1);
     const [goToPage, setGoToPage] = useState(-1);
@@ -78,6 +105,7 @@ const PDFChat: React.FC = () => {
     const [userTypedMessage, setUserTypedMessage] = useState('');
     const [chatHistoryMenuOpen, setChatHistoryMenuOpen] = useState(true);
     const [currentPDFFile, setCurrentPDFFile] = useState<File | null>(null);
+    const [filePageInformation, setFilePageInformation] = useState<Map<number, ITokenInformation> | null >(null);
 
     const [confirmationModalOpen, setConfirmationModalOpen] = useState(false);
     const [confirmationModalContent, setConfirmationModalContent] = useState('');
@@ -198,7 +226,8 @@ const PDFChat: React.FC = () => {
                     setChatHistory(prev => prev.filter(c => c.id !== chat.id))
                     setCurrentSelectedChatIndex(-1);
                     setCurrentSelectedChat(null);
-                    setCurrentPDFFile(null)
+                    setCurrentPDFFile(null);
+                    setFilePageInformation(null);
                     setQueryParams({}, 'open', 'messageId')
                     showSnackbar('Successfully deleted chat!', 'success', false, 2000);
                 } catch (error: any) {
@@ -295,6 +324,9 @@ const PDFChat: React.FC = () => {
         setInitialisingChat(true);
         try {
             setCurrentPDFFile(file);
+            extractTextFromPDF(file, false)
+                .then(info => setFilePageInformation(info))
+                .catch(err => console.error(err));
             const appId = await getAppID(user);
             const now = new Date();
             const newChat = {
@@ -330,6 +362,7 @@ const PDFChat: React.FC = () => {
             setCurrentSelectedChatIndex(-1)
             setCurrentSelectedChat(null)
             setCurrentPDFFile(null);
+            setFilePageInformation(null);
         } finally {
             setInitialisingChat(false);
         }
@@ -346,6 +379,7 @@ const PDFChat: React.FC = () => {
         setCurrentSelectedChatIndex(-1)
         setCurrentSelectedChat(null)
         setCurrentPDFFile(null);
+        setFilePageInformation(null);
     }
 
     const retrieveChatHistory = async () => {
@@ -464,6 +498,7 @@ const PDFChat: React.FC = () => {
             return;
         setCurrentSelectedChat(null);
         setCurrentPDFFile(null);
+        setFilePageInformation(null);
         setInitialisingChat(true);
         try {
             const response = await fetch(chat.fileUrl);
@@ -473,6 +508,9 @@ const PDFChat: React.FC = () => {
             });
 
             setCurrentPDFFile(file);
+            extractTextFromPDF(file, false)
+                .then(info => setFilePageInformation(info))
+                .catch(err => console.error(err));
             setCurrentSelectedChat(chat);
             await setMessagesForChat(chat);
             setQueryParams({
@@ -517,6 +555,31 @@ const PDFChat: React.FC = () => {
                 appId
             })
             const newData = data as any;
+            const sourceDocuments = newData.sourceDocuments as any[];
+            let minFuzzySearchValue = Number.MAX_SAFE_INTEGER;
+            let minPageNumber = -1;
+            let minContent = "";
+            let minSourceDocument = "";
+            for (const sourceDocument of sourceDocuments) {
+                const pageNumber = Number(sourceDocuments[sourceDocuments.length - 1].metadata["loc.pageNumber"]);
+                const currContent = filePageInformation!.get(pageNumber)!.content;
+                const sourceDocumentContent = (sourceDocument.pageContent as string).replaceAll('\n', '');
+                const fuzzySearchValue = levenshtein(currContent, sourceDocumentContent);
+                if (fuzzySearchValue < minFuzzySearchValue) {
+                    minFuzzySearchValue = fuzzySearchValue;
+                    minPageNumber = pageNumber;
+                    minContent = currContent;
+                    minSourceDocument = sourceDocumentContent;
+                }
+            }
+            if (minPageNumber !== -1) {
+                console.log('minPageNumber: ', minPageNumber);
+                console.log('minContent: ', minContent);
+                console.log('minFuzzySearchValue: ', minFuzzySearchValue);
+                console.log('minSourceDocument: ', minSourceDocument)
+                setGoToPage(minPageNumber - 1);
+                setTimeout(() => setGoToPage(-1), 100);
+            }
             setMessages(prev => [...prev, {
                 ...newData,
                 chatId: currentSelectedChat.id
@@ -795,7 +858,7 @@ const PDFChat: React.FC = () => {
                                                                             txt = txt.trim();
                                                                             if (chatMessage.role === 'assistant') {
                                                                                 if (txt.endsWith('?'))
-                                                                                    txt = txt.replace(/\d+\./g, "");
+                                                                                    txt = txt.replaceAll(/\d+\./g, "");
     
                                                                                 const txtSplitBySpace = txt.split(/\s+/g);
                                                                                 const pageIndices = {} as Record<number, number[]>;
@@ -803,7 +866,7 @@ const PDFChat: React.FC = () => {
                                                                                     const word = txtSplitBySpace[i];
                                                                                     if (!word.startsWith('[') || !word.endsWith(']'))
                                                                                         continue;
-                                                                                    const pages = word.substring(1, word.length - 1).split(/(,)|(,\s)+/g).map(pageStr => Number(pageStr.replace("P", "")));
+                                                                                    const pages = word.substring(1, word.length - 1).split(/(,)|(,\s)+/g).map(pageStr => Number(pageStr.replaceAll("P", "")));
                                                                                     pageIndices[i] = pages;
                                                                                 }
                                                                                 
@@ -813,7 +876,7 @@ const PDFChat: React.FC = () => {
                                                                                             <Box display='flex'>
                                                                                                 <Tooltip title={pdfChatMessage === 0 ? 'PDF Chat Message limit reached' : 'Ask question'}>
                                                                                                     <SendOutlined style={{cursor: pdfChatMessage === 0 ? 'default' : 'pointer', marginRight: '10px' }} onClick={async e => {
-                                                                                                        await sendMessage(txt.replace(/\d+\./g, ""))
+                                                                                                        await sendMessage(txt.replaceAll(/\d+\./g, ""))
                                                                                                     }} className={classes.sendIcon} />
                                                                                                 </Tooltip>
                                                                                                 <Typography style={{ whiteSpace: 'pre-wrap'}}>
@@ -835,20 +898,20 @@ const PDFChat: React.FC = () => {
                                                                                     )  
                                                                                 } else {
                                                                                     return (
-                                                                                        <Typography key={idx} style={{ whiteSpace: 'pre-wrap'}}>
-                                                                                            {txtSplitBySpace.map((elem, i) => {
-                                                                                                if (!!pageIndices[i]) {
-                                                                                                    return pageIndices[i].map(pageNum => {
-                                                                                                        return <Tooltip key={`${idx}-elem-with-page-${i}`} title={`Go to Page ${pageNum}`}><Badge onClick={() => {
-                                                                                                            setGoToPage(pageNum - 1);
-                                                                                                            setTimeout(() => setGoToPage(-1), 100);
-                                                                                                        }} className={classes.pageBadge} badgeContent={pageNum} color="primary" /></Tooltip>
-                                                                                                    })
-                                                                                                } else {
-                                                                                                    return <React.Fragment key={`${idx}-elem-no-page-${i}`}>{elem} </React.Fragment>;
-                                                                                                }
-                                                                                            })}
-                                                                                        </Typography>
+                                                                                            <Typography key={idx} style={{ whiteSpace: 'pre-wrap'}}>
+                                                                                                {txtSplitBySpace.map((elem, i) => {
+                                                                                                    if (!!pageIndices[i]) {
+                                                                                                        return pageIndices[i].map(pageNum => {
+                                                                                                            return <Tooltip key={`${idx}-elem-with-page-${i}`} title={`Go to Page ${pageNum}`}><Badge onClick={() => {
+                                                                                                                setGoToPage(pageNum - 1);
+                                                                                                                setTimeout(() => setGoToPage(-1), 100);
+                                                                                                            }} className={classes.pageBadge} badgeContent={pageNum} color="primary" /></Tooltip>
+                                                                                                        })
+                                                                                                    } else {
+                                                                                                        return <React.Fragment key={`${idx}-elem-no-page-${i}`}>{elem} </React.Fragment>;
+                                                                                                    }
+                                                                                                })}
+                                                                                            </Typography>
                                                                                     )  
                                                                                 }
                                                                             }
