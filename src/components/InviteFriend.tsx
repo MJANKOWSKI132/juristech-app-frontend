@@ -61,7 +61,6 @@ interface IReferredUser {
 const InviteFriend: React.FC = () => {
     const classes = useStyles();
     
-    const { darkMode } = useSelector((state: RootState) => state.theme);
     const { user } = useAuth();
 
     const [referredUsers, setReferredUsers] = useState<IReferredUser[]>([]);
@@ -120,7 +119,6 @@ const InviteFriend: React.FC = () => {
                 referredEmail
             });
             const returnedData = data as any;
-            console.log(returnedData);
             setReferredUsers([...referredUsers, {
                 id: returnedData.id,
                 email: returnedData.email,

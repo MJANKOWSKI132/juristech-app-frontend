@@ -5,4 +5,5 @@ export interface IChatMessage {
     timeSentStr?: string;
     role: "assistant" | "user";
     chatId: string;
+    pageNumbers?: number[];
 }

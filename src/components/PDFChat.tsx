@@ -554,32 +554,9 @@ const PDFChat: React.FC = () => {
                 message: newMessageStr,
                 appId
             })
+            console.log(data);
             const newData = data as any;
-            const sourceDocuments = newData.sourceDocuments as any[];
-            let minFuzzySearchValue = Number.MAX_SAFE_INTEGER;
-            let minPageNumber = -1;
-            let minContent = "";
-            let minSourceDocument = "";
-            for (const sourceDocument of sourceDocuments) {
-                const pageNumber = Number(sourceDocuments[sourceDocuments.length - 1].metadata["loc.pageNumber"]);
-                const currContent = filePageInformation!.get(pageNumber)!.content;
-                const sourceDocumentContent = (sourceDocument.pageContent as string).replaceAll('\n', '');
-                const fuzzySearchValue = levenshtein(currContent, sourceDocumentContent);
-                if (fuzzySearchValue < minFuzzySearchValue) {
-                    minFuzzySearchValue = fuzzySearchValue;
-                    minPageNumber = pageNumber;
-                    minContent = currContent;
-                    minSourceDocument = sourceDocumentContent;
-                }
-            }
-            if (minPageNumber !== -1) {
-                console.log('minPageNumber: ', minPageNumber);
-                console.log('minContent: ', minContent);
-                console.log('minFuzzySearchValue: ', minFuzzySearchValue);
-                console.log('minSourceDocument: ', minSourceDocument)
-                setGoToPage(minPageNumber - 1);
-                setTimeout(() => setGoToPage(-1), 100);
-            }
+
             setMessages(prev => [...prev, {
                 ...newData,
                 chatId: currentSelectedChat.id
@@ -859,16 +836,6 @@ const PDFChat: React.FC = () => {
                                                                             if (chatMessage.role === 'assistant') {
                                                                                 if (txt.endsWith('?'))
                                                                                     txt = txt.replaceAll(/\d+\./g, "");
-    
-                                                                                const txtSplitBySpace = txt.split(/\s+/g);
-                                                                                const pageIndices = {} as Record<number, number[]>;
-                                                                                for (let i = 0; i < txtSplitBySpace.length; ++i) {
-                                                                                    const word = txtSplitBySpace[i];
-                                                                                    if (!word.startsWith('[') || !word.endsWith(']'))
-                                                                                        continue;
-                                                                                    const pages = word.substring(1, word.length - 1).split(/(,)|(,\s)+/g).map(pageStr => Number(pageStr.replaceAll("P", "")));
-                                                                                    pageIndices[i] = pages;
-                                                                                }
                                                                                 
                                                                                 if (txt.endsWith('?')) {
                                                                                     return (
@@ -880,38 +847,18 @@ const PDFChat: React.FC = () => {
                                                                                                     }} className={classes.sendIcon} />
                                                                                                 </Tooltip>
                                                                                                 <Typography style={{ whiteSpace: 'pre-wrap'}}>
-                                                                                                    {txtSplitBySpace.map((elem, i) => {
-                                                                                                        if (!!pageIndices[i]) {
-                                                                                                            return pageIndices[i].map(pageNum => {
-                                                                                                                return <Tooltip key={`${idx}-elem-with-page-${i}`} title={`Go to Page ${pageNum}`}><Badge onClick={() => {
-                                                                                                                    setGoToPage(pageNum - 1);
-                                                                                                                    setTimeout(() => setGoToPage(-1), 100);
-                                                                                                                }} className={classes.pageBadge} badgeContent={pageNum} color="primary" /></Tooltip>
-                                                                                                            })
-                                                                                                        } else {
-                                                                                                            return <React.Fragment key={`${idx}-elem-no-page-${i}`}>{elem} </React.Fragment>;
-                                                                                                        }
-                                                                                                    })}
+                                                                                                    {txt}
                                                                                                 </Typography>
                                                                                             </Box>
                                                                                         </React.Fragment>
                                                                                     )  
                                                                                 } else {
                                                                                     return (
-                                                                                            <Typography key={idx} style={{ whiteSpace: 'pre-wrap'}}>
-                                                                                                {txtSplitBySpace.map((elem, i) => {
-                                                                                                    if (!!pageIndices[i]) {
-                                                                                                        return pageIndices[i].map(pageNum => {
-                                                                                                            return <Tooltip key={`${idx}-elem-with-page-${i}`} title={`Go to Page ${pageNum}`}><Badge onClick={() => {
-                                                                                                                setGoToPage(pageNum - 1);
-                                                                                                                setTimeout(() => setGoToPage(-1), 100);
-                                                                                                            }} className={classes.pageBadge} badgeContent={pageNum} color="primary" /></Tooltip>
-                                                                                                        })
-                                                                                                    } else {
-                                                                                                        return <React.Fragment key={`${idx}-elem-no-page-${i}`}>{elem} </React.Fragment>;
-                                                                                                    }
-                                                                                                })}
+                                                                                        <React.Fragment key={idx}>
+                                                                                            <Typography style={{ whiteSpace: 'pre-wrap'}}>
+                                                                                                {txt}
                                                                                             </Typography>
+                                                                                        </React.Fragment>
                                                                                     )  
                                                                                 }
                                                                             }
@@ -930,7 +877,52 @@ const PDFChat: React.FC = () => {
                                                                             )
                                                                         })
                                                                     }
-
+                                                                    {
+                                                                        chatMessage.pageNumbers && chatMessage.pageNumbers.length > 0 && 
+                                                                        <>
+                                                                            <br />
+                                                                            <br />
+                                                                            <Typography style={{ whiteSpace: 'pre-wrap'}}>Information sourced from: </Typography>
+                                                                            {
+                                                                                chatMessage.pageNumbers?.map((pageNumber, pageNumberIdx) => {
+                                                                                    if (chatMessage.pageNumbers && pageNumberIdx !== chatMessage.pageNumbers?.length - 1) {
+                                                                                        return (
+                                                                                            <>
+                                                                                                Page
+                                                                                                <Tooltip key={`${pageNumber}-elem-with-page`} title={`Go to Page ${pageNumber}`}>
+                                                                                                    <Badge 
+                                                                                                        onClick={() => {
+                                                                                                            setGoToPage(pageNumber - 1);
+                                                                                                            setTimeout(() => setGoToPage(-1), 100);
+                                                                                                        }} 
+                                                                                                        className={classes.pageBadge} 
+                                                                                                        badgeContent={pageNumber}
+                                                                                                        color="primary" 
+                                                                                                    />
+                                                                                                </Tooltip>
+                                                                                            </>
+                                                                                        )
+                                                                                    }
+                                                                                    return (
+                                                                                        <>
+                                                                                            and Page
+                                                                                            <Tooltip key={`${pageNumber}-elem-with-page`} title={`Go to Page ${pageNumber}`}>
+                                                                                                <Badge 
+                                                                                                    onClick={() => {
+                                                                                                        setGoToPage(pageNumber - 1);
+                                                                                                        setTimeout(() => setGoToPage(-1), 100);
+                                                                                                    }} 
+                                                                                                    className={classes.pageBadge} 
+                                                                                                    badgeContent={pageNumber}
+                                                                                                    color="primary" 
+                                                                                                />
+                                                                                            </Tooltip>
+                                                                                        </>
+                                                                                    )
+                                                                                })
+                                                                            }
+                                                                        </>
+                                                                    }
                                                                 </Box>
                                                             </div>
                                                         )

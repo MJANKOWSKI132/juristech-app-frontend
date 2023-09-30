@@ -58,24 +58,27 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
             return;
         }
 
-        let q = query(
-            collection(firestore, 'USERS', appId, 'REFERRED_BY'),
-            limit(1)
-        );
-        let querySnapshot = await getDocs(q);
         let dates = [] as Date[];
-        if (!querySnapshot.empty) {
-            const referredDate = querySnapshot.docs.map(doc => doc.data()!.referredDate as Timestamp).map(ts => ts.toDate())[0] as any;
-            dates.push(referredDate)
-        }
+        if (!user.isAnonymous) {
+            let q = query(
+                collection(firestore, 'USERS', appId, 'REFERRED_BY'),
+                limit(1)
+            );
+            let querySnapshot = await getDocs(q);
 
-        q = query(
-            collection(firestore, 'USERS', appId, 'JOINED_USERS'),
-            orderBy('timeJoined', 'asc')
-        )
-        querySnapshot = await getDocs(q);
-        for (const date of querySnapshot.docs.map(doc => doc.data().timeJoined as Timestamp).map(ts => ts.toDate()))
-            insertDate(dates, date);
+            if (!querySnapshot.empty) {
+                const referredDate = querySnapshot.docs.map(doc => doc.data()!.referredDate as Timestamp).map(ts => ts.toDate())[0] as any;
+                dates.push(referredDate)
+            }
+
+            q = query(
+                collection(firestore, 'USERS', appId, 'JOINED_USERS'),
+                orderBy('timeJoined', 'asc')
+            )
+            querySnapshot = await getDocs(q);
+            for (const date of querySnapshot.docs.map(doc => doc.data().timeJoined as Timestamp).map(ts => ts.toDate()))
+                insertDate(dates, date);
+        }
 
         if (dates.length > 0) {
             let newPlusDateExpiry = new Date();
@@ -116,12 +119,12 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
         startOfMonth.setHours(0, 0, 0, 0);
         const startOfMonthTimestamp = Timestamp.fromDate(startOfMonth);
         
-        q = query(
+        const q = query(
             collection(firestore, 'USERS', appId, 'COMPLETED_PROCESSES'),
             where('timeFinished', '>', startOfMonthTimestamp),
             where('status', '==', 'COMPLETED')
         );
-        querySnapshot = await getDocs(q);
+        const querySnapshot = await getDocs(q);
 
         let caseStudyAnalysis = userLimitDoc.case_study_analysis;
         let pdfChat = userLimitDoc.pdf_chat;

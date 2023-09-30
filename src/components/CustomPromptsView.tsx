@@ -353,7 +353,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     }
 
     const initiateEdit = (prompt: IPrompt) => {
-        console.log(prompt);
         setAddMode(false);
         setEditMode(true);
         setPromptModalTitle('Modify custom prompt');

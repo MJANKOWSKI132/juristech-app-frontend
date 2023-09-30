@@ -33,6 +33,7 @@ import PDFChat from './components/PDFChat';
 import getAppID from './utils/get-app-id';
 import Pricing from './components/Pricing';
 import InviteFriend from './components/InviteFriend';
+import RegisteredUserRoute from './components/RegisteredUserRoute';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -283,12 +284,12 @@ const App = () => {
                     <Route path="/app/chat">
                       <PDFChat />
                     </Route>
-                    <Route path="/app/pricing">
+                    <RegisteredUserRoute path="/app/pricing">
                       <Pricing />
-                    </Route>
-                    <Route path="/app/invite">
+                    </RegisteredUserRoute>
+                    <RegisteredUserRoute path="/app/invite">
                       <InviteFriend />
-                    </Route>
+                    </RegisteredUserRoute>
                     <Redirect to="/app/upload" />
                   </Switch>
                 </div>

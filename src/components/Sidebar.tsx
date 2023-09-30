@@ -88,6 +88,7 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
   const classes = useStyles({ darkMode, sidebarOpen, setSidebarOpen });
   const [sidebarManuallySet, setSidebarManuallySet] = useState(false);
   const { isPlusUser, plusExpiryDate } = useSelector((state: RootState) => state.completedProcesses)
+  const { user } = useAuth();
 
   const handleDrawerOpen = () => {
     if (sidebarManuallySet)
@@ -125,7 +126,7 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
       }}
     >
       <Box display='flex' height='100%' flexDirection='column'>
-        <Box flexGrow={1}>
+        <Box flexGrow={1} display='flex' flexDirection='column'>
           <Box className={classes.toolbar}>
             {
               sidebarOpen ?
@@ -213,14 +214,17 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
               </ConditionalTooltip>
             }
             <Divider />
-            <ConditionalTooltip placement="right" title='Invite a Friend' condition={sidebarManuallySet && !sidebarOpen}>
-              <ListItem style={{borderLeft: isTabSelected("/app/invite") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/invite")} button component={Link} to="/app/invite">
-                <ListItemIcon classes={{root: classes.listItemText}}>
-                  <InsertInvitationOutlined />
-                </ListItemIcon>
-                <ListItemText classes={{primary: classes.listItemText}} primary="Invite a Friend" />
-              </ListItem>
-            </ConditionalTooltip>
+            {
+              (true || !user?.isAnonymous) &&
+              <ConditionalTooltip placement="right" title='Invite a Friend' condition={sidebarManuallySet && !sidebarOpen}>
+                <ListItem style={{borderLeft: isTabSelected("/app/invite") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/invite")} button component={Link} to="/app/invite">
+                  <ListItemIcon classes={{root: classes.listItemText}}>
+                    <InsertInvitationOutlined />
+                  </ListItemIcon>
+                  <ListItemText classes={{primary: classes.listItemText}} primary="Invite a Friend" />
+                </ListItem>
+              </ConditionalTooltip>
+            }
             <ConditionalTooltip placement="right" title='Settings' condition={sidebarManuallySet && !sidebarOpen}>
               <ListItem style={{borderLeft: isTabSelected("/app/settings") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/settings")} button component={Link} to="/app/settings">
                 <ListItemIcon classes={{root: classes.listItemText}}>
