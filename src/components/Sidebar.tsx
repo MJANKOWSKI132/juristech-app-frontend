@@ -215,7 +215,7 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
             }
             <Divider />
             {
-              (true || !user?.isAnonymous) &&
+              !user?.isAnonymous &&
               <ConditionalTooltip placement="right" title='Invite a Friend' condition={sidebarManuallySet && !sidebarOpen}>
                 <ListItem style={{borderLeft: isTabSelected("/app/invite") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/invite")} button component={Link} to="/app/invite">
                   <ListItemIcon classes={{root: classes.listItemText}}>

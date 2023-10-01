@@ -39,7 +39,7 @@ const useStyles = makeStyles((theme: Theme) =>
     },
     focused: {},
     input: {
-        color: 'blue',
+        color: '#8080ff',
         whiteSpace: 'nowrap',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
