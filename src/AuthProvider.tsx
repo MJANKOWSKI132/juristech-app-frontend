@@ -104,6 +104,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
 
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged(async user => {
+      console.log('user in onAuthStateChanged: ', user);
       if (!user) {
         if (initialising)
           setInitialising(false);
@@ -119,7 +120,6 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
             setInitialising(false);
         }
       } catch (error: any) {
-        window.alert(JSON.stringify(error))
         console.error(error);
       }
     })

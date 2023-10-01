@@ -21,7 +21,7 @@ import { Link, useHistory, useLocation } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import GoogleIcon from '../icons/GoogleIcon';
 import { EmailOutlined, Visibility, VisibilityOff, VisibilityOffOutlined, VisibilityOutlined } from '@material-ui/icons';
-import { applyActionCode, signInAnonymously } from 'firebase/auth';
+import { User, applyActionCode, signInAnonymously } from 'firebase/auth';
 import showSnackbar from '../utils/show-snackbar';
 import DeviceUnknownOutlinedIcon from '@material-ui/icons/DeviceUnknownOutlined';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs'; 
@@ -71,6 +71,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
   const [showPassword, setShowpassword] = useState(false);
   const { user, signOutUser, auth, setUser, setInitialising } = useAuth();
   const [backdropOpen, setBackdropOpen] = useState(false);
+
   const location = useLocation();
 
   const handleClickShowPassword = () => setShowpassword(prev => !prev);
@@ -86,9 +87,32 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
   };
 
   useEffect(() => {
-    if (user && user.emailVerified)
-      history.push('/app/upload')
+    if (user?.emailVerified) {
+      history.push('/app/upload');
+      return;
+    } 
+    if (user?.isAnonymous) {
+      const queryString = window.location.search;
+      const params = new URLSearchParams(queryString);
+      if (params.has('navigate_away') && params.get('navigate_away') === 'false')
+          return;  
+      history.push('/app/upload');
+      return;
+    }
   }, [user]);
+
+  const setQueryParams = (keyValuesToSet: { [key: string]: string }, ...keysToDelete: string[]) => {
+    const params = new URLSearchParams(location.search);
+    for (const [key, value] of Object.entries(keyValuesToSet)) {
+        params.set(key, value);
+    }
+    for (const key of keysToDelete) {
+        if (!params.has(key))
+            continue;
+        params.delete(key);
+    }
+    history.replace({ ...location, search: params.toString() });
+  }
 
   const verifyEmail = async (oobCode: string) => {
     setBackdropOpen(true);
@@ -187,11 +211,11 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
         email: userCredential.user.email,
         isAnonymous: false
       }
+      setQueryParams({}, 'navigate_away')
       await setDoc(newUserDocRef, newUser);
       setUser(userCredential.user);
-      setInitialising(false);
       history.push("/app/upload");
-
+      setInitialising(false);
     } catch (error: any) {
       console.error(error);
     } finally {
@@ -221,13 +245,14 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ visible }) => {
     const anonymousUserCredential = await signInAnonymously(auth);
     const newUserDocRef = doc(firestore, 'USERS', deviceFingerprintId);
     const now = new Date();
+    setQueryParams({}, 'navigate_away')
     await setDoc(newUserDocRef, {
       timeCreated: now,
       timeLastModified: now,
       isAnonymous: true
     })
     setUser(anonymousUserCredential.user)
-    history.push('/app/upload')
+    // history.push('/app/upload');
     setInitialising(false);
   }
 

@@ -833,7 +833,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
                     marginLeft: '20px'
                   }}
                   startIcon={<EmailOutlinedIcon />}
-                  onClick={() => window.location.replace('/login?alignment=register')}
+                  onClick={() => window.location.replace('/login?alignment=register&navigate_away=false')}
                 >
                   Register
                 </Button>
