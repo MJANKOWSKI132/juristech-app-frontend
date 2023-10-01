@@ -30,8 +30,7 @@ import Pricing from './components/Pricing';
 import InviteFriend from './components/InviteFriend';
 import RegisteredUserRoute from './components/RegisteredUserRoute';
 import { useAuth } from './AuthProvider';
-import { addDoc, collection } from 'firebase/firestore';
-import { firestore } from './firebase';
+import { Actions } from './types';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -48,6 +47,7 @@ const App = () => {
   const { darkMode } = useSelector((state: RootState) => state.theme);
   const { initialising, user } = useAuth();
 
+  
   const [referrer, setReferrer] = useState<string | null>(null);
 
   const darkTheme = createMuiTheme({
@@ -142,10 +142,10 @@ const App = () => {
     })
     const darkModeLocalStore = localStorage.getItem('darkMode');
     if (!!darkModeLocalStore) {
-      // dispatch({
-      //   type: 'CHANGE_THEME',
-      //   darkMode: darkModeLocalStore === 'true'
-      // } as Actions)
+      dispatch({
+        type: 'CHANGE_THEME',
+        darkMode: darkModeLocalStore === 'true'
+      } as Actions)
     } 
   }, [])
 

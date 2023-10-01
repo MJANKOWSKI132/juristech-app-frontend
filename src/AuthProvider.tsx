@@ -119,6 +119,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
             setInitialising(false);
         }
       } catch (error: any) {
+        window.alert(JSON.stringify(error))
         console.error(error);
       }
     })
