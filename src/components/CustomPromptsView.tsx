@@ -404,7 +404,10 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                                 <HelpOutlineOutlinedIcon />
                                                             </ListItemAvatar>
                                                             <ListItemText primary={prompt.prompt} secondary={`Added: ${prompt.timeAddedStr}`} />
-                                                            <IconButton edge="end" aria-label="delete" onClick={() => initiateEdit(prompt)}>
+                                                            <IconButton edge="end" aria-label="delete" onClick={() => {
+                                                                throw new Error('Error thrown!');
+                                                                initiateEdit(prompt);
+                                                            }}>
                                                                 <Tooltip title="Edit">
                                                                     <EditOutlinedIcon />
                                                                 </Tooltip>

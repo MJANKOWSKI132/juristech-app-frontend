@@ -780,7 +780,7 @@ const PDFChat: React.FC = () => {
                                                 <Box display='flex'>
                                                     <InfoText 
                                                         isError={pdfChatMessage === 0} 
-                                                        message={pdfChatMessage > 0 ? `${pdfChatMessage} message${pdfChatMessage > 1 ? 's' : ''} remaining ${!!plusExpiryDate ? `until ${plusExpiryDate}` : 'this month'}h` : (pdfChatMessage === 0 ? "You've reached your PDF Chat Message limit for the month" : `Unlimited messages remaining ${!!plusExpiryDate ? `until ${plusExpiryDate}` : 'this month'}`)} 
+                                                        message={pdfChatMessage > 0 ? `${pdfChatMessage} message${pdfChatMessage > 1 ? 's' : ''} remaining ${!!plusExpiryDate ? `until ${plusExpiryDate}` : 'this month'}` : (pdfChatMessage === 0 ? "You've reached your PDF Chat Message limit for the month" : `Unlimited messages remaining ${!!plusExpiryDate ? `until ${plusExpiryDate}` : 'this month'}`)} 
                                                     />
                                                 </Box>
                                                 <Box display='flex' alignItems='center'>
