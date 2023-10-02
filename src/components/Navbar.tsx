@@ -763,13 +763,29 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           }
           <div className={classes.grow} />
           {
-            caseInProgressIdentifier &&
-            <Box display="flex" alignItems="center" justifyContent="center">
-              <Typography style={{ marginRight: '20px', color: darkMode ? 'white' : 'black' }}>
-                Analysis of {caseInProgressIdentifier.trim() === "" ? "case" : caseInProgressIdentifier} in progress{`${".".repeat(numLoadingDots)}`}
-              </Typography>
-              <CircularProgress style={{ marginRight: '20px' }} />
-            </Box>
+            caseInProgressIdentifier && (
+            <>
+                <Box
+                  display="flex"
+                  alignItems="center"
+                  justifyContent="center"
+                  style={{ maxWidth: '50vw', overflow: 'hidden', marginRight: '20px' }} // Set max width and hide overflow
+                >
+                  <Typography
+                    style={{
+                      color: darkMode ? 'white' : 'black',
+                      width: '100%', // Set width to 100% for ellipsis to work
+                      whiteSpace: 'nowrap', // Prevent text from wrapping
+                      overflow: 'hidden', // Hide overflowing text
+                      textOverflow: 'ellipsis', // Add ellipsis for overflow
+                    }}
+                  >
+                    Analysis of {caseInProgressIdentifier.trim() === "" ? "case" : caseInProgressIdentifier} in progress{`${".".repeat(numLoadingDots)}`}
+                  </Typography>
+                </Box>
+                <CircularProgress style={{ marginRight: '20px' }} />
+              </>
+            )
           }
           <Tooltip title={darkMode ? "Light mode" : "Dark mode"}>
             <IconButton classes={{root: classes.listItemText}} onClick={toggleDarkMode}>
