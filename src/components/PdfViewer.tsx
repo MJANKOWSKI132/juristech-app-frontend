@@ -79,7 +79,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
     }, []);
 
     const handlePageSelection = (pageIndex: number) => {
-        if (!prompts || prompts.length === 0) {
+        if (currActiveStep === 2 && (!prompts || prompts.length === 0)) {
             showSnackbar('Please add some custom prompts before selecting PDF pages', 'error', false, 3000);
             return;
         }

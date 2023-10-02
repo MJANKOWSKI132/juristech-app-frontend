@@ -63,9 +63,9 @@ const useStyles = makeStyles((theme) => ({
     toolbar: {
       display: 'flex',
       alignItems: 'center',
-      justifyContent: 'flex-end',
-      padding: theme.spacing(0, 1),
+      justifyContent: 'space-between',
       // necessary for content to be below app bar
+      padding: theme.spacing(0, 1),
       ...theme.mixins.toolbar,
     },
     content: {
@@ -128,6 +128,7 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
       <Box display='flex' height='100%' flexDirection='column'>
         <Box flexGrow={1} display='flex' flexDirection='column'>
           <Box className={classes.toolbar}>
+            {sidebarOpen && <img height="52px" width='40px' src={darkMode ? '/dark-mode-logo.png' : '/light-mode-logo.png'} alt="Logo" />}
             {
               sidebarOpen ?
               <Tooltip title="Keep closed">
@@ -225,14 +226,14 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
                 </ListItem>
               </ConditionalTooltip>
             }
-            <ConditionalTooltip placement="right" title='Settings' condition={sidebarManuallySet && !sidebarOpen}>
+            {/* <ConditionalTooltip placement="right" title='Settings' condition={sidebarManuallySet && !sidebarOpen}>
               <ListItem style={{borderLeft: isTabSelected("/app/settings") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} className={classes.sidebarTab} selected={isTabSelected("/app/settings")} button component={Link} to="/app/settings">
                 <ListItemIcon classes={{root: classes.listItemText}}>
                   <SettingsOutlined />
                 </ListItemIcon>
                 <ListItemText classes={{primary: classes.listItemText}} primary="Settings" />
               </ListItem>
-            </ConditionalTooltip>
+            </ConditionalTooltip> */}
           </List>
         </Box>
       </Box>
