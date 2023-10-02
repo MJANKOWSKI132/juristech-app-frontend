@@ -41,6 +41,7 @@ import * as FingerprintJS from '@fingerprintjs/fingerprintjs';
 import getAppID from '../utils/get-app-id';
 import InfoText from './InfoText';
 import { retrieveCompletedProcesses } from '../actions/retrieve-completed-processes.action';
+import { useHistory, useLocation } from 'react-router-dom';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -132,9 +133,12 @@ const InitialStepper = () => {
   const [editCustomPromptModalhasError, setEditCustomPromptModalHasError] = useState(false);
   const [currentSelectedCustomPromptId, setCurrentSelectedCustomPromptId] = useState('');
   const [editCustomPromptModalHelperText, setEditCustomPromptModalHelperText] = useState('');
-
+  
   const [prompts, setPrompts] = useState<IPrompt[]>([]);
   
+  const history = useHistory();
+  const location = useLocation();
+
   const { user } = useAuth();
 
   function getSteps() {
@@ -188,6 +192,60 @@ const InitialStepper = () => {
       } as Actions)
     }
   }, []);
+
+  const anyPagesSelectedFunc = () => {
+    let anyPagesSelected = !!pageToSelectionMap[0] && !!pageToSelectionMap[0].selectedPages && pageToSelectionMap[0].selectedPages.length !== 0
+    if (!anyPagesSelected && !!prompts) {
+      for (let i = 1; i <= prompts.length; ++i) {
+        if (pageToSelectionMap[i] && pageToSelectionMap[i].selectedPages && pageToSelectionMap[i].selectedPages.length !== 0) {
+          anyPagesSelected = true;
+          break;
+        }
+      }
+    } 
+    return anyPagesSelected;
+  }
+
+  useEffect(() => {
+    const unlisten = history.listen((locationParam, action) => {
+      if (locationParam.pathname === location.pathname)
+        return true;
+      let anyPagesSelected = anyPagesSelectedFunc();
+      if (anyPagesSelected) {
+        if (action === 'PUSH')
+          history.push('/app/upload');
+        setModalContent("Are you sure you want to navigate away from this page. All of your selection progress will be lost");
+        setModalTitle("Confirmation required");
+        setModalProceedText("Reload");
+        setOnProceed(() => {
+          return async () => {
+              history.replace(locationParam.pathname);
+              setModalOpen(false);
+          }
+        });
+        setOnCancel(() => {
+            return () => {
+              setModalOpen(false);
+            };
+        });
+        setModalOpen(true);
+        return false;
+      }
+      return true;
+    });
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      let anyPagesSelected = anyPagesSelectedFunc();
+      if (anyPagesSelected) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      unlisten();
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    }
+  }, [pageToSelectionMap])
 
   useEffect(() => {
     if (!user)
@@ -359,15 +417,7 @@ const InitialStepper = () => {
     if ((activeStep !== 1 && activeStep !== 2))
       return;
     if (activeStep === 1) {
-      let anyPagesSelected = false;
-      if (prompts) {
-        for (let i = 0; i <= prompts.length; ++i) {
-          if (pageToSelectionMap[i] && pageToSelectionMap[i].selectedPages && pageToSelectionMap[i].selectedPages.length !== 0) {
-            anyPagesSelected = true;
-            break;
-          }
-        }
-      } 
+      let anyPagesSelected = anyPagesSelectedFunc();
       if (!anyPagesSelected) {
         dispatch({
           type: 'COMPLETE_REFRESH_PDF_VIEWER'

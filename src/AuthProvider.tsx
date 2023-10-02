@@ -104,7 +104,6 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
 
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged(async user => {
-      console.log('user in onAuthStateChanged: ', user);
       if (!user) {
         if (initialising)
           setInitialising(false);

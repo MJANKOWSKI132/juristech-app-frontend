@@ -489,7 +489,6 @@ const PDFChat: React.FC = () => {
                 chatId: chat.id
             } as IChatMessage;
         });
-        console.log('messageDocs: ', messageDocs);
         setMessages(messageDocs);
     };
 
@@ -554,7 +553,6 @@ const PDFChat: React.FC = () => {
                 message: newMessageStr,
                 appId
             })
-            console.log(data);
             const newData = data as any;
 
             setMessages(prev => [...prev, {

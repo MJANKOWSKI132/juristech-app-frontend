@@ -27,8 +27,6 @@ import DeviceUnknownOutlinedIcon from '@material-ui/icons/DeviceUnknownOutlined'
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs'; 
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { firestore, functions } from '../firebase';
-import { httpsCallable } from 'firebase/functions';
-import getAppID from '../utils/get-app-id';
 
 const useStyles = makeStyles((theme) => ({
   container: {
