@@ -3,7 +3,7 @@ import { DragDropContext, Draggable, Droppable, DropResult } from 'react-beautif
 import List from '@material-ui/core/List';
 import ListItem from '@material-ui/core/ListItem';
 import ListItemText from '@material-ui/core/ListItemText';
-import { Avatar, Backdrop, Box, Button, CircularProgress, IconButton, LinearProgress, ListItemAvatar, Theme, Tooltip, Typography, createStyles, makeStyles } from '@material-ui/core';
+import { Avatar, Backdrop, Box, Button, CircularProgress, IconButton, LinearProgress, ListItemAvatar, Theme, Tooltip, Typography, createStyles, darken, lighten, makeStyles } from '@material-ui/core';
 import HelpOutlineOutlinedIcon from '@material-ui/icons/HelpOutlineOutlined';
 import '../index.css';
 import FormDialog from './FormDialog';
@@ -12,7 +12,7 @@ import lawScalesAnimationData from '../lottie/law-scales.json';
 import { defaultOptions } from '../utils/default-lottie-options';
 import { User } from 'firebase/auth';
 import { Timestamp, addDoc, collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, updateDoc, where, writeBatch } from 'firebase/firestore';
-import { auth, firestore } from '../firebase';
+import { auth, firestore, functions } from '../firebase';
 import { IPrompt } from '../models/prompt';
 import CustomDialog from './CustomDialog';
 import formatDate from '../utils/format-date';
@@ -29,6 +29,8 @@ import { retrieveCustomPrompts } from '../actions/retrieve-custom-prompts.action
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';     
 import { useAuth } from '../AuthProvider';
 import getAppID from '../utils/get-app-id';
+import InfoText from './InfoText';
+import { httpsCallable } from 'firebase/functions';
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
 }
@@ -39,12 +41,17 @@ const useStyles = makeStyles((theme: Theme) => createStyles({
         borderBottom: `1px solid ${theme.palette.grey[500]}`
     },
     promptDraggableItem: {
-        opacity: 1,
         '&:hover': {
-            transition: '0.6s',
-            backgroundColor: theme.palette.action.hover
+            backgroundColor: theme.palette.type === 'dark' ?  `${darken(theme.palette.background.default, 0.5)}` : `${theme.palette.action.selected}`,
+            transition: '0.4s'
         },
-        borderBottom: `1px solid ${theme.palette.grey[500]}`
+        borderRadius: '10px',
+        marginBottom: '5px',
+        backgroundColor: theme.palette.type === 'dark'
+        ? `${darken(theme.palette.background.default, 0.2)}`
+        : lighten(theme.palette.action.selected, 0.5),
+        height: '60px',
+        width: '95%'
     },
     container: {
         // Set a fixed height for the parent container to prevent buttons from moving
@@ -165,6 +172,10 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     const addPrompt = async (prompt: string) => {
         if (!user)
             return;
+        if (prompts && prompts.length >= 5) {
+            showSnackbar('You have reached your custom prompt limit', 'error', false, 3000);
+            return;
+        }
         setLoading(true);
         try {
             const appId = await getAppID(user);
@@ -175,13 +186,21 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 timeAdded: new Date(),
                 order: prompts?.length || 0
             } as any;
-            const docRef = await addDoc(collection(firestore, 'USERS', appId, 'PROMPTS'), newPrompt);
-            
-            const newPrompts = [...originalLoadedPrompts, {
-                id: docRef.id,
-                prompt: newPrompt.prompt,
+
+            const { data } = await httpsCallable(functions, 'addCustomPrompt')({
+                appId,
+                prompt,
+                isolated: false,
+                timeAdded: new Date(),
                 order: prompts?.length || 0,
-                timeAddedStr: formatDate(newPrompt.timeAdded)
+                isDefault: false
+            });
+            const newData = data as any;
+
+            const newPrompts = [...originalLoadedPrompts, {
+                id: newData.id,
+                prompt: newPrompt.prompt,
+                order: prompts?.length || 0
             } as IPrompt]
             dispatch({
                 type: 'CHANGE_CUSTOM_PROMPTS',
@@ -191,8 +210,9 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             setOriginalLoaded(true);
             setPromptsModified(false)
 
-            setMostRecentDocRefAddedId(docRef.id)
+            setMostRecentDocRefAddedId(newData.id)
         } catch (error) {
+            showSnackbar('An error ocurred whilst adding your custom prompt. Please try again later', 'error', false, 3000);
             console.error(error);
         } finally {
             setLoading(false);
@@ -368,9 +388,12 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
     return (
         <>
             <div className={classes.container}>
-                <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginTop: '5px'}}>
-                    <Typography variant="h5">
-                        Add your own custom prompts
+                <div style={{width: '100%', display: 'flex', justifyContent: 'center', marginTop: '5px', flexDirection: 'column'}}>
+                    <Typography style={{ textAlign: 'center' }} variant="h6" gutterBottom>
+                        Add custom prompts
+                    </Typography>
+                    <Typography style={{ textAlign: 'center' }} variant="body2" component="p" gutterBottom>
+                        These prompts will be used by default when performing a Case Study Analysis (You can also edit them later on)
                     </Typography>
                 </div>
                 {
@@ -389,7 +412,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                             <Droppable droppableId="draggable-list">
                                 {(provided) => (
                                     <div ref={provided.innerRef} {...provided.droppableProps}>
-                                        <List>
+                                        <List style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                                             {prompts.map((prompt, index) => (
                                                 <Draggable key={prompt.id} draggableId={prompt.id} index={index}>
                                                     {(provided, snapshot) => (
@@ -403,7 +426,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                             <ListItemAvatar>
                                                                 <HelpOutlineOutlinedIcon />
                                                             </ListItemAvatar>
-                                                            <ListItemText primary={prompt.prompt} secondary={`Added: ${prompt.timeAddedStr}`} />
+                                                            <ListItemText primary={prompt.prompt} />
                                                             <IconButton edge="end" aria-label="delete" onClick={() => {
                                                                 throw new Error('Error thrown!');
                                                                 initiateEdit(prompt);
@@ -426,6 +449,13 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                 )}
                             </Droppable>
                         </DragDropContext>
+                        {
+                            prompts?.length > 0 &&
+                            <InfoText 
+                                isError={prompts.length === 5} 
+                                message={prompts.length < 5 ? `${5 - prompts.length} custom prompts remaining` : `No custom prompts remaining`} 
+                            />
+                        }
                     </div>
                 }
                 <div className={classes.buttonsContainer}>
@@ -446,6 +476,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                         }}
                         startIcon={<AddOutlinedIcon />}
                         color="primary"
+                        disabled={!prompts || prompts.length >= 5}
                     >
                         Add
                     </Button>

@@ -22,10 +22,8 @@ export const retrieveCustomPrompts = (user: User) => async (dispatch: Dispatch<A
         const querySnapshot = await getDocs(q);
         const parsedLoadedPrompts = querySnapshot.docs.map(doc => {
             const data = doc.data();
-            const date = (data.timeAdded as Timestamp).toDate();
             return {
                 id: doc.id,
-                timeAddedStr: formatDate(date),
                 prompt: data.prompt,
                 order: data.order,
             } as IPrompt;
