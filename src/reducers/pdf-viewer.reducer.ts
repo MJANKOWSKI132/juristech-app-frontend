@@ -140,13 +140,15 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
         case 'SUBMIT_CASE_STUDY_JOB_SUCCESS': {
             return {
                 ...state,
-                caseStudySubmissionInProgress: false
+                caseStudySubmissionInProgress: false,
+                pageToSelectionMap: {}
             }
         }
         case 'SUBMIT_CASE_STUDY_JOB_FAILURE': {
             return {
                 ...state,
-                ...initialState
+                ...initialState,
+                pageToSelectionMap: {}
             }
         }
         default:

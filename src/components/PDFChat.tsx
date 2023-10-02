@@ -350,6 +350,9 @@ const PDFChat: React.FC = () => {
             setCurrentSelectedChat(newChatResponse as IChat)
             await setMessagesForChat(newChatResponse as IChat);
             setCurrentSelectedChatIndex(0)
+            setQueryParams({
+                'open': (newChatResponse as IChat).id
+            }, 'messageId')
             if (!!pdfChat && pdfChat > 0) {
                 dispatch({
                   type: 'SET_COMPLETED_PROCESSES',
@@ -363,6 +366,7 @@ const PDFChat: React.FC = () => {
             setCurrentSelectedChat(null)
             setCurrentPDFFile(null);
             setFilePageInformation(null);
+            setQueryParams({}, 'open', 'messageId')
         } finally {
             setInitialisingChat(false);
         }
@@ -380,6 +384,7 @@ const PDFChat: React.FC = () => {
         setCurrentSelectedChat(null)
         setCurrentPDFFile(null);
         setFilePageInformation(null);
+        setQueryParams({}, 'open', 'messageId')
     }
 
     const retrieveChatHistory = async () => {
@@ -498,6 +503,7 @@ const PDFChat: React.FC = () => {
         setCurrentSelectedChat(null);
         setCurrentPDFFile(null);
         setFilePageInformation(null);
+        setQueryParams({}, 'open', 'messageId')
         setInitialisingChat(true);
         try {
             const response = await fetch(chat.fileUrl);
@@ -733,8 +739,8 @@ const PDFChat: React.FC = () => {
                             <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
                                 <Box display='flex' flexDirection='column' alignItems='center'>
                                     <div style={{ display: 'inline-block', textAlign: 'center' }}>
-                                        <Typography variant="h4">
-                                            Initialising chat...
+                                        <Typography variant="h6">
+                                            Initialising chat, this may take several minutes especially for larger files...
                                         </Typography>
                                         <LinearProgress style={{ width: '100%' }} />
                                     </div>
@@ -846,6 +852,8 @@ const PDFChat: React.FC = () => {
                                                                                                 </Tooltip>
                                                                                                 <Typography style={{ whiteSpace: 'pre-wrap'}}>
                                                                                                     {txt}
+                                                                                                    <br />
+                                                                                                    {idx !== messageSplit.length - 1 && <br />}
                                                                                                 </Typography>
                                                                                             </Box>
                                                                                         </React.Fragment>
@@ -855,6 +863,8 @@ const PDFChat: React.FC = () => {
                                                                                         <React.Fragment key={idx}>
                                                                                             <Typography style={{ whiteSpace: 'pre-wrap'}}>
                                                                                                 {txt}
+                                                                                                <br />
+                                                                                                <br />
                                                                                             </Typography>
                                                                                         </React.Fragment>
                                                                                     )  
@@ -878,8 +888,6 @@ const PDFChat: React.FC = () => {
                                                                     {
                                                                         chatMessage.pageNumbers && chatMessage.pageNumbers.length > 0 && 
                                                                         <>
-                                                                            <br />
-                                                                            <br />
                                                                             <Typography style={{ whiteSpace: 'pre-wrap'}}>Information sourced from: </Typography>
                                                                             {
                                                                                 chatMessage.pageNumbers?.map((pageNumber, pageNumberIdx) => {

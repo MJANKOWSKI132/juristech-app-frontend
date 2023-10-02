@@ -309,6 +309,12 @@ const InitialStepper = () => {
         type: 'START_CASE_STUDY_ANALYSIS',
         caseIdentifier: 'case'
       } as Actions)
+      if (!!caseStudyAnalysisLeft && caseStudyAnalysisLeft > 0) {
+        dispatch({
+          type: 'SET_COMPLETED_PROCESSES',
+          caseStudyAnalysis: caseStudyAnalysisLeft - 1
+        } as Actions)
+      }
     } catch (error) {
       console.error(error);
       showSnackbar("An error occurred whilst submitting your case study for analysis", 'error', false, 5000);

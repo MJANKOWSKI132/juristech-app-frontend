@@ -428,7 +428,6 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                                                             </ListItemAvatar>
                                                             <ListItemText primary={prompt.prompt} />
                                                             <IconButton edge="end" aria-label="delete" onClick={() => {
-                                                                throw new Error('Error thrown!');
                                                                 initiateEdit(prompt);
                                                             }}>
                                                                 <Tooltip title="Edit">
