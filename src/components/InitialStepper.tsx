@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { makeStyles, Theme, createStyles } from '@material-ui/core/styles';
+import { makeStyles, Theme, createStyles, darken, lighten } from '@material-ui/core/styles';
 import Stepper from '@material-ui/core/Stepper';
 import Step from '@material-ui/core/Step';
 import StepLabel from '@material-ui/core/StepLabel';
@@ -55,15 +55,19 @@ const useStyles = makeStyles((theme: Theme) =>
     },
     draggingListItem: {
       opacity: 0.6,
-      borderBottom: `1px solid ${theme.palette.grey[500]}`
     },
     promptDraggableItem: {
-      opacity: 1,
       '&:hover': {
-          transition: '0.6s',
-          backgroundColor: theme.palette.action.hover
+        backgroundColor: theme.palette.type === 'dark' ?  `${darken(theme.palette.background.default, 0.5)}` : `${theme.palette.action.selected}`,
+        transition: '0.4s'
       },
-      borderBottom: `1px solid ${theme.palette.grey[500]}`
+      borderRadius: '10px',
+      marginBottom: '5px',
+      backgroundColor: theme.palette.type === 'dark'
+      ? `${darken(theme.palette.background.default, 0.4)}`
+      : lighten(theme.palette.action.selected, 0.5),
+      height: '60px',
+      width: '99%'
     },
     button: {
       marginRight: theme.spacing(1),
@@ -84,11 +88,16 @@ const useStyles = makeStyles((theme: Theme) =>
     },
     listItemHover: {
       '&:hover': {
-        backgroundColor: `${theme.palette.action.hover} !important`,
-        opacity: 0.8,
+        backgroundColor: theme.palette.type === 'dark' ?  `${darken(theme.palette.background.default, 0.5)}` : `${theme.palette.action.selected}`,
         transition: '0.4s'
       },
-      borderBottom: `1px solid ${theme.palette.grey[500]}`,
+      borderRadius: '10px',
+      marginBottom: '5px',
+      backgroundColor: theme.palette.type === 'dark'
+      ? `${darken(theme.palette.background.default, 0.3)}`
+      : lighten(theme.palette.action.selected, 0.5),
+      height: '60px',
+      width: '98%'
     },
     submitButton: {
       '&:hover': {
@@ -162,7 +171,8 @@ const InitialStepper = () => {
       pageToSelectionMap, 
       activeStep: currActiveStep,
       caseStudySubmissionInProgress,
-      tokenInformationMap
+      tokenInformationMap,
+      currentSelectedIndex
   } = useSelector((state: RootState) => state.pdfViewer);
 
   const {
@@ -565,7 +575,16 @@ const InitialStepper = () => {
   }
 
   const deleteCustomPrompt = (promptId: string) => {
-    setPrompts(prev => prev.filter(p => p.id !== promptId));
+    const numPrompts = prompts.length
+    const promptIdx = prompts.findIndex(p => p.id === promptId);
+    if (promptIdx === -1)
+      return;
+    setPrompts(prompts.filter((_, i) => i !== promptIdx));
+    dispatch({
+      type: 'DELETE_CUSTOM_PROMPT',
+      numPrompts,
+      promptIdx
+    } as Actions)
   }
 
   const initiateEditCustomPrompt = (promptId: string) => {
@@ -617,7 +636,7 @@ const InitialStepper = () => {
           {
             activeStep === 2 &&
             <Grid item xs={3}>
-              <List>
+              <List style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                   {
                     (prompts || ([] as IPrompt[])).map((prompt, index) => {
                       return (
@@ -629,7 +648,7 @@ const InitialStepper = () => {
                           setCurrentSelectedPrompt(index);
                         }} 
                         button 
-                        selected={index === currentSelectedPrompt}
+                        selected={index === currentSelectedIndex - 1}
                         className={classes.listItemHover}
                         key={prompt.id}
                       >
@@ -664,6 +683,15 @@ const InitialStepper = () => {
                         Add/Remove/Edit prompts
                     </Button>
                   </Box>
+                  {
+                      prompts?.length > 0 &&
+                      <Box marginTop='10px'>
+                        <InfoText 
+                            isError={prompts.length >= 5} 
+                            message={prompts.length < 5 ? `${5 - prompts.length} custom prompts remaining` : `No custom prompts remaining`} 
+                        />
+                      </Box>
+                  }
               </List>
             </Grid>
           }
@@ -857,7 +885,7 @@ const InitialStepper = () => {
                   {
                     provided => (
                       <div ref={provided.innerRef} {...provided.droppableProps}>
-                        <List>
+                        <List style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                           {
                             (prompts || ([] as IPrompt[])).map((prompt, index) => {
                               return (

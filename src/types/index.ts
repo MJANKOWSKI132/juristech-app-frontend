@@ -26,6 +26,7 @@ import { RetrieveCompletedProcessesInitiate } from "./retrieve-completed-process
 import { RetrieveCompletedProcessesError } from "./retrieve-completed-processes-error.type";
 import { RetrieveCompletedProcessesSuccess } from "./retrieve-completed-processes-success.type";
 import { SetCompletedProcesses } from "./set-completed-processes.type";
+import { DeleteCustomPrompt } from "./delete-custom-prompt.type";
 
 export type Actions = StartExtractFileInformation
     | FinishExtractFileInformation
@@ -54,4 +55,5 @@ export type Actions = StartExtractFileInformation
     | RetrieveCompletedProcessesInitiate
     | RetrieveCompletedProcessesError
     | RetrieveCompletedProcessesSuccess
-    | SetCompletedProcesses;
+    | SetCompletedProcesses
+    | DeleteCustomPrompt;

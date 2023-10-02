@@ -151,6 +151,37 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                 pageToSelectionMap: {}
             }
         }
+        case 'DELETE_CUSTOM_PROMPT': {
+            if (state.currentSelectedIndex < 1) {
+                return {
+                    ...state
+                }
+            }
+            const numberOfPrompts = action.numPrompts;
+            if (numberOfPrompts <= 1) {
+                return {
+                    ...state,
+                    pageToSelectionMap: {
+                        0: state.pageToSelectionMap[0]
+                    }
+                }
+            }
+            const newState = { ...state };
+            for (let i = action.promptIdx + 1; i < numberOfPrompts; ++i) {
+                if (!newState.pageToSelectionMap[i + 1])
+                    continue;
+                newState.pageToSelectionMap[i] = { ...newState.pageToSelectionMap[i + 1] };
+            }
+            delete newState.pageToSelectionMap[numberOfPrompts];
+            if (newState.currentSelectedIndex === numberOfPrompts)
+                newState.currentSelectedIndex = numberOfPrompts - 1;
+            newState.pageToSelectionMap[newState.currentSelectedIndex] ||= {
+                numTokensSelected: 0,
+                numWordsSelected: 0,
+                selectedPages: []
+            };
+            return newState;
+        }
         default:
             return state;
     }
