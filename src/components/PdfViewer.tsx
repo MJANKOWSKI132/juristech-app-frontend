@@ -18,6 +18,7 @@ import { RootState } from '../reducers';
 import { Actions } from '../types';
 import { loadPdfFile } from '../actions/load-pdf-file.action';
 import { ZoomInOutlined } from '@material-ui/icons';
+import { IPrompt } from '../models/prompt';
 
 const useStyles = makeStyles({
     zoomIcon: {
@@ -44,11 +45,13 @@ const useStyles = makeStyles({
 interface PdfViewerProps {
     file: File;
     prefixWord: string;
+    prompts: IPrompt[];
 }
 
 const PdfViewer: React.FC<PdfViewerProps> = ({ 
     file, 
     prefixWord,
+    prompts
 }) => {
     const classes = useStyles();
     const dispatch = useDispatch();
@@ -76,6 +79,10 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
     }, []);
 
     const handlePageSelection = (pageIndex: number) => {
+        if (!prompts || prompts.length === 0) {
+            showSnackbar('Please add some custom prompts before selecting PDF pages', 'error', false, 3000);
+            return;
+        }
         const {
             selectedPages,
             numTokensSelected
@@ -300,7 +307,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                             <Viewer
                                 fileUrl={fileArray!}
                                 plugins={[thumbnailPluginInstance, defaultLayoutPluginInstance, readingIndicatorPluginInstance]}
-                                defaultScale={SpecialZoomLevel.PageFit}
+                                defaultScale={SpecialZoomLevel.PageWidth}
                             />
                         </div>
                     </div>

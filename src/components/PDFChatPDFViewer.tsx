@@ -105,7 +105,7 @@ const PDFChatPDFViewer: React.FC<PDFChatPDFViewerProps> = ({
                             <Viewer
                                 fileUrl={fileArray!}
                                 plugins={[thumbnailPluginInstance, defaultLayoutPluginInstance, readingIndicatorPluginInstance, jumpToPagePluginInstance]}
-                                defaultScale={SpecialZoomLevel.PageFit}
+                                defaultScale={SpecialZoomLevel.PageWidth}
                             />
                         </div>
                     </div>

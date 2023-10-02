@@ -666,6 +666,7 @@ const InitialStepper = () => {
               <PdfViewer 
                 file={droppedFile!} 
                 prefixWord={activeStep === 1 ? 'Analyse' : 'Use'}
+                prompts={prompts}
               />
           </Grid>
         </Grid>
