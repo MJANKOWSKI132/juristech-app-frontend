@@ -195,15 +195,16 @@ const InitialStepper = () => {
 
   const anyPagesSelectedFunc = () => {
     let anyPagesSelected = !!pageToSelectionMap[0] && !!pageToSelectionMap[0].selectedPages && pageToSelectionMap[0].selectedPages.length !== 0
-    if (!anyPagesSelected && !!prompts) {
-      for (let i = 1; i <= prompts.length; ++i) {
-        if (pageToSelectionMap[i] && pageToSelectionMap[i].selectedPages && pageToSelectionMap[i].selectedPages.length !== 0) {
-          anyPagesSelected = true;
-          break;
-        }
+    if (anyPagesSelected)
+      return true;
+    if (!prompts)
+      return false;
+    for (let i = 1; i <= prompts.length; ++i) {
+      if (pageToSelectionMap[i] && pageToSelectionMap[i].selectedPages && pageToSelectionMap[i].selectedPages.length !== 0) {
+        return true;
       }
-    } 
-    return anyPagesSelected;
+    }
+    return false;
   }
 
   useEffect(() => {
@@ -216,7 +217,7 @@ const InitialStepper = () => {
           history.push('/app/upload');
         setModalContent("Are you sure you want to navigate away from this page. All of your selection progress will be lost");
         setModalTitle("Confirmation required");
-        setModalProceedText("Reload");
+        setModalProceedText("Proceed");
         setOnProceed(() => {
           return async () => {
               history.replace(locationParam.pathname);
