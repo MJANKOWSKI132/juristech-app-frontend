@@ -865,8 +865,10 @@ const InitialStepper = () => {
             onChange={onChangeNewCustomPrompt}
             error={newCustomPromptHasError}
             helperText={newCustomPromptHelperText}
+            disabled={prompts.length >= 5}
             InputProps={{
               endAdornment: (
+                prompts.length < 5 &&
                 <InputAdornment position="end">
                   <Tooltip title="Add">
                     <IconButton onClick={() => addNewCustomPrompt(true)}>
@@ -933,9 +935,14 @@ const InitialStepper = () => {
           </Box>
         </DialogContent>
         <DialogActions>
+        <Box width="100%" display="flex" justifyContent="space-between" alignItems="center">
+          <Box flex={1}>
+            <InfoText isError={prompts.length >= 5} message={prompts.length < 5 ? `${5 - prompts.length} custom prompts remaining` : `No custom prompts remaining`} />
+          </Box>
           <Button onClick={() => setManagePromptsModalOpen(false)}>
             Close
           </Button>
+        </Box>
         </DialogActions>
       </Dialog>
       {
