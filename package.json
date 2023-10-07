@@ -55,7 +55,8 @@
     "start": "react-scripts start",
     "build": "set \"GENERATE_SOURCEMAP=false\" && react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "deploy": "rm -rf build && npm run build && firebase deploy --only hosting:case-study-app-7dbed"
   },
   "eslintConfig": {
     "extends": [

@@ -306,7 +306,8 @@ const InitialStepper = () => {
         }
       }
     } catch (error) {
-      showSnackbar("An error occurred whilst retrieving your custom prompts. Please try again later", 'error', false, 5000);
+      console.error(error);
+      showSnackbar("An error occurred whilst submitting the case study for analysis. Please try again later", 'error', false, 5000);
       return;
     }
 

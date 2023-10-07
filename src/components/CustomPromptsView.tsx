@@ -37,8 +37,7 @@ interface CustomPromptsViewProps {
 
 const useStyles = makeStyles((theme: Theme) => createStyles({
     draggingListItem: {
-        opacity: 0.6,
-        borderBottom: `1px solid ${theme.palette.grey[500]}`
+        opacity: 0.6
     },
     promptDraggableItem: {
         '&:hover': {

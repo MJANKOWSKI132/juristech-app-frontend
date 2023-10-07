@@ -4,6 +4,10 @@ html, body {
     overflow: hidden
 }
 
+* {
+  font-weight: 100 !important;
+}
+
 .question-answer {
     transform: scale(1);
     &:hover {

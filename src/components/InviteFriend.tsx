@@ -30,8 +30,7 @@ const useStyles = makeStyles((theme: Theme) =>
         '&:hover': {
             transition: '0.3s',
             backgroundColor: theme.palette.action.hover
-        },
-        borderBottom: `1px solid ${theme.palette.grey[500]}`
+        }
     },
     root: {
         backgroundColor: theme.palette.background.paper,

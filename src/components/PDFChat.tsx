@@ -105,7 +105,6 @@ const PDFChat: React.FC = () => {
     const [userTypedMessage, setUserTypedMessage] = useState('');
     const [chatHistoryMenuOpen, setChatHistoryMenuOpen] = useState(true);
     const [currentPDFFile, setCurrentPDFFile] = useState<File | null>(null);
-    const [filePageInformation, setFilePageInformation] = useState<Map<number, ITokenInformation> | null >(null);
 
     const [confirmationModalOpen, setConfirmationModalOpen] = useState(false);
     const [confirmationModalContent, setConfirmationModalContent] = useState('');
@@ -227,7 +226,6 @@ const PDFChat: React.FC = () => {
                     setCurrentSelectedChatIndex(-1);
                     setCurrentSelectedChat(null);
                     setCurrentPDFFile(null);
-                    setFilePageInformation(null);
                     setQueryParams({}, 'open', 'messageId')
                     showSnackbar('Successfully deleted chat!', 'success', false, 2000);
                 } catch (error: any) {
@@ -324,9 +322,6 @@ const PDFChat: React.FC = () => {
         setInitialisingChat(true);
         try {
             setCurrentPDFFile(file);
-            extractTextFromPDF(file, false)
-                .then(info => setFilePageInformation(info))
-                .catch(err => console.error(err));
             const appId = await getAppID(user);
             const now = new Date();
             const newChat = {
@@ -337,11 +332,9 @@ const PDFChat: React.FC = () => {
             const storageRef = ref(storage, `${newDocRef.id}.pdf`);
             const uploadTask = await uploadBytes(storageRef, file);
             const fileUrl = await getDownloadURL(storageRef);
-            const firstPageContent = await extractFirstPageFromPDF(file);
             const { data: newChatResponse } = await httpsCallable(functions, 'retrieveFirstChatResponse')({
                 fileUrl,
                 chatId: newDocRef.id,
-                firstPageContent,
                 appId
             });
             setChatHistory(prev => {
@@ -365,7 +358,6 @@ const PDFChat: React.FC = () => {
             setCurrentSelectedChatIndex(-1)
             setCurrentSelectedChat(null)
             setCurrentPDFFile(null);
-            setFilePageInformation(null);
             setQueryParams({}, 'open', 'messageId')
         } finally {
             setInitialisingChat(false);
@@ -383,7 +375,6 @@ const PDFChat: React.FC = () => {
         setCurrentSelectedChatIndex(-1)
         setCurrentSelectedChat(null)
         setCurrentPDFFile(null);
-        setFilePageInformation(null);
         setQueryParams({}, 'open', 'messageId')
     }
 
@@ -502,7 +493,6 @@ const PDFChat: React.FC = () => {
             return;
         setCurrentSelectedChat(null);
         setCurrentPDFFile(null);
-        setFilePageInformation(null);
         setQueryParams({}, 'open', 'messageId')
         setInitialisingChat(true);
         try {
@@ -513,9 +503,6 @@ const PDFChat: React.FC = () => {
             });
 
             setCurrentPDFFile(file);
-            extractTextFromPDF(file, false)
-                .then(info => setFilePageInformation(info))
-                .catch(err => console.error(err));
             setCurrentSelectedChat(chat);
             await setMessagesForChat(chat);
             setQueryParams({

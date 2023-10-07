@@ -64,6 +64,7 @@ const pdfViewerReducer = (state = initialState, action: Actions): PdfViewerState
                 return {
                     ...state,
                     pageToSelectionMap: {
+                        ...state.pageToSelectionMap,
                         [state.currentSelectedIndex]: {
                             ...state.pageToSelectionMap[state.currentSelectedIndex],
                             selectedPages: [action.pageIndex],

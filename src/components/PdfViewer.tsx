@@ -86,9 +86,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
         const {
             selectedPages,
             numTokensSelected
-        } = pageToSelectionMap[currentSelectedIndex];
-        // if (isDragging && selectedPages.includes(pageIndex))
-        //     return;
+        } = pageToSelectionMap[currentSelectedIndex] || { selectedPages: [], numTokensSelected: 0 };
         if (numTokensSelected + tokenInformationMap!.get(pageIndex)!.numTokens > 13500 && !selectedPages.includes(pageIndex)) {
             showSnackbar("You have reached the token limit, Please deselect a selected page to select this page", 'error', false);
             return;
@@ -283,7 +281,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
                                         textAlign: 'center'
                                     }}
                                 >
-                                    {`${pageToSelectionMap[currentSelectedIndex].numWordsSelected ? (pageToSelectionMap[currentSelectedIndex].numWordsSelected) : 0} words selected`}
+                                    {`${pageToSelectionMap[currentSelectedIndex]?.numWordsSelected ? (pageToSelectionMap[currentSelectedIndex].numWordsSelected) : 0} words selected`}
                                 </Typography>
                                 <LinearProgressWithLabel value={Math.round(pageToSelectionMap[currentSelectedIndex] ? (pageToSelectionMap[currentSelectedIndex].numTokensSelected / 135) : 0)} />
                             </div>
