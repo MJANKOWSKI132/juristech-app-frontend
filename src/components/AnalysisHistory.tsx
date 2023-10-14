@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Theme, alpha, createStyles, makeStyles, withStyles } from '@material-ui/core/styles';
 import Typography from '@material-ui/core/Typography';
 import { collection, query, getDocs, Timestamp, orderBy, doc, updateDoc } from 'firebase/firestore';
-import { firestore, functions } from '../firebase'
+import { firestore } from '../firebase'
 import { User } from 'firebase/auth';
 import { Backdrop, Box, CircularProgress, Collapse, Grid, IconButton, LinearProgress, Paper, SvgIcon, SvgIconProps, Tooltip } from '@material-ui/core';
 import "../index.css";
@@ -23,10 +23,10 @@ import { useAuth } from '../AuthProvider';
 import getAppID from '../utils/get-app-id';
 import { IDefaultCaseStudyAnalysisResult } from '../models/default-case-study-analysis-result';
 import { ICustomCaseStudyAnalysisResult } from '../models/custom-case-study-analysis-result';
-import { httpsCallable } from 'firebase/functions';
 import X2JS from 'x2js';
 import { IEntireDocument } from '../models/entire-document';
 import { IQuestionAnswerPair } from '../models/question-answer-pair';
+import authorisedRequest from '../utils/authorisedRequest';
 
 const x2js = new X2JS();
 
@@ -329,13 +329,19 @@ const AnalysisHistory = () => {
             await updateDoc(defaultCaseStudyAnalysisResultDocRef, {
                 caseIdentifier: inputtedStr
             })
-            httpsCallable(functions, 'changeStoreEntityName')({
-                appId,
-                newName: inputtedStr,
-                documentId: defaultCaseStudyAnalysisResultDocRef.id,
-                type: 'CASE_STUDY_ANALYSIS_DEFAULT_SUMMARY'
+            
+            authorisedRequest({
+                method: 'POST',
+                url: 'https://case-study-app-7dbed.ts.r.appspot.com/changeStoreEntityName',
+                data: {
+                    appId,
+                    newName: inputtedStr,
+                    documentId: defaultCaseStudyAnalysisResultDocRef.id,
+                    type: 'CASE_STUDY_ANALYSIS_DEFAULT_SUMMARY'
+                }
             })
-                .catch(err => console.error(err)) 
+                .catch(err => console.error(err));
+
             const matchingJob = history.find(job => job.id === currentSelectedJobId);
             if (!matchingJob)
                 throw new Error(`Error, no job exists with ID: ${currentSelectedJobId}`);

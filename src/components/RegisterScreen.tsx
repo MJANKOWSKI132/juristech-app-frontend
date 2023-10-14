@@ -27,9 +27,9 @@ import { updateProfile } from 'firebase/auth';
 import { EmailOutlined, Visibility, VisibilityOff, VisibilityOffOutlined, VisibilityOutlined } from '@material-ui/icons';
 import GoogleIcon from '../icons/GoogleIcon';
 import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
-import { httpsCallable } from 'firebase/functions';
 import InfoText from './InfoText';
 import showSnackbar from '../utils/show-snackbar';
+import authorisedRequest from '../utils/authorisedRequest';
 
 const useStyles = makeStyles((theme) => ({
   container: {
@@ -165,10 +165,14 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible, refe
 
         if (isAnonymousUserCurrentlyLoggedIn) {
           try {
-            const mergeAnonymousUserResponse = await httpsCallable(functions, 'mergeAnonymousAccountWithNewlyRegisteredUser')({
-              anonymousUserId, 
-              appId: anonymousUserAppId
-            })
+            const { data } = await authorisedRequest({
+              method: 'POST',
+              url: 'https://case-study-app-7dbed.ts.r.appspot.com/mergeAnonymousAccountWithNewlyRegisteredUser',
+              data: {
+                anonymousUserId, 
+                appId: anonymousUserAppId
+              }
+            });
           } catch (mergeAnonymousUserError: any) {
             console.error(mergeAnonymousUserError);
           }
@@ -185,9 +189,13 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible, refe
         await setDoc(newUserDocRef, newUser);
         if (!!referrer) {
           try {
-            await httpsCallable(functions, 'completeReferral')({
-              referrerEmail: referrer
-            })
+            const { data } = await authorisedRequest({
+              method: 'POST',
+              url: 'https://case-study-app-7dbed.ts.r.appspot.com/completeReferral',
+              data: {
+                referrerEmail: referrer
+              }
+            });
           } catch (e: any) {
             console.error(e);
             showSnackbar('An error occurred whilst completing the referral', 'error', false, 3000);
@@ -249,10 +257,14 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible, refe
       setInitialising(true);
       if (isAnonymousUserCurrentlyLoggedIn) {
         try {
-          const mergeAnonymousUserResponse = await httpsCallable(functions, 'mergeAnonymousAccountWithNewlyRegisteredUser')({
-            anonymousUserId, 
-            appId: anonymousUserAppId
-          })
+          const { data } = await authorisedRequest({
+            method: 'POST',
+            url: 'https://case-study-app-7dbed.ts.r.appspot.com/mergeAnonymousAccountWithNewlyRegisteredUser',
+            data: {
+              anonymousUserId, 
+              appId: anonymousUserAppId
+            }
+          });
         } catch (mergeAnonymousUserError: any) {
           console.error(mergeAnonymousUserError);
         }
@@ -269,9 +281,13 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ onSubmit, visible, refe
       await setDoc(newUserDocRef, newUser);
       if (!!referrer) {
         try {
-          await httpsCallable(functions, 'completeReferral')({
-            referrerEmail: referrer
-          })
+          const { data } = await authorisedRequest({
+            method: 'POST',
+            url: 'https://case-study-app-7dbed.ts.r.appspot.com/completeReferral',
+            data: {
+              referrerEmail: referrer
+            }
+          });
         } catch (e: any) {
           console.error(e);
           showSnackbar('An error occurred whilst completing the referral', 'error', false, 3000);

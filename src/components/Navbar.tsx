@@ -33,11 +33,11 @@ import Divider from '@material-ui/core/Divider';
 import { deepPurple } from '@material-ui/core/colors';
 import getAppID from '../utils/get-app-id';
 import clsx from 'clsx';
-import { httpsCallable } from 'firebase/functions';
 import Lottie from 'react-lottie';
 import { defaultOptions } from '../utils/default-lottie-options';
 import noSearchResultsLottieData from '../lottie/no-search-results.json';
 import { SearchOutlined } from '@material-ui/icons';
+import authorisedRequest from '../utils/authorisedRequest';
 
 type NavbarProps = {
   darkMode: boolean;
@@ -199,11 +199,17 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
       setSearchResults({});
       setSearchInProgress(true);
       const appId = await getAppID(user);
-      const response = await httpsCallable(functions, 'searchStore')({
-        appId,
-        query
+
+      const { data } = await authorisedRequest({
+        method: 'POST',
+        url: 'https://case-study-app-7dbed.ts.r.appspot.com/searchStore',
+        data: {
+          appId,
+          query
+        }
       });
-      const unfilteredSearchResults = (response.data as any).hits as any[];
+
+      const unfilteredSearchResults = data.hits as any[];
       const newSearchResults = {} as { [key: string]: any[] };
       for (const searchEntityType of Object.keys(typeMap)) {
         const filteredSearchResults = unfilteredSearchResults.filter(hitItem => {

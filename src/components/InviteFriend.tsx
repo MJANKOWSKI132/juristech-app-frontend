@@ -7,11 +7,11 @@ import { deepPurple } from '@material-ui/core/colors';
 import formatDate from '../utils/format-date';
 import { useAuth } from '../AuthProvider';
 import showSnackbar from '../utils/show-snackbar';
-import { httpsCallable } from 'firebase/functions';
 import { firestore, functions } from '../firebase';
 import { Timestamp, collection, getDocs } from 'firebase/firestore';
 import getAppID from '../utils/get-app-id';
 import { User } from 'firebase/auth';
+import authorisedRequest from '../utils/authorisedRequest';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -114,14 +114,19 @@ const InviteFriend: React.FC = () => {
         setLoading(true);
         try {
             const origValue = referredEmail;
-            const { data } = await httpsCallable(functions, 'sendReferralEmail')({
-                referredEmail
+
+            const { data } = await authorisedRequest({
+                method: 'POST',
+                url: 'https://case-study-app-7dbed.ts.r.appspot.com/sendReferralEmail',
+                data: {
+                    referredEmail
+                }
             });
-            const returnedData = data as any;
+
             setReferredUsers([...referredUsers, {
-                id: returnedData.id,
-                email: returnedData.email,
-                timeStr: formatDate(returnedData.timeReferred)
+                id: data.id,
+                email: data.email,
+                timeStr: formatDate(data.timeReferred)
             }])
             showSnackbar(`Successfully referred ${origValue}`, 'success', false, 3000);
             setReferredEmail('');

@@ -12,7 +12,7 @@ import lawScalesAnimationData from '../lottie/law-scales.json';
 import { defaultOptions } from '../utils/default-lottie-options';
 import { User } from 'firebase/auth';
 import { Timestamp, addDoc, collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, updateDoc, where, writeBatch } from 'firebase/firestore';
-import { auth, firestore, functions } from '../firebase';
+import { firestore } from '../firebase';
 import { IPrompt } from '../models/prompt';
 import CustomDialog from './CustomDialog';
 import formatDate from '../utils/format-date';
@@ -30,7 +30,7 @@ import * as FingerprintJS from '@fingerprintjs/fingerprintjs';
 import { useAuth } from '../AuthProvider';
 import getAppID from '../utils/get-app-id';
 import InfoText from './InfoText';
-import { httpsCallable } from 'firebase/functions';
+import authorisedRequest from '../utils/authorisedRequest';
 interface CustomPromptsViewProps {
   onReorder: (prompts: IPrompt[]) => void;
 }
@@ -186,18 +186,21 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
                 order: prompts?.length || 0
             } as any;
 
-            const { data } = await httpsCallable(functions, 'addCustomPrompt')({
-                appId,
-                prompt,
-                isolated: false,
-                timeAdded: new Date(),
-                order: prompts?.length || 0,
-                isDefault: false
+            const { data } = await authorisedRequest({
+                method: 'POST',
+                url: 'https://case-study-app-7dbed.ts.r.appspot.com/addCustomPrompt',
+                data: {
+                    appId,
+                    prompt,
+                    isolated: false,
+                    timeAdded: new Date(),
+                    order: prompts?.length || 0,
+                    isDefault: false
+                }
             });
-            const newData = data as any;
 
             const newPrompts = [...originalLoadedPrompts, {
-                id: newData.id,
+                id: data.id,
                 prompt: newPrompt.prompt,
                 order: prompts?.length || 0
             } as IPrompt]
@@ -209,7 +212,7 @@ const CustomPromptsView: FC<CustomPromptsViewProps> = ({ onReorder }) => {
             setOriginalLoaded(true);
             setPromptsModified(false)
 
-            setMostRecentDocRefAddedId(newData.id)
+            setMostRecentDocRefAddedId(data.id)
         } catch (error) {
             showSnackbar('An error ocurred whilst adding your custom prompt. Please try again later', 'error', false, 3000);
             console.error(error);

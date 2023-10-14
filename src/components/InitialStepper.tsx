@@ -10,9 +10,6 @@ import PdfViewer from './PdfViewer';
 import Lottie from 'react-lottie';
 import { defaultOptions } from '../utils/default-lottie-options';
 import aiBasedIntelligenceLottie from '../lottie/ai-based-intelligence.json';
-import { httpsCallable } from 'firebase/functions';
-import { auth, firestore, functions } from '../firebase';
-import { Timestamp, addDoc, collection, doc, getDocs, orderBy, query, updateDoc, where } from 'firebase/firestore';
 import formatDate from '../utils/format-date';
 import showSnackbar from '../utils/show-snackbar';
 import { IPrompt } from '../models/prompt';
@@ -42,6 +39,7 @@ import getAppID from '../utils/get-app-id';
 import InfoText from './InfoText';
 import { retrieveCompletedProcesses } from '../actions/retrieve-completed-processes.action';
 import { useHistory, useLocation } from 'react-router-dom';
+import authorisedRequest from '../utils/authorisedRequest';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -312,7 +310,13 @@ const InitialStepper = () => {
     }
 
     try {
-      const res = await  httpsCallable(functions, 'startCaseStudyAnalysis')(jobRequests);
+      await authorisedRequest({
+        method: 'POST',
+        url: 'https://case-study-app-7dbed.ts.r.appspot.com/startCaseStudyAnalysis',
+        data: {
+          jobRequests
+        }
+      });
       dispatch({
         type: 'SUBMIT_CASE_STUDY_JOB_SUCCESS'
       } as Actions)

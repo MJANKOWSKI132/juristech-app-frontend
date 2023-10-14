@@ -18,8 +18,7 @@ const firebaseApp = initializeApp(FIREBASE_CONFIG)
 
 const auth = getAuth(firebaseApp)
 const firestore = getFirestore(firebaseApp);
-const functions = getFunctions(firebaseApp);
 const messaging = getMessaging(firebaseApp);
 const storage = getStorage(firebaseApp);
 
-export { auth, firestore, functions, messaging, storage }; 
+export { auth, firestore, messaging, storage }; 

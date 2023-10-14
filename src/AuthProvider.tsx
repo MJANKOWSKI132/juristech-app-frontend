@@ -18,10 +18,7 @@ import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
   sendEmailVerification,
-  signInAnonymously,
-  updateProfile,
-  reload,
-  getIdToken
+  getIdToken,
 } from 'firebase/auth'
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';
 import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy, setDoc, getDoc, deleteDoc, and } from 'firebase/firestore';

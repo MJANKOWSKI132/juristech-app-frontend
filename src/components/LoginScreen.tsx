@@ -26,7 +26,7 @@ import showSnackbar from '../utils/show-snackbar';
 import DeviceUnknownOutlinedIcon from '@material-ui/icons/DeviceUnknownOutlined';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs'; 
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
-import { firestore, functions } from '../firebase';
+import { firestore } from '../firebase';
 
 const useStyles = makeStyles((theme) => ({
   container: {

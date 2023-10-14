@@ -1,11 +1,9 @@
 import { Dispatch } from 'redux';
 import { Actions } from '../types';
-import { addDoc, collection } from 'firebase/firestore';
-import { firestore, functions } from '../firebase';
 import { IPrompt } from '../models/prompt';
 import formatDate from '../utils/format-date';
 import showSnackbar from '../utils/show-snackbar';
-import { httpsCallable } from 'firebase/functions';
+import authorisedRequest from '../utils/authorisedRequest';
 
 export const addCustomPrompt = (prompts: IPrompt[] | null, appId: string, prompt: string) => async (dispatch: Dispatch<Actions>) => {
     try {
@@ -19,17 +17,20 @@ export const addCustomPrompt = (prompts: IPrompt[] | null, appId: string, prompt
             timeAdded: new Date(),
             order: prompts?.length || 0
         } as any;
-        const { data } = await httpsCallable(functions, 'addCustomPrompt')({
-            appId,
-            prompt,
-            isolated: false,
-            timeAdded: new Date(),
-            order: prompts?.length || 0,
-            isDefault: false
+        const { data } = await authorisedRequest({
+            method: 'POST',
+            url: 'https://case-study-app-7dbed.ts.r.appspot.com/addCustomPrompt',
+            data: {
+                appId,
+                prompt,
+                isolated: false,
+                timeAdded: new Date(),
+                order: prompts?.length || 0,
+                isDefault: false
+            }
         });
-        const newData = data as any;
         const persistedNewPrompt = {
-            id: newData.id,
+            id: data.id,
             prompt: newPrompt.prompt,
             order: prompts?.length || 0,
             timeAddedStr: formatDate(newPrompt.timeAdded)

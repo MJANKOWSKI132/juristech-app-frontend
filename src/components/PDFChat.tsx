@@ -11,12 +11,11 @@ import CustomDialog from './CustomDialog';
 import showSnackbar from '../utils/show-snackbar';
 import FormDialog from './FormDialog';
 import PDFChatPDFViewer from './PDFChatPDFViewer';
-import { firestore, functions, storage } from '../firebase';
+import { firestore, storage } from '../firebase';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { Timestamp, addDoc, collection, doc, getDoc, getDocs, orderBy, query, updateDoc, where } from 'firebase/firestore';
 import * as FingerprintJS from '@fingerprintjs/fingerprintjs';     
 import { useAuth } from '../AuthProvider';
-import { httpsCallable } from 'firebase/functions';
 import ThreeDots from './ThreeDots';
 import extractFirstPageFromPDF from '../utils/extractFirstPageFromPDF';
 import getAppID from '../utils/get-app-id';
@@ -32,6 +31,7 @@ import { Actions } from '../types';
 import deepPurple from '@material-ui/core/colors/deepPurple';
 import extractTextFromPDF from '../utils/extractTextFromPDF';
 import { ITokenInformation } from '../models/token-information';
+import authorisedRequest from '../utils/authorisedRequest';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -163,13 +163,16 @@ const PDFChat: React.FC = () => {
                     await updateDoc(matchingDocRef, {
                         title: val
                     });
-                    httpsCallable(functions, 'changeStoreEntityName')({
-                        appId,
-                        newName: val,
-                        documentId: chat.id,
-                        type: 'PDF_CHAT'
-                    })
-                        .catch(err => console.error(err));
+                    authorisedRequest({
+                        method: 'POST',
+                        url: 'https://case-study-app-7dbed.ts.r.appspot.com/changeStoreEntityName',
+                        data: {
+                            appId,
+                            newName: val,
+                            documentId: chat.id,
+                            type: 'PDF_CHAT'
+                        }
+                    }).catch(err => console.error(err));
                     const matchingChat = chatHistory.find(c => c.id === chat.id);
                     if (matchingChat) {
                         matchingChat.title = val;
@@ -218,10 +221,16 @@ const PDFChat: React.FC = () => {
                     setConfirmationModalOpen(false);
                     setLoading(true);
                     const appId = await getAppID(user!);
-                    await httpsCallable(functions, 'deleteChat')({
-                        chatId: chat.id,
-                        appId
-                    })
+
+                    await authorisedRequest({
+                        method: 'POST',
+                        url: 'https://case-study-app-7dbed.ts.r.appspot.com/deleteChat',
+                        data: {
+                            chatId: chat.id,
+                            appId
+                        }
+                    });
+
                     setChatHistory(prev => prev.filter(c => c.id !== chat.id))
                     setCurrentSelectedChatIndex(-1);
                     setCurrentSelectedChat(null);
@@ -256,10 +265,16 @@ const PDFChat: React.FC = () => {
                     setConfirmationModalOpen(false);
                     setLoading(true);
                     const appId = await getAppID(user!);
-                    await httpsCallable(functions, 'clearChat')({
-                        chatId: currentSelectedChat.id,
-                        appId
-                    })
+
+                    await authorisedRequest({
+                        method: 'POST',
+                        url: 'https://case-study-app-7dbed.ts.r.appspot.com/clearChat',
+                        data: {
+                            chatId: currentSelectedChat.id,
+                            appId
+                        }
+                    });
+
                     setCurrentSelectedChat(prev => {
                         if (!prev)
                             return prev;
@@ -292,12 +307,17 @@ const PDFChat: React.FC = () => {
                 return newMessages;
             })
             const appId = await getAppID(user!);
-            const { data } = await httpsCallable(functions, 'regenerateLastChatResponse')({
-                chatId: currentSelectedChat.id,
-                appId
-            })
-            const newData = data as any;
-            setMessages(prev => [...prev, {...newData, id: currentSelectedChat.id} as IChatMessage]);
+
+            const { data } = await authorisedRequest({
+                method: 'POST',
+                url: 'https://case-study-app-7dbed.ts.r.appspot.com/regenerateLastChatResponse',
+                data: {
+                    chatId: currentSelectedChat.id,
+                    appId
+                }
+            });
+
+            setMessages(prev => [...prev, {...data, id: currentSelectedChat.id} as IChatMessage]);
             if (!!pdfChatMessage && pdfChatMessage > 0) {
                 dispatch({
                   type: 'SET_COMPLETED_PROCESSES',
@@ -332,11 +352,17 @@ const PDFChat: React.FC = () => {
             const storageRef = ref(storage, `${newDocRef.id}.pdf`);
             const uploadTask = await uploadBytes(storageRef, file);
             const fileUrl = await getDownloadURL(storageRef);
-            const { data: newChatResponse } = await httpsCallable(functions, 'retrieveFirstChatResponse')({
-                fileUrl,
-                chatId: newDocRef.id,
-                appId
+
+            const { data: newChatResponse } = await authorisedRequest({
+                method: 'POST',
+                url: 'https://case-study-app-7dbed.ts.r.appspot.com/retrieveFirstChatResponse',
+                data: {
+                    fileUrl,
+                    chatId: newDocRef.id,
+                    appId
+                }
             });
+
             setChatHistory(prev => {
                 return [newChatResponse as IChat, ...prev];
             })
@@ -541,11 +567,17 @@ const PDFChat: React.FC = () => {
                 chatId: currentSelectedChat.id
             } as IChatMessage])
             const appId = await getAppID(user!);
-            const { data } = await httpsCallable(functions, 'sendChatMessage')({
-                chatId: currentSelectedChat.id,
-                message: newMessageStr,
-                appId
-            })
+
+            const { data } = await authorisedRequest({
+                method: 'POST',
+                url: 'https://case-study-app-7dbed.ts.r.appspot.com/sendChatMessage',
+                data: {
+                    chatId: currentSelectedChat.id,
+                    message: newMessageStr,
+                    appId
+                }
+            });
+
             const newData = data as any;
 
             setMessages(prev => [...prev, {
