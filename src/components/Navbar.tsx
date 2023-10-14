@@ -13,7 +13,7 @@ import MailIcon from '@material-ui/icons/Mail';
 import NotificationsOutlinedIcon from '@material-ui/icons/NotificationsOutlined';
 import MoreIcon from '@material-ui/icons/MoreVert';
 import { MessagePayload, deleteToken, getToken, onMessage } from 'firebase/messaging';
-import { auth, firestore, functions, messaging } from '../firebase';
+import { auth, firestore, messaging } from '../firebase';
 import { addDoc, doc, getDocs, limit, query, updateDoc, where, collection, orderBy, getDoc, setDoc } from 'firebase/firestore';
 import { Unsubscribe, User } from 'firebase/auth';
 import PopoutNotifications from './PopoutNotifications';

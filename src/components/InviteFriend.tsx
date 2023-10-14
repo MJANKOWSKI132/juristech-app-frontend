@@ -7,7 +7,7 @@ import { deepPurple } from '@material-ui/core/colors';
 import formatDate from '../utils/format-date';
 import { useAuth } from '../AuthProvider';
 import showSnackbar from '../utils/show-snackbar';
-import { firestore, functions } from '../firebase';
+import { firestore } from '../firebase';
 import { Timestamp, collection, getDocs } from 'firebase/firestore';
 import getAppID from '../utils/get-app-id';
 import { User } from 'firebase/auth';

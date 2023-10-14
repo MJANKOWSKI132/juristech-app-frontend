@@ -22,7 +22,7 @@ import { useAuth } from '../AuthProvider';
 import { Link, useHistory, useLocation } from 'react-router-dom';
 import CustomDialog from './CustomDialog';
 import { addDoc, collection, doc, getDoc, setDoc } from 'firebase/firestore';
-import { auth, firestore, functions } from '../firebase';
+import { auth, firestore } from '../firebase';
 import { updateProfile } from 'firebase/auth';
 import { EmailOutlined, Visibility, VisibilityOff, VisibilityOffOutlined, VisibilityOutlined } from '@material-ui/icons';
 import GoogleIcon from '../icons/GoogleIcon';
