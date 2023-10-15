@@ -27,6 +27,9 @@ import { RetrieveCompletedProcessesError } from "./retrieve-completed-processes-
 import { RetrieveCompletedProcessesSuccess } from "./retrieve-completed-processes-success.type";
 import { SetCompletedProcesses } from "./set-completed-processes.type";
 import { DeleteCustomPrompt } from "./delete-custom-prompt.type";
+import { RetrieveChatbotsInitiate } from "./retrieve-chatbots-initiate.type";
+import { RetrieveChatbotsSuccess } from "./retrieve-chatbots-success.type";
+import { RetrieveChatbotsFailure } from "./retrieve-chatbots-failure.type";
 
 export type Actions = StartExtractFileInformation
     | FinishExtractFileInformation
@@ -56,4 +59,7 @@ export type Actions = StartExtractFileInformation
     | RetrieveCompletedProcessesError
     | RetrieveCompletedProcessesSuccess
     | SetCompletedProcesses
-    | DeleteCustomPrompt;
+    | DeleteCustomPrompt
+    | RetrieveChatbotsInitiate
+    | RetrieveChatbotsSuccess
+    | RetrieveChatbotsFailure;

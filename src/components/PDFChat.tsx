@@ -13,8 +13,7 @@ import FormDialog from './FormDialog';
 import PDFChatPDFViewer from './PDFChatPDFViewer';
 import { firestore, storage } from '../firebase';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { Timestamp, addDoc, collection, doc, getDoc, getDocs, orderBy, query, updateDoc, where } from 'firebase/firestore';
-import * as FingerprintJS from '@fingerprintjs/fingerprintjs';     
+import { Timestamp, addDoc, collection, doc, getDoc, getDocs, orderBy, query, updateDoc, where } from 'firebase/firestore';     
 import { useAuth } from '../AuthProvider';
 import ThreeDots from './ThreeDots';
 import extractFirstPageFromPDF from '../utils/extractFirstPageFromPDF';
@@ -28,13 +27,18 @@ import { IUserLimit } from '../models/user-limit';
 import { useDispatch } from 'react-redux';
 import { retrieveCompletedProcesses } from '../actions/retrieve-completed-processes.action';
 import { Actions } from '../types';
-import deepPurple from '@material-ui/core/colors/deepPurple';
-import extractTextFromPDF from '../utils/extractTextFromPDF';
-import { ITokenInformation } from '../models/token-information';
 import authorisedRequest from '../utils/authorisedRequest';
+import InputLabel from '@material-ui/core/InputLabel';
+import MenuItem from '@material-ui/core/MenuItem';
+import FormControl from '@material-ui/core/FormControl';
+import Select from '@material-ui/core/Select';
+import { retrieveChatbots } from '../actions/retrieve-chatbots.action';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
+    chatbotSelector: {
+        marginTop: '2vh'
+    },
     listItemHover: {
       '&:hover': {
         backgroundColor: theme.palette.type === 'dark' ?  `${darken(theme.palette.background.default, 0.5)}` : `${theme.palette.action.selected}`,
@@ -71,31 +75,6 @@ const useStyles = makeStyles((theme: Theme) =>
     }
   }),
 );
-
-function levenshtein(a: string, b: string): number {
-    const matrix = Array.from(Array(a.length + 1), () => new Array(b.length + 1).fill(0));
-
-    for (let i = 1; i <= a.length; i++) {
-        matrix[i][0] = i;
-    }
-
-    for (let j = 1; j <= b.length; j++) {
-        matrix[0][j] = j;
-    }
-
-    for (let i = 1; i <= a.length; i++) {
-        for (let j = 1; j <= b.length; j++) {
-            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-            matrix[i][j] = Math.min(
-                matrix[i - 1][j] + 1, // deletion
-                matrix[i][j - 1] + 1, // insertion
-                matrix[i - 1][j - 1] + cost, // substitution
-            );
-        }
-    }
-
-    return matrix[a.length][b.length];
-}
 
 const PDFChat: React.FC = () => {
     const [currentSelectedChatIndex, setCurrentSelectedChatIndex] = useState(-1);
@@ -142,7 +121,12 @@ const PDFChat: React.FC = () => {
     const messageRefs = useRef<HTMLDivElement[]>([]);
     const [uploadScale, setUploadScale] = useState(false);
     const [messages, setMessages] = useState<IChatMessage[]>([]);
-    
+    const { darkMode } = useSelector((root: RootState) => root.theme);
+    const { pdfChat, pdfChatMessage, plusExpiryDate } = useSelector((root: RootState) => root.completedProcesses);
+    const dispatch = useDispatch();
+    const { chatbots, loading: chatbotsLoading } = useSelector((state: RootState) => state.chatbot);
+    const [chatbotValue, setChatbotValue] = useState("default");
+
     const initiateEditChatTitle = async (chat: IChat) => {
         setFormDialogTitle('Edit');
         setFormDialogContent('Edit chat title below');
@@ -200,11 +184,6 @@ const PDFChat: React.FC = () => {
         setFormDialogInitialValue(chat.title);
         setFormDialogOpen(true);
     }
-
-    const { darkMode } = useSelector((root: RootState) => root.theme);
-    const { pdfChat, pdfChatMessage, plusExpiryDate } = useSelector((root: RootState) => root.completedProcesses);
-    const dispatch = useDispatch();
-
 
     const initiateDeleteChat = (chat: IChat) => {
         setConfirmationModalContent(`Are you sure you want to delete the chat with title: ${chat.title}. This operation cannot be reversed`);
@@ -347,7 +326,9 @@ const PDFChat: React.FC = () => {
             const newChat = {
                 timeCreated: now,
                 timeLastModified: now
-            } as Partial<IChat>;
+            } as any;
+            if (chatbotValue !== 'default')
+                newChat.chatbotUsedId = chatbotValue;
             const newDocRef = await addDoc(collection(firestore, 'USERS', appId, 'CHATS'), newChat)
             const storageRef = ref(storage, `${newDocRef.id}.pdf`);
             const uploadTask = await uploadBytes(storageRef, file);
@@ -435,6 +416,8 @@ const PDFChat: React.FC = () => {
         retrieveChatHistory();
         if (user && !pdfChat && !pdfChatMessage)
             dispatch<any>(retrieveCompletedProcesses(user));
+        if (!chatbots)
+            dispatch<any>(retrieveChatbots());
     }, [])
 
     useEffect(() => {
@@ -629,7 +612,7 @@ const PDFChat: React.FC = () => {
         }
     }, [initialisingChat, currentPDFFile])
 
-    if (loadingEntireSection || pdfChat === null || pdfChatMessage === null) {
+    if (loadingEntireSection || pdfChat === null || pdfChatMessage === null || chatbotsLoading) {
         return (
             <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
                 <Box display='flex' flexDirection='column' alignItems='center'>
@@ -643,6 +626,7 @@ const PDFChat: React.FC = () => {
             </Box>
         )
     }
+
     return (
         <>
             <Grid container>
@@ -769,6 +753,37 @@ const PDFChat: React.FC = () => {
                         {
                             !initialisingChat && !currentPDFFile &&
                             <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
+                                <FormControl variant="outlined" className={classes.chatbotSelector}>
+                                    <InputLabel id="chatbot-selected-label-id">Chatbot</InputLabel>
+                                    <Select
+                                        labelId="chatbot-selected-label-id"
+                                        id="chatbot-selected"
+                                        value={chatbotValue}
+                                        onChange={e => setChatbotValue(e.target.value as string)}
+                                        label="Chatbot"
+                                        style={{ minWidth: '20vw', width: '20vw', textAlign: 'center' }}
+                                        MenuProps={{
+                                            anchorOrigin: {
+                                                vertical: 'bottom',
+                                                horizontal: 'center',
+                                            },
+                                            transformOrigin: {
+                                                vertical: 'top',
+                                                horizontal: 'center',
+                                            },
+                                            getContentAnchorEl: null,
+                                        }}
+                                    >
+                                    <MenuItem value="default">
+                                        Default
+                                    </MenuItem>
+                                    {
+                                        chatbots?.map(chatbot => {
+                                            return <MenuItem key={chatbot.id} value={chatbot.id}>{chatbot.name}</MenuItem>
+                                        })
+                                    }
+                                </Select>
+                                </FormControl>
                                 <Upload 
                                     scale={uploadScale}
                                     disabled={pdfChat === 0 || pdfChatMessage === 0}
