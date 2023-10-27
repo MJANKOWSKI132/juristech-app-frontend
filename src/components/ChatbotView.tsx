@@ -14,6 +14,8 @@ import { retrieveChatbots } from '../actions/retrieve-chatbots';
 import authorisedRequest from '../utils/authorisedRequest';
 import generateRandomId from '../utils/generate-random-id';
 import { IUserChatBot } from '../models/user-chatbot';
+import getAppID from '../utils/get-app-id';
+import { useAuth } from '../AuthProvider';
 
 const useStyles = makeStyles((theme: Theme) => ({
     dropZone: {
@@ -57,6 +59,7 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
     const [creationProgressValue, setCreationProgressValue] = useState(0);
     const [loading, setLoading] = useState(false);
     const [initialFiles, setInitialFiles] = useState<IFileWithMetadata[]>([]);
+    const { user } = useAuth();
 
     const dispatch = useDispatch();
 
@@ -124,6 +127,9 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
     }, [chatbot])
 
     const editChatbot = async () => {
+        if (!user)
+            return;
+        const appId = await getAppID(user)
         if (!chatbot) {
             showSnackbar('You are not in edit mode!', 'error', false, 3000);
             return;
@@ -133,7 +139,7 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
             return;
         }
         const q = query(
-            collection(firestore, 'CHATBOTS'),
+            collection(firestore, 'USERS', appId, 'CREATED_CHATBOTS'),
             where('name', '==', chatBotName),
             where('status', '==', 'COMPLETED')
         )
@@ -149,7 +155,6 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
         try {
             let now = new Date();
             const updateChatbotDoc = { 
-                timeCreationStarted: now, 
                 name: chatBotName,
                 status: 'IN_PROGRESS',
                 timeLastModified: now
@@ -157,9 +162,10 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
             if (calibrationMessage.trim() !== "")
                 updateChatbotDoc.calibrationMessage = calibrationMessage;
             updateChatbotDoc.id = chatbot.id;
+            updateChatbotDoc.appId = appId;
             await authorisedRequest({
                 method: 'POST',
-                url: 'https://case-study-app-7dbed.ts.r.appspot.com/chatbot/update',
+                url: 'https://case-study-app-7dbed.ts.r.appspot.com/user/chatbot/update',
                 data: updateChatbotDoc
             });
 
@@ -182,10 +188,11 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                 try {
                     await authorisedRequest({
                         method: 'POST',
-                        url: 'https://case-study-app-7dbed.ts.r.appspot.com/removeChatbotFile',
+                        url: 'https://case-study-app-7dbed.ts.r.appspot.com/user/chatbot/remove/file',
                         data: {
                             chatbotId: chatbot.id,
-                            storedFilename: removedFile.metadata.uniqueId
+                            storedFilename: removedFile.metadata.uniqueId,
+                            appId
                         }
                     });
                 } catch (error: any) {
@@ -207,12 +214,13 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
 
                     await authorisedRequest({
                         method: 'POST',
-                        url: 'https://case-study-app-7dbed.ts.r.appspot.com/ingestFileForChatbot',
+                        url: 'https://case-study-app-7dbed.ts.r.appspot.com/user/chatbot/ingest/file',
                         data: {
                             chatbotId: chatbot.id,
                             fileUrl,
                             fileName: addedFile.name,
-                            storedFilename
+                            storedFilename,
+                            appId
                         }
                     });
                 } catch (error: any) {
@@ -226,14 +234,14 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
             now = new Date();
             await authorisedRequest({
                 method: 'POST',
-                url: 'https://case-study-app-7dbed.ts.r.appspot.com/chatbot/update',
+                url: 'https://case-study-app-7dbed.ts.r.appspot.com/user/chatbot/update',
                 data: {
                     id: chatbot.id,
-                    timeCreationEnded: now,
-                    status: 'COMPLETED'
+                    status: 'COMPLETED',
+                    appId
                 }
             });
-            dispatch<any>(retrieveChatbots());
+            dispatch<any>(retrieveChatbots(user));
             showSnackbar(`Successsfully created the chatbot: ${chatBotName}`, 'success', false, 3000);
             resetComponent();
         } catch (error: any) {
@@ -243,12 +251,15 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
     }
 
     const createChatBot = async () => {
+        if (!user)
+            return;
+        const appId = await getAppID(user);
         if (chatBotName.trim() === "") {
             showSnackbar('Please enter a chatbot name', 'info', false, 3000);
             return;
         }
         const q = query(
-            collection(firestore, 'CHATBOTS'),
+            collection(firestore, 'USERS', appId, 'CREATED_CHATBOTS'),
             where('name', '==', chatBotName),
             where('status', '==', 'COMPLETED')
         )
@@ -270,9 +281,10 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
             } as any;
             if (calibrationMessage.trim() !== "")
                 newChatbotDoc.calibrationMessage = calibrationMessage;
+            newChatbotDoc.appId = appId;
             const { data } = await authorisedRequest({
                 method: 'POST',
-                url: 'https://case-study-app-7dbed.ts.r.appspot.com/chatbot/create',
+                url: 'https://case-study-app-7dbed.ts.r.appspot.com/user/chatbot/create',
                 data: newChatbotDoc
             });
             const chatbotId = data.id;
@@ -287,12 +299,13 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
 
                     await authorisedRequest({
                         method: 'POST',
-                        url: 'https://case-study-app-7dbed.ts.r.appspot.com/ingestFileForChatbot',
+                        url: 'https://case-study-app-7dbed.ts.r.appspot.com/user/chatbot/ingest/file',
                         data: {
                             chatbotId,
                             fileUrl,
                             fileName: file.name,
-                            storedFilename
+                            storedFilename,
+                            appId
                         }
                     });
                 } catch (error: any) {
@@ -306,16 +319,17 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
             const now = new Date();
             await authorisedRequest({
                 method: 'POST',
-                url: 'https://case-study-app-7dbed.ts.r.appspot.com/chatbot/update',
+                url: 'https://case-study-app-7dbed.ts.r.appspot.com/user/chatbot/update',
                 data: {
                     id: chatbotId,
                     timeCreationEnded: now,
                     timeCreated: now,
                     timeLastModified: now,
-                    status: 'COMPLETED'
+                    status: 'COMPLETED',
+                    appId
                 }
             });
-            dispatch<any>(retrieveChatbots());
+            dispatch<any>(retrieveChatbots(user));
             showSnackbar(`Successsfully created the chatbot: ${chatBotName}`, 'success', false, 3000);
             resetComponent();
         } catch (error: any) {

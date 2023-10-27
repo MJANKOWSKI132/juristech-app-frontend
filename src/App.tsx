@@ -31,6 +31,9 @@ import InviteFriend from './components/InviteFriend';
 import RegisteredUserRoute from './components/RegisteredUserRoute';
 import { useAuth } from './AuthProvider';
 import { Actions } from './types';
+import ChatbotView from './components/ChatbotView';
+import ChatbotList from './components/ChatbotList';
+import { retrieveCompletedProcesses } from './actions/retrieve-completed-processes.action';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -130,6 +133,12 @@ const App = () => {
         return;
     }
   }, [initialising])
+
+  useEffect(() => {
+    if (!user)
+      return;
+    dispatch<any>(retrieveCompletedProcesses(user));
+  }, [user]);
 
   useEffect(() => {
     eventBus.subscribe(SnackbarOpenEventType, (message: string, severity: Color, showUndo: boolean, autoHideDuration?: number, undoFunction?: () => () => Promise<any>) => {
@@ -281,6 +290,12 @@ const App = () => {
                     </Route>
                     <Route path="/app/chat">
                       <PDFChat />
+                    </Route>
+                    <Route path="/app/chatbot/create">
+                      <ChatbotView />
+                    </Route>
+                    <Route path="/app/chatbot/list">
+                      <ChatbotList />
                     </Route>
                     <RegisteredUserRoute path="/app/pricing">
                       <Pricing />

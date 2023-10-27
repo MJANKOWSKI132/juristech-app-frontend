@@ -192,8 +192,6 @@ const InitialStepper = () => {
       type: 'COMPLETE_REFRESH_PDF_VIEWER'
     } as Actions)
     setPrompts([]);
-    if (user && !caseStudyAnalysisLeft)
-      dispatch<any>(retrieveCompletedProcesses(user));
     return () => {
       dispatch({
         type: 'COMPLETE_REFRESH_PDF_VIEWER'

@@ -1,4 +1,4 @@
-import { Backdrop, Box, Checkbox, CircularProgress, FormControlLabel, IconButton, LinearProgress, List, ListItem, ListItemAvatar, ListItemText, Theme, Tooltip, Typography, createStyles, darken, lighten, makeStyles } from '@material-ui/core'
+import { Backdrop, Box, Button, Checkbox, CircularProgress, FormControlLabel, IconButton, LinearProgress, List, ListItem, ListItemAvatar, ListItemText, Theme, Tooltip, Typography, createStyles, darken, lighten, makeStyles } from '@material-ui/core'
 import React, { useEffect, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { retrieveChatbots } from '../actions/retrieve-chatbots';
@@ -16,6 +16,11 @@ import CustomDialog from './CustomDialog';
 import ChatbotView from './ChatbotView';
 import authorisedRequest from '../utils/authorisedRequest';
 import { IUserChatBot } from '../models/user-chatbot';
+import { useAuth } from '../AuthProvider';
+import Lottie from 'react-lottie';
+import { defaultOptions } from '../utils/default-lottie-options';
+import chatbotAnimationData from '../lottie/chatbot-animation.json';
+import getAppID from '../utils/get-app-id';
 
 const useStyles = makeStyles((theme: Theme) => createStyles({
     chatbotListItem: {
@@ -60,12 +65,14 @@ const ChatbotList = () => {
 
     const dispatch = useDispatch();
 
+    const { user } = useAuth();
+
     const history = useHistory();
     const location = useLocation();
 
     useEffect(() => {
-        if (!chatbots)
-            dispatch<any>(retrieveChatbots());
+        if (!chatbots && !!user)
+            dispatch<any>(retrieveChatbots(user));
     }, []);
 
     useEffect(() => {
@@ -102,10 +109,20 @@ const ChatbotList = () => {
     if (!chatbots || chatbots.length === 0) {
         return (
             <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
-                <Box display='flex' flexDirection='column' alignItems='center'>
-                    <Typography style={{ textAlign: 'center' }}>No chatbots created yet</Typography>
-                </Box>
-            </Box>
+                <Lottie isClickToPauseDisabled={true} options={{...defaultOptions, animationData: chatbotAnimationData}} width={400} height={400} />
+                <div style={{width: '50vw', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
+                    <Typography variant="h6" style={{ textAlign: 'center' }} gutterBottom>
+                        No chatbots created yet
+                    </Typography>
+                    <Button 
+                        onClick={() => history.push('/app/chatbot/create')}
+                        variant="outlined"
+                        style={{ maxWidth: '20vw', width: '20vw' }}
+                    >
+                        Create one now
+                    </Button>
+                </div>
+            </Box> 
         )
     }
 
@@ -130,14 +147,18 @@ const ChatbotList = () => {
     }
 
     const deleteChatbot = async (chatbot: IUserChatBot) => {
+        if (!user)
+            return;
         try {
+            const appId = await getAppID(user);
             setLoading(true);
 
             await authorisedRequest({
                 method: 'POST',
-                url: 'https://case-study-app-7dbed.ts.r.appspot.com/deleteChatbot',
+                url: 'https://case-study-app-7dbed.ts.r.appspot.com/user/chatbot/delete',
                 data: {
-                    chatbotId: chatbot.id
+                    chatbotId: chatbot.id,
+                    appId
                 }
             });
             dispatch({

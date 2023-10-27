@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Drawer, List, ListItem, ListItemIcon, ListItemText, ListSubheader, Tooltip } from '@material-ui/core';
-import { History, InsertInvitationOutlined, PlusOneOutlined, SchoolOutlined, SettingsOutlined, Tune  } from '@material-ui/icons';
+import { ChatOutlined, History, InsertInvitationOutlined, ListOutlined, PlusOneOutlined, SchoolOutlined, SettingsOutlined, Tune  } from '@material-ui/icons';
 import InfoOutlinedIcon from '@material-ui/icons/InfoOutlined';
 import ContactMailOutlinedIcon from '@material-ui/icons/ContactMailOutlined';
 import { Link, useLocation } from 'react-router-dom';
@@ -196,6 +196,22 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
                     <QuestionAnswerOutlinedIcon />
                   </ListItemIcon>
                   <ListItemText classes={{primary: classes.listItemText}} primary="Chat with PDF" />
+                </ListItem>
+              </ConditionalTooltip>
+              <ConditionalTooltip placement="right" title='Create chatbot' condition={sidebarManuallySet && !sidebarOpen}>
+                <ListItem style={{borderLeft: isTabSelected("/app/chatbot/create") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} selected={isTabSelected("/app/chatbot/create")} className={classes.sidebarTab} button component={Link} to="/app/chatbot/create">
+                  <ListItemIcon classes={{root: classes.listItemText}}>
+                    <ChatOutlined />
+                  </ListItemIcon>
+                  <ListItemText classes={{primary: classes.listItemText}} primary="Create Chatbot" />
+                </ListItem>
+              </ConditionalTooltip>
+              <ConditionalTooltip placement="right" title='Chatbot list' condition={sidebarManuallySet && !sidebarOpen}>
+                <ListItem style={{borderLeft: isTabSelected("/app/chatbot/list") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} selected={isTabSelected("/app/chatbot/list")} className={classes.sidebarTab} button component={Link} to="/app/chatbot/list">
+                  <ListItemIcon classes={{root: classes.listItemText}}>
+                    <ListOutlined />
+                  </ListItemIcon>
+                  <ListItemText classes={{primary: classes.listItemText}} primary="Chatbot List" />
                 </ListItem>
               </ConditionalTooltip>
             </List>

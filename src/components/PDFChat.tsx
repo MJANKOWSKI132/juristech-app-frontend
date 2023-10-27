@@ -414,8 +414,6 @@ const PDFChat: React.FC = () => {
 
     useEffect(() => {
         retrieveChatHistory();
-        if (user && !pdfChat && !pdfChatMessage)
-            dispatch<any>(retrieveCompletedProcesses(user));
         if (!chatbots)
             dispatch<any>(retrieveChatbots());
     }, [])
@@ -924,8 +922,8 @@ const PDFChat: React.FC = () => {
                                                                         <>
                                                                             <Typography style={{ whiteSpace: 'pre-wrap'}}>Information sourced from: </Typography>
                                                                             {
-                                                                                chatMessage.pageNumbers?.map((pageNumber, pageNumberIdx) => {
-                                                                                    if (chatMessage.pageNumbers && pageNumberIdx !== chatMessage.pageNumbers?.length - 1) {
+                                                                                chatMessage.pageNumbers && [...new Set(chatMessage.pageNumbers)].sort((a, b) => a - b).map((pageNumber, pageNumberIdx) => {
+                                                                                    if (chatMessage.pageNumbers && (chatMessage.pageNumbers.length === 1 || pageNumberIdx !== chatMessage.pageNumbers?.length - 1)) {
                                                                                         return (
                                                                                             <>
                                                                                                 Page
