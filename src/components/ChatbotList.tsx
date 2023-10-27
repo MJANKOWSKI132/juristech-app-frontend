@@ -72,22 +72,42 @@ const ChatbotList = () => {
 
     useEffect(() => {
         if (!chatbots && !!user)
-            dispatch<any>(retrieveUserChatbots(user));
+            dispatch<any>(retrieveUserChatbots(user, true));
     }, []);
 
     useEffect(() => {
+        if (!!currentSelectedChatbot)
+            return;
         const queryString = location.search;
         const params = new URLSearchParams(queryString);
         if (!params.has('selectedId'))
             return;
         const selectedId = params.get('selectedId');
-        setCurrentSelectedChatbot(chatbots?.find(chatbot => chatbot.id === selectedId) ?? null);
+        const matchingChatbot = chatbots?.find(chatbot => chatbot.id === selectedId);
+        if (!!matchingChatbot)
+            setCurrentSelectedChatbot(matchingChatbot)
         setListChatMode(false);
     }, [location])
 
     useEffect(() => {
         if (!chatbots)
             return;
+        if (!currentSelectedChatbot) {
+            const queryString = location.search;
+            const params = new URLSearchParams(queryString);
+            if (params.has('selectedId')) {
+                const selectedId = params.get('selectedId');
+                const matchingChatbot = chatbots?.find(chatbot => chatbot.id === selectedId);
+                if (!!matchingChatbot)
+                    setCurrentSelectedChatbot(matchingChatbot)
+            }
+        } else {
+            const matchingChatbot = chatbots?.find(chatbot => chatbot.id === currentSelectedChatbot.id);
+            if (!!matchingChatbot)
+                setCurrentSelectedChatbot({
+                    ...matchingChatbot
+                })
+        }
         setShowDetails(new Array(chatbots.length).fill(false));
     }, [chatbots])
 

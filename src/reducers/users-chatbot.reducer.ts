@@ -16,7 +16,7 @@ const userChatbotReducer = (state = initialState, action: Actions): UsersChatbot
         case 'RETRIEVE_USERS_CHATBOTS_INITIATE': {
             return {
                 ...state,
-                loading: true
+                loading: action.loading
             }
         }
         case 'RETRIEVE_USERS_CHATBOTS_FAILURE': {

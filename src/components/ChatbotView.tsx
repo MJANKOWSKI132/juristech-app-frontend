@@ -80,20 +80,25 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
 
     const loadChatbot = async (chatbot: IUserChatBot) => {
         try {
+            console.log(chatbot);
             setLoading(true);
             setChatBotName(chatbot.name);
             if (!!chatbot.calibrationMessage)
                 setCalibrationMessage(chatbot.calibrationMessage);
             const filesUsed = [] as IFileWithMetadata[];
             for (const fileUsed of chatbot.filesUsed) {
-                const response = await fetch(fileUsed.url);
-                const data = await response.blob();
-                const file = new File([data], fileUsed.name, {
-                    type: data.type,
-                });
-                const mappedFile = file as IFileWithMetadata;
-                mappedFile.metadata = { uniqueId: fileUsed.storedFilename };
-                filesUsed.push(mappedFile);
+                try {
+                    const response = await fetch(fileUsed.url);
+                    const data = await response.blob();
+                    const file = new File([data], fileUsed.name, {
+                        type: data.type,
+                    });
+                    const mappedFile = file as IFileWithMetadata;
+                    mappedFile.metadata = { uniqueId: fileUsed.storedFilename };
+                    filesUsed.push(mappedFile);
+                } catch (fileRetrievalError: any) {
+                    console.error(fileRetrievalError)
+                }
             }
             setInitialFiles(filesUsed);
             setFiles(filesUsed);
@@ -241,7 +246,7 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                     appId
                 }
             });
-            dispatch<any>(retrieveUserChatbots(user));
+            dispatch<any>(retrieveUserChatbots(user, false));
             showSnackbar(`Successsfully created the chatbot: ${chatBotName}`, 'success', false, 3000);
             resetComponent();
         } catch (error: any) {
@@ -279,9 +284,10 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                 timeCreationStarted: new Date(), 
                 name: chatBotName
             } as any;
-            if (calibrationMessage.trim() !== "")
+            if (calibrationMessage && calibrationMessage.trim() !== "")
                 newChatbotDoc.calibrationMessage = calibrationMessage;
             newChatbotDoc.appId = appId;
+            console.log('newChatbotDoc: ', newChatbotDoc);
             const { data } = await authorisedRequest({
                 method: 'POST',
                 url: 'https://case-study-app-7dbed.ts.r.appspot.com/user/chatbot/create',
@@ -329,9 +335,9 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                     appId
                 }
             });
-            dispatch<any>(retrieveUserChatbots(user));
-            showSnackbar(`Successsfully created the chatbot: ${chatBotName}`, 'success', false, 3000);
+            dispatch<any>(retrieveUserChatbots(user, false));
             resetComponent();
+            showSnackbar(`Successsfully created the chatbot: ${chatBotName}`, 'success', false, 3000);
         } catch (error: any) {
             console.error(error);
             showSnackbar(`An error occurred whilst creating the chatbot: ${chatBotName}. `, 'error', false, 3000);
@@ -441,7 +447,7 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                                     if (!('metadata' in deletedFile))
                                         return;
                                     const mappedFile = deletedFile as IFileWithMetadata;
-                                    setFiles(prev => prev.filter(f => f.metadata.uniqueId === mappedFile.metadata.uniqueId))
+                                    setFiles(prev => prev.filter(f => f.metadata.uniqueId !== mappedFile.metadata.uniqueId))
                                 }}
                             />
                             {

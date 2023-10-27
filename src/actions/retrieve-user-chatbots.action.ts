@@ -6,9 +6,10 @@ import { IUserChatBot } from '../models/user-chatbot';
 import { User } from 'firebase/auth';
 import getAppID from '../utils/get-app-id';
 
-export const retrieveUserChatbots = (user: User) => async (dispatch: Dispatch<Actions>) => {
+export const retrieveUserChatbots = (user: User, loadingVal: boolean) => async (dispatch: Dispatch<Actions>) => {
     dispatch({
-        type: 'RETRIEVE_USERS_CHATBOTS_INITIATE'
+        type: 'RETRIEVE_USERS_CHATBOTS_INITIATE',
+        loading: loadingVal
     } as Actions)
     try {
         const appId = await getAppID(user);
@@ -28,6 +29,8 @@ export const retrieveUserChatbots = (user: User) => async (dispatch: Dispatch<Ac
                 timeCreationStarted: new Date(chatbotDocData.timeCreationStarted),
                 timeLastModified: new Date(chatbotDocData.timeLastModified)
             } as IUserChatBot;
+            if (!!chatbotDocData.calibrationMessage)
+                chatbot.calibrationMessage = chatbotDocData.calibrationMessage;
             if (!!chatbotDocData.usage) {
                 chatbot.usage = chatbotDocData.usage.map((usage: any) => {
                     return {
@@ -39,6 +42,7 @@ export const retrieveUserChatbots = (user: User) => async (dispatch: Dispatch<Ac
             }
             chatbots.push(chatbot);
         }
+        console.log(chatbots);
         dispatch({
             type: "RETRIEVE_USERS_CHATBOTS_SUCCESS",
             chatbots
