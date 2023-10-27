@@ -30,6 +30,10 @@ import { DeleteCustomPrompt } from "./delete-custom-prompt.type";
 import { RetrieveChatbotsInitiate } from "./retrieve-chatbots-initiate.type";
 import { RetrieveChatbotsSuccess } from "./retrieve-chatbots-success.type";
 import { RetrieveChatbotsFailure } from "./retrieve-chatbots-failure.type";
+import { RetrieveUsersChatbotsInitiate } from "./retrieve-users-chatbots-initiate.type";
+import { RetrieveUsersChatbotsFailure } from "./retrieve-users-chatbots-failure.type";
+import { DeleteUsersChatbotSuccess } from "./delete-users-chatbot-sucess.type";
+import { RetrieveUsersChatbotsSuccess } from "./retrieve-users-chatbots-sucess.type";
 
 export type Actions = StartExtractFileInformation
     | FinishExtractFileInformation
@@ -62,4 +66,9 @@ export type Actions = StartExtractFileInformation
     | DeleteCustomPrompt
     | RetrieveChatbotsInitiate
     | RetrieveChatbotsSuccess
-    | RetrieveChatbotsFailure;
+    | RetrieveChatbotsFailure
+    | RetrieveChatbotsFailure
+    | RetrieveUsersChatbotsInitiate
+    | RetrieveUsersChatbotsFailure
+    | RetrieveUsersChatbotsSuccess
+    | DeleteUsersChatbotSuccess;

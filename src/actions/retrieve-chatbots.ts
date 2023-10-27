@@ -1,0 +1,47 @@
+import { Dispatch } from 'redux';
+import { Actions } from '../types';
+import showSnackbar from '../utils/show-snackbar';     
+import authorisedRequest from '../utils/authorisedRequest';
+import { IUserChatBot } from '../models/user-chatbot';
+
+export const retrieveChatbots = () => async (dispatch: Dispatch<Actions>) => {
+    dispatch({
+        type: 'RETRIEVE_USERS_CHATBOTS_INITIATE'
+    } as Actions)
+    try {
+        const { data } = await authorisedRequest({
+            method: 'GET',
+            url: 'https://case-study-app-7dbed.ts.r.appspot.com/chatbot/list/admin',
+        });
+        const chatbots = [] as IUserChatBot[];
+        for (const chatbotDocData of data) {
+            const chatbot = {
+                ...chatbotDocData,
+                timeCreated: new Date(chatbotDocData.timeCreated),
+                timeCreationEnded: new Date(chatbotDocData.timeCreationEnded),
+                timeCreationStarted: new Date(chatbotDocData.timeCreationStarted),
+                timeLastModified: new Date(chatbotDocData.timeLastModified)
+            } as IUserChatBot;
+            if (!!chatbotDocData.usage) {
+                chatbot.usage = chatbotDocData.usage.map((usage: any) => {
+                    return {
+                        ...usage,
+                        timeCreated: new Date(usage.timeCreated),
+                        timeLastModified: new Date(usage.timeLastModified)
+                    }
+                })
+            }
+            chatbots.push(chatbot);
+        }
+        dispatch({
+            type: "RETRIEVE_USERS_CHATBOTS_SUCCESS",
+            chatbots
+        } as Actions)
+    } catch (error: any) {
+        console.error(error);
+        dispatch({
+            type: 'RETRIEVE_CHATBOTS_FAILURE'
+        } as Actions);
+        showSnackbar("An error occurred whilst retrieving all of the created chatbots. Please try again later", 'error', false, 5000);
+    }
+}

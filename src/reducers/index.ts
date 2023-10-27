@@ -5,6 +5,7 @@ import caseStudyAnalysisReducer from './case-study-analysis.reducer';
 import themeReducer from './theme-reducer';
 import completedProcessReducer from './completed-processes-reducer';
 import chatbotReducer from './chatbot-reducer';
+import userChatbotReducer from './users-chatbot.reducer';
 
 const rootReducer = combineReducers({
     pdfViewer: pdfViewerReducer,
@@ -12,7 +13,8 @@ const rootReducer = combineReducers({
     caseStudyAnalysis: caseStudyAnalysisReducer,
     theme: themeReducer,
     completedProcesses: completedProcessReducer,
-    chatbot: chatbotReducer
+    chatbot: chatbotReducer,
+    usersChatbots: userChatbotReducer
 });
 
 export type RootState = ReturnType<typeof rootReducer>;
