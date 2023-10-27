@@ -10,7 +10,7 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { firestore, storage } from '../firebase';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { useDispatch } from 'react-redux';
-import { retrieveChatbots } from '../actions/retrieve-chatbots';
+import { retrieveUserChatbots } from '../actions/retrieve-user-chatbots.action';
 import authorisedRequest from '../utils/authorisedRequest';
 import generateRandomId from '../utils/generate-random-id';
 import { IUserChatBot } from '../models/user-chatbot';
@@ -241,7 +241,7 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                     appId
                 }
             });
-            dispatch<any>(retrieveChatbots(user));
+            dispatch<any>(retrieveUserChatbots(user));
             showSnackbar(`Successsfully created the chatbot: ${chatBotName}`, 'success', false, 3000);
             resetComponent();
         } catch (error: any) {
@@ -329,7 +329,7 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                     appId
                 }
             });
-            dispatch<any>(retrieveChatbots(user));
+            dispatch<any>(retrieveUserChatbots(user));
             showSnackbar(`Successsfully created the chatbot: ${chatBotName}`, 'success', false, 3000);
             resetComponent();
         } catch (error: any) {

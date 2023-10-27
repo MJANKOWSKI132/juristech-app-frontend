@@ -1,7 +1,7 @@
 import { Backdrop, Box, Button, Checkbox, CircularProgress, FormControlLabel, IconButton, LinearProgress, List, ListItem, ListItemAvatar, ListItemText, Theme, Tooltip, Typography, createStyles, darken, lighten, makeStyles } from '@material-ui/core'
 import React, { useEffect, useState } from 'react'
 import { useDispatch } from 'react-redux'
-import { retrieveChatbots } from '../actions/retrieve-chatbots';
+import { retrieveUserChatbots } from '../actions/retrieve-user-chatbots.action';
 import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
 import { ChatOutlined, DeleteOutlineOutlined, EditOutlined, ListOutlined, VisibilityOffOutlined, VisibilityOutlined } from '@material-ui/icons';
@@ -72,7 +72,7 @@ const ChatbotList = () => {
 
     useEffect(() => {
         if (!chatbots && !!user)
-            dispatch<any>(retrieveChatbots(user));
+            dispatch<any>(retrieveUserChatbots(user));
     }, []);
 
     useEffect(() => {
@@ -279,11 +279,6 @@ const ChatbotList = () => {
                                     <ListItem className={classes.chatbotListItem} style={{ cursor: 'default', height: '40px' }}>
                                             <ListItemText primaryTypographyProps={{ noWrap: true, style: { overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '12px' } }}>
                                                 <strong style={{ fontSize: '13px'}}>Last modified: </strong><span>{formatDate(chatbot.timeLastModified)}</span>
-                                            </ListItemText>
-                                    </ListItem>
-                                    <ListItem className={classes.chatbotListItem} style={{ cursor: 'default', height: '40px' }}>
-                                            <ListItemText primaryTypographyProps={{ noWrap: true, style: { overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '12px' } }}>
-                                                <strong style={{ fontSize: '13px'}}>Time taken to create: </strong><span>{`${Math.round((chatbot.timeCreationEnded.getTime() - chatbot.timeCreationStarted.getTime()) / 1000)} seconds`}</span>
                                             </ListItemText>
                                     </ListItem>
                                     <ListItem onClick={() => setShowFiles(prev => !prev)} className={classes.chatbotListItem} style={{ height: '40px' }}>

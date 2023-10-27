@@ -6,7 +6,7 @@ import { IUserChatBot } from '../models/user-chatbot';
 import { User } from 'firebase/auth';
 import getAppID from '../utils/get-app-id';
 
-export const retrieveChatbots = (user: User) => async (dispatch: Dispatch<Actions>) => {
+export const retrieveUserChatbots = (user: User) => async (dispatch: Dispatch<Actions>) => {
     dispatch({
         type: 'RETRIEVE_USERS_CHATBOTS_INITIATE'
     } as Actions)

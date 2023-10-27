@@ -414,8 +414,8 @@ const PDFChat: React.FC = () => {
 
     useEffect(() => {
         retrieveChatHistory();
-        if (!chatbots)
-            dispatch<any>(retrieveChatbots());
+        if (!chatbots && !!user)
+            dispatch<any>(retrieveChatbots(user));
     }, [])
 
     useEffect(() => {

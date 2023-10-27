@@ -2,15 +2,21 @@ import { Dispatch } from 'redux';
 import { Actions } from '../types';
 import showSnackbar from '../utils/show-snackbar';     
 import authorisedRequest from '../utils/authorisedRequest';
+import { User } from 'firebase/auth';
+import getAppID from '../utils/get-app-id';
 
-export const retrieveChatbots = () => async (dispatch: Dispatch<Actions>) => {
+export const retrieveChatbots = (user: User) => async (dispatch: Dispatch<Actions>) => {
     dispatch({
         type: 'RETRIEVE_CHATBOT_INITIATE'
     } as Actions)
     try {
+        const appId = await getAppID(user);
         const { data: chatbots } = await authorisedRequest({
-            method: 'GET',
-            url: 'https://case-study-app-7dbed.ts.r.appspot.com/chatbot/list',
+            method: 'POST',
+            url: 'https://case-study-app-7dbed.ts.r.appspot.com/chatbot/list/available',
+            data: {
+                appId
+            }
         })
         dispatch({
             type: 'RETRIEVE_CHATBOTS_SUCCESS',
