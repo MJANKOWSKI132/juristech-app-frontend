@@ -33,6 +33,7 @@ import MenuItem from '@material-ui/core/MenuItem';
 import FormControl from '@material-ui/core/FormControl';
 import Select from '@material-ui/core/Select';
 import { retrieveChatbots } from '../actions/retrieve-chatbots.action';
+import { IChatbot } from '../models/chatbot';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -125,7 +126,7 @@ const PDFChat: React.FC = () => {
     const { pdfChat, pdfChatMessage, plusExpiryDate } = useSelector((root: RootState) => root.completedProcesses);
     const dispatch = useDispatch();
     const { chatbots, loading: chatbotsLoading } = useSelector((state: RootState) => state.chatbot);
-    const [chatbotValue, setChatbotValue] = useState("default");
+    const [selectedChatbot, setSelectedChatbot] = useState<IChatbot | null>(null);
 
     const initiateEditChatTitle = async (chat: IChat) => {
         setFormDialogTitle('Edit');
@@ -327,8 +328,10 @@ const PDFChat: React.FC = () => {
                 timeCreated: now,
                 timeLastModified: now
             } as any;
-            if (chatbotValue !== 'default')
-                newChat.chatbotUsedId = chatbotValue;
+            if (!!selectedChatbot) {
+                newChat.chatbotUsedId = selectedChatbot.id;
+                newChat.chatbotType = selectedChatbot.type;
+            }
             const newDocRef = await addDoc(collection(firestore, 'USERS', appId, 'CHATS'), newChat)
             const storageRef = ref(storage, `${newDocRef.id}.pdf`);
             const uploadTask = await uploadBytes(storageRef, file);
@@ -756,10 +759,18 @@ const PDFChat: React.FC = () => {
                                     <Select
                                         labelId="chatbot-selected-label-id"
                                         id="chatbot-selected"
-                                        value={chatbotValue}
-                                        onChange={e => setChatbotValue(e.target.value as string)}
+                                        value={selectedChatbot?.id || 'default'}
+                                        onChange={e => {
+                                            const selectedId = e.target.value as string;
+                                            const matchingChatbot = chatbots?.find(c => c.id === selectedId);
+                                            if (!matchingChatbot) {
+                                                setSelectedChatbot(null);
+                                                return;
+                                            }
+                                            setSelectedChatbot(matchingChatbot);
+                                        }}
                                         label="Chatbot"
-                                        style={{ minWidth: '20vw', width: '20vw', textAlign: 'center' }}
+                                        style={{ minWidth: '50vw', width: '20vw', textAlign: 'center' }}
                                         MenuProps={{
                                             anchorOrigin: {
                                                 vertical: 'bottom',
