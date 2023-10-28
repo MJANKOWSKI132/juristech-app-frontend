@@ -931,7 +931,7 @@ const PDFChat: React.FC = () => {
                                                                 <Box 
                                                                     style={{
                                                                         padding: '10px 15px',
-                                                                        backgroundColor: chatMessage.role !== 'assistant' ? (darkMode ? '#444654' : '#EBEBEB') : (darkMode ? '#343541' : '#F7F8F9'),
+                                                                        backgroundColor: chatMessage.role !== 'assistant' ? (darkMode ? '#444654' : '#EBEBEB') : (darkMode ? '#343541' : '#dfdfdf'),
                                                                         borderRadius: '18px',
                                                                         borderBottomRightRadius: chatMessage.role !== 'assistant' ? '3px' : '18px',
                                                                         borderBottomLeftRadius: chatMessage.role !== 'assistant' ? '18px' : '3px',
@@ -1052,7 +1052,7 @@ const PDFChat: React.FC = () => {
                                                         <Box 
                                                             style={{
                                                                 padding: '10px 15px',
-                                                                backgroundColor: (darkMode ? '#343541' : '#F7F8F9'),
+                                                                backgroundColor: (darkMode ? '#343541' : '#dfdfdf'),
                                                                 borderRadius: '18px',
                                                                 borderBottomRightRadius: '18px',
                                                                 borderBottomLeftRadius: '3px',
@@ -1098,7 +1098,7 @@ const PDFChat: React.FC = () => {
                                                         <Box 
                                                             style={{
                                                                 padding: '10px 15px',
-                                                                backgroundColor: darkMode ? '#343541' : '#F7F8F9',
+                                                                backgroundColor: darkMode ? '#343541' : '#dfdfdf',
                                                                 borderRadius: '18px',
                                                                 borderBottomRightRadius: '18px',
                                                                 borderBottomLeftRadius: '3px',
