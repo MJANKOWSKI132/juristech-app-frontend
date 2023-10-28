@@ -42,7 +42,6 @@ export const retrieveUserChatbots = (user: User, loadingVal: boolean) => async (
             }
             chatbots.push(chatbot);
         }
-        console.log(chatbots);
         dispatch({
             type: "RETRIEVE_USERS_CHATBOTS_SUCCESS",
             chatbots

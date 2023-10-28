@@ -80,7 +80,6 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
 
     const loadChatbot = async (chatbot: IUserChatBot) => {
         try {
-            console.log(chatbot);
             setLoading(true);
             setChatBotName(chatbot.name);
             if (!!chatbot.calibrationMessage)
@@ -287,7 +286,6 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
             if (calibrationMessage && calibrationMessage.trim() !== "")
                 newChatbotDoc.calibrationMessage = calibrationMessage;
             newChatbotDoc.appId = appId;
-            console.log('newChatbotDoc: ', newChatbotDoc);
             const { data } = await authorisedRequest({
                 method: 'POST',
                 url: 'https://case-study-app-7dbed.ts.r.appspot.com/user/chatbot/create',

@@ -13,7 +13,7 @@ import FormDialog from './FormDialog';
 import PDFChatPDFViewer from './PDFChatPDFViewer';
 import { firestore, storage } from '../firebase';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { Timestamp, addDoc, collection, doc, getDoc, getDocs, orderBy, query, updateDoc, where } from 'firebase/firestore';     
+import { Timestamp, addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, updateDoc, where } from 'firebase/firestore';     
 import { useAuth } from '../AuthProvider';
 import ThreeDots from './ThreeDots';
 import extractFirstPageFromPDF from '../utils/extractFirstPageFromPDF';
@@ -61,6 +61,10 @@ const useStyles = makeStyles((theme: Theme) =>
             opacity: 0.6,
             transition: '0.3s'
         }
+    },
+    sendIconDisabled: {
+        opacity: 0.3,
+        cursor: 'not-allowed',
     },
     backdrop: {
         zIndex: theme.zIndex.drawer + 1,
@@ -281,6 +285,32 @@ const PDFChat: React.FC = () => {
         setConfirmationModalOpen(true);
     }
 
+    const retrieveLastMessageForChat = async () => {
+        if (!currentSelectedChat || !user)
+            return;
+        const appId = await getAppID(user);
+        const chatRef = doc(firestore, 'USERS', appId, 'CHATS', currentSelectedChat.id);
+        const q = query(
+            collection(chatRef, 'MESSAGES'),
+            orderBy('timeSent', 'desc'),
+            limit(1)
+        )
+        const messageDocRefs = await getDocs(q);
+        if (messageDocRefs.empty) {
+            throw new Error('Latency issue. Could not retrieve last message document')
+        }
+        const firstmessageDocRef = messageDocRefs.docs[0];
+        const firstMessageDocData = firstmessageDocRef.data()!;
+        const messageDoc = {
+            id: firstmessageDocRef.id,
+            ...firstMessageDocData,
+            timeSentStr: formatDate(firstMessageDocData.timeSent),
+            chatId: currentSelectedChat.id
+        } as IChatMessage;
+
+        setMessages(prev => ([...prev, messageDoc]));
+    }
+
     const regenerateLastResponse = async () => {
         if (!currentSelectedChat)
             return;
@@ -293,27 +323,59 @@ const PDFChat: React.FC = () => {
             })
             const appId = await getAppID(user!);
 
-            const { data } = await authorisedRequest({
-                method: 'POST',
-                url: 'https://case-study-app-7dbed.ts.r.appspot.com/regenerateLastChatResponse',
-                data: {
-                    chatId: currentSelectedChat.id,
-                    appId
-                }
-            });
+            const headers = new Headers();
+            headers.append('Content-Type', 'application/json');
+            const body = {
+                chatId: currentSelectedChat.id,
+                appId
+            } as any;
+            const response = await authorisedFetchRequest(body, 'https://case-study-app-7dbed.ts.r.appspot.com/chat/message/regenerate/last', headers, 'POST');
 
-            setMessages(prev => [...prev, {...data, id: currentSelectedChat.id} as IChatMessage]);
+            if (!response.ok || !response.body) {
+                console.error('Failed to fetch:', response.statusText);
+                return;
+            }
+        
+            const reader = response.body.getReader();
+        
+            setMessagePending(false);
+            setMessageWriting(true);
+            setMessageBeingWritten("");
+            scrollToBottomOfChat()
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done)
+                    break;
+                try {
+                    const textValue = new TextDecoder().decode(value).replaceAll('data: ', '').replaceAll('\n\n', '')
+                    if (!textValue)
+                        continue;
+                    setMessageBeingWritten(prev => prev + textValue);
+                    setTimeout(() => {
+                        scrollToBottomOfChat()
+                    }, 100);
+                } catch (parsingError: any) {
+                    console.error(parsingError);
+                }
+            }
+
+            await retrieveLastMessageForChat();
             if (!!pdfChatMessage && pdfChatMessage > 0) {
                 dispatch({
-                  type: 'SET_COMPLETED_PROCESSES',
-                  pdfChatMessage: pdfChatMessage - 1
+                    type: 'SET_COMPLETED_PROCESSES',
+                    pdfChatMessage: pdfChatMessage - 1
                 } as Actions)
             }
+            setMessageWriting(false);
+            setMessageBeingWritten(null);
         } catch (error: any) {
             console.error(error);
             showSnackbar('An error occurred whilst regenerating the last response for this chat. Please try again later', 'error', false, 3000);
         } finally {
             setMessagePending(false);
+            setMessageWriting(false);
+            setMessageBeingWritten(null);
         }
     }
 
@@ -572,7 +634,7 @@ const PDFChat: React.FC = () => {
             } as any;
             const headers = new Headers();
             headers.append('Content-Type', 'application/json');
-            const response = await authorisedFetchRequest(body, 'http://localhost:80/streamChatMessage', headers, 'POST');
+            const response = await authorisedFetchRequest(body, 'https://case-study-app-7dbed.ts.r.appspot.com/chat/message/send', headers, 'POST');
 
             if (!response.ok || !response.body) {
                 console.error('Failed to fetch:', response.statusText);
@@ -585,56 +647,30 @@ const PDFChat: React.FC = () => {
             setMessageWriting(true);
             setMessageBeingWritten("");
             scrollToBottomOfChat()
-            // setMessages(prev => {
-            //     return [...prev, {
-            //         id: 'new-message',
-            //         content: '',
-            //         timeSent: new Date(),
-            //         timeSentStr: '',
-            //         role: "assistant",
-            //         chatId: currentSelectedChat.id,
-            //         pageNumbers: []
-            //     } as IChatMessage]
-            // })
+
             while (true) {
                 const { done, value } = await reader.read();
                 if (done)
                     break;
                 try {
-                    const textValue = new TextDecoder().decode(value).replaceAll('data: ', '')
+                    const textValue = new TextDecoder().decode(value).replaceAll('data: ', '').replaceAll('\n\n', '')
                     if (!textValue)
                         continue;
-                    let jsonValue: any | null = null;
-                    try {
-                        jsonValue = JSON.parse(textValue);
-                        if (Object.keys(jsonValue).length === 0 || !('content' in jsonValue) || !('role' in jsonValue))
-                            jsonValue = null;
-                    } catch (jsonParsingError: any) {
-
-                    }
-                    if (!!jsonValue) {
-                        setMessages(prev => {
-                            return [...prev, {
-                                ...jsonValue,
-                                chatId: currentSelectedChat.id
-                            } as IChatMessage]
-                        });
-                        if (!!pdfChatMessage && pdfChatMessage > 0) {
-                            dispatch({
-                              type: 'SET_COMPLETED_PROCESSES',
-                              pdfChatMessage: pdfChatMessage - 1
-                            } as Actions)
-                        }
-                    } else {
-                        setMessageBeingWritten(prev => prev + textValue);
-                        setTimeout(() => {
-                            scrollToBottomOfChat()
-                        }, 100);
-                        continue;
-                    }
+                    setMessageBeingWritten(prev => prev + textValue);
+                    setTimeout(() => {
+                        scrollToBottomOfChat()
+                    }, 100);
                 } catch (parsingError: any) {
                     console.error(parsingError);
                 }
+            }
+
+            await retrieveLastMessageForChat();
+            if (!!pdfChatMessage && pdfChatMessage > 0) {
+                dispatch({
+                    type: 'SET_COMPLETED_PROCESSES',
+                    pdfChatMessage: pdfChatMessage - 1
+                } as Actions)
             }
             setMessageWriting(false);
             setMessageBeingWritten(null);
@@ -688,6 +724,8 @@ const PDFChat: React.FC = () => {
             </Box>
         )
     }
+
+    const messageBeingWrittenSplit = messageBeingWritten && messageBeingWritten.split('\n') || ([] as string[]);
 
     return (
         <>
@@ -1060,17 +1098,36 @@ const PDFChat: React.FC = () => {
                                                             }}
                                                         >
                                                             {
-                                                                messageBeingWritten.split('\n').map((txt, idx) => {
+                                                                messageBeingWrittenSplit.map((txt, idx) => {
                                                                     txt = txt.trim();
-                                                                    if (txt.endsWith('?'))
+                                                                    if (txt.endsWith('?')) {
                                                                         txt = txt.replaceAll(/\d+\./g, "");
-                                                                
+                                                                        return (
+                                                                            <React.Fragment key={idx}>
+                                                                                <Box display='flex'>
+                                                                                    <Tooltip title={pdfChatMessage === 0 ? 'PDF Chat Message limit reached' : 'Ask question'}>
+                                                                                        <SendOutlined style={{cursor: pdfChatMessage === 0 ? 'default' : 'pointer', marginRight: '10px' }} className={classes.sendIconDisabled} />
+                                                                                    </Tooltip>
+                                                                                    <Typography style={{ whiteSpace: 'pre-wrap'}}>
+                                                                                        {txt}{idx === messageBeingWrittenSplit.length - 1 && <span style={{ backgroundColor: darkMode ? 'white' : 'black' }} className="cursor" />}
+                                                                                        {
+                                                                                            idx !== messageBeingWrittenSplit.length - 1 &&
+                                                                                            <>
+                                                                                                <br />
+                                                                                                <br />
+                                                                                            </>
+                                                                                        }
+                                                                                    </Typography>
+                                                                                </Box>
+                                                                            </React.Fragment>
+                                                                        )  
+                                                                    }
                                                                     return (
                                                                         <React.Fragment key={idx}>
                                                                             <Typography style={{ whiteSpace: 'pre-wrap'}}>
-                                                                                {txt}{idx === messageBeingWritten.split('\n').length - 1 && <span style={{ backgroundColor: darkMode ? 'white' : 'black' }} className="cursor" />}
+                                                                                {txt}{idx === messageBeingWrittenSplit.length - 1 && <span style={{ backgroundColor: darkMode ? 'white' : 'black' }} className="cursor" />}
                                                                                 {
-                                                                                    idx !== messageBeingWritten.split('\n').length - 1 &&
+                                                                                    idx !== messageBeingWrittenSplit.length - 1 &&
                                                                                     <>
                                                                                         <br />
                                                                                         <br />
