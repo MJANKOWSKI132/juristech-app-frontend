@@ -34,6 +34,8 @@ import FormControl from '@material-ui/core/FormControl';
 import Select from '@material-ui/core/Select';
 import { retrieveChatbots } from '../actions/retrieve-chatbots.action';
 import { IChatbot } from '../models/chatbot';
+import authorisedFetchRequest from '../utils/authorisedFetchRequest';
+import '../index.css';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -110,6 +112,9 @@ const PDFChat: React.FC = () => {
     const [initialisingChat, setInitialisingChat] = useState(false);
     const [loading, setLoading] = useState(false);
     const [messagePending, setMessagePending] = useState(false);
+    const [messageWriting, setMessageWriting] = useState(false);
+    const [messageBeingWritten, setMessageBeingWritten] = useState<string | null>(null);
+
     const [loadingEntireSection, setLoadingEntireSection] = useState(true);
 
     const { user, auth } = useAuth();
@@ -427,6 +432,15 @@ const PDFChat: React.FC = () => {
         }
     }, [chatHistory, location])
 
+    const scrollToBottomOfChat = () => {
+        if (!chatContainerRef?.current)
+            return;
+        chatContainerRef.current.scrollTo({
+            top: chatContainerRef.current.scrollHeight,
+            behavior: 'smooth'
+        });
+    }
+
     const setQueryParams = (keyValuesToSet: { [key: string]: string }, ...keysToDelete: string[]) => {
         const params = new URLSearchParams(location.search);
         for (const [key, value] of Object.entries(keyValuesToSet)) {
@@ -552,42 +566,90 @@ const PDFChat: React.FC = () => {
             } as IChatMessage])
             const appId = await getAppID(user!);
 
-            const { data } = await authorisedRequest({
-                method: 'POST',
-                url: 'https://case-study-app-7dbed.ts.r.appspot.com/sendChatMessage',
-                data: {
-                    chatId: currentSelectedChat.id,
-                    message: newMessageStr,
-                    appId
-                }
-            });
+            const body = {
+                chatId: currentSelectedChat.id,
+                message: newMessageStr,
+                appId
+            } as any;
+            const headers = new Headers();
+            headers.append('Content-Type', 'application/json');
+            const response = await authorisedFetchRequest(body, 'http://localhost:80/streamChatMessage', headers, 'POST');
 
-            const newData = data as any;
-
-            setMessages(prev => [...prev, {
-                ...newData,
-                chatId: currentSelectedChat.id
-            } as IChatMessage]);
-            if (!!pdfChatMessage && pdfChatMessage > 0) {
-                dispatch({
-                  type: 'SET_COMPLETED_PROCESSES',
-                  pdfChatMessage: pdfChatMessage - 1
-                } as Actions)
+            if (!response.ok || !response.body) {
+                console.error('Failed to fetch:', response.statusText);
+                return;
             }
+        
+            const reader = response.body.getReader();
+        
+            setMessagePending(false);
+            setMessageWriting(true);
+            setMessageBeingWritten("");
+            scrollToBottomOfChat()
+            // setMessages(prev => {
+            //     return [...prev, {
+            //         id: 'new-message',
+            //         content: '',
+            //         timeSent: new Date(),
+            //         timeSentStr: '',
+            //         role: "assistant",
+            //         chatId: currentSelectedChat.id,
+            //         pageNumbers: []
+            //     } as IChatMessage]
+            // })
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done)
+                    break;
+                try {
+                    const textValue = new TextDecoder().decode(value).replaceAll('data: ', '')
+                    if (!textValue)
+                        continue;
+                    let jsonValue: any | null = null;
+                    try {
+                        jsonValue = JSON.parse(textValue);
+                        if (Object.keys(jsonValue).length === 0 || !('content' in jsonValue) || !('role' in jsonValue))
+                            jsonValue = null;
+                    } catch (jsonParsingError: any) {
+
+                    }
+                    if (!!jsonValue) {
+                        setMessages(prev => {
+                            return [...prev, {
+                                ...jsonValue,
+                                chatId: currentSelectedChat.id
+                            } as IChatMessage]
+                        });
+                        if (!!pdfChatMessage && pdfChatMessage > 0) {
+                            dispatch({
+                              type: 'SET_COMPLETED_PROCESSES',
+                              pdfChatMessage: pdfChatMessage - 1
+                            } as Actions)
+                        }
+                    } else {
+                        setMessageBeingWritten(prev => prev + textValue);
+                        setTimeout(() => {
+                            scrollToBottomOfChat()
+                        }, 100);
+                        continue;
+                    }
+                } catch (parsingError: any) {
+                    console.error(parsingError);
+                }
+            }
+            setMessageWriting(false);
+            setMessageBeingWritten(null);
         } catch (error: any) {
             console.error(error);
         } finally {
             setMessagePending(false);
+            setMessageWriting(false);
+            setMessageBeingWritten(null);
         }
     }
 
     useEffect(() => {
-        if (!chatContainerRef?.current)
-            return;
-        chatContainerRef.current.scrollTo({
-            top: chatContainerRef.current.scrollHeight,
-            behavior: 'smooth'
-        });
+        scrollToBottomOfChat()
     }, [messages]);
 
     useEffect(() => {
@@ -849,7 +911,7 @@ const PDFChat: React.FC = () => {
                                             </Box>
                                             <div style={{ overflow: 'auto', padding: '8px', flexGrow: 1 }} ref={chatContainerRef} >
                                                 {
-                                                    messages.map((chatMessage, chatMessageIndex) => {
+                                                    messages.filter(chatMessage => !!chatMessage && !!chatMessage.content).map((chatMessage, chatMessageIndex) => {
                                                         const messageSplit = chatMessage.content.split('\n');
                                                         return (
                                                             <div 
@@ -976,6 +1038,52 @@ const PDFChat: React.FC = () => {
                                                             </div>
                                                         )
                                                     })
+                                                }
+                                                {
+                                                    messageWriting && messageBeingWritten &&
+                                                    <div 
+                                                        style={{
+                                                            marginBottom: '8px',
+                                                            display: 'flex', 
+                                                            flexDirection: 'row',
+                                                            alignItems: 'center',
+                                                        }}
+                                                    >
+                                                        <Box 
+                                                            style={{
+                                                                padding: '10px 15px',
+                                                                backgroundColor: (darkMode ? '#343541' : '#F7F8F9'),
+                                                                borderRadius: '18px',
+                                                                borderBottomRightRadius: '18px',
+                                                                borderBottomLeftRadius: '3px',
+                                                                maxWidth: '80%',
+                                                                wordWrap: 'break-word'
+                                                            }}
+                                                        >
+                                                            {
+                                                                messageBeingWritten.split('\n').map((txt, idx) => {
+                                                                    txt = txt.trim();
+                                                                    if (txt.endsWith('?'))
+                                                                        txt = txt.replaceAll(/\d+\./g, "");
+                                                                
+                                                                    return (
+                                                                        <React.Fragment key={idx}>
+                                                                            <Typography style={{ whiteSpace: 'pre-wrap'}}>
+                                                                                {txt}{idx === messageBeingWritten.split('\n').length - 1 && <span style={{ backgroundColor: darkMode ? 'white' : 'black' }} className="cursor" />}
+                                                                                {
+                                                                                    idx !== messageBeingWritten.split('\n').length - 1 &&
+                                                                                    <>
+                                                                                        <br />
+                                                                                        <br />
+                                                                                    </>
+                                                                                }
+                                                                            </Typography>
+                                                                        </React.Fragment>
+                                                                    )  
+                                                                })
+                                                            }
+                                                        </Box>
+                                                    </div>
                                                 }
                                                 {
                                                     messagePending && 

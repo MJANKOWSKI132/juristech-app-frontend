@@ -1,15 +1,7 @@
 import axios, { AxiosRequestConfig } from 'axios';
-import { getIdToken } from 'firebase/auth';
-import { auth } from '../firebase';
+import getToken from './getToken';
 
 const axiosInstance = axios.create();
-
-const getToken = async (): Promise<string> => {
-    const currentUser = auth.currentUser;
-    if (!currentUser)
-        throw new Error('No user currently logged in!');
-    return await getIdToken(currentUser, false);
-};
 
 const authorisedRequest = async (config: AxiosRequestConfig) => {
   const token = await getToken();

@@ -115,3 +115,17 @@ html, body {
 .rpv-toolbar__right {
   visibility: hidden !important;
 }
+
+@keyframes blink {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.cursor {
+  animation: blink 1s infinite;
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+}
