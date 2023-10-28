@@ -486,7 +486,7 @@ const PDFChat: React.FC = () => {
                 return;
             }
             setCurrentSelectedChatIndex(matchingChatIndex);
-            await loadChat(matchingChat)
+            await loadChat(matchingChat, false)
         }
     }
 
@@ -512,12 +512,13 @@ const PDFChat: React.FC = () => {
         setMessages(messageDocs);
     };
 
-    const loadChat = async (chat: IChat) => {
+    const loadChat = async (chat: IChat, removeQueryParams = true) => {
         if (!user || (currentSelectedChat && chat.id === currentSelectedChat.id))
             return;
         setCurrentSelectedChat(null);
         setCurrentPDFFile(null);
-        setQueryParams({}, 'open', 'messageId')
+        if (removeQueryParams)
+            setQueryParams({}, 'open', 'messageId')
         setInitialisingChat(true);
         try {
             const response = await fetch(chat.fileUrl);
@@ -529,9 +530,7 @@ const PDFChat: React.FC = () => {
             setCurrentPDFFile(file);
             setCurrentSelectedChat(chat);
             await setMessagesForChat(chat);
-            setQueryParams({
-                'open': chat.id
-            }, 'messageId')
+            setQueryParams({ open: chat.id })
         } catch (error) {
             console.error(error);
         } finally {
