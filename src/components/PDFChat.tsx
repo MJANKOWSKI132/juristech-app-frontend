@@ -38,6 +38,7 @@ import authorisedFetchRequest from '../utils/authorisedFetchRequest';
 import '../index.css';
 import replaceLast from '../utils/replaceLast';
 import extractSSEData from '../utils/extractSSEData';
+import parseMultipleJSON from '../utils/parseMultipleJSON';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -138,6 +139,9 @@ const PDFChat: React.FC = () => {
     const dispatch = useDispatch();
     const { chatbots, loading: chatbotsLoading } = useSelector((state: RootState) => state.chatbot);
     const [selectedChatbot, setSelectedChatbot] = useState<IChatbot | null>(null);
+    const [caseIdentifierBeingWritten, setCaseIdentifierBeingWritten] = useState<string | null>("");
+    const [caseIdentifierWritingInProgress, setCaseIdentifierWritingInProgress] = useState(false);
+    const [summaryBeingGenerated, setSummaryBeingGenerated] = useState(false);
 
     const initiateEditChatTitle = async (chat: IChat) => {
         setFormDialogTitle('Edit');
@@ -288,11 +292,11 @@ const PDFChat: React.FC = () => {
         setConfirmationModalOpen(true);
     }
 
-    const retrieveLastMessageForChat = async () => {
-        if (!currentSelectedChat || !user)
+    const retrieveLastMessageForChat = async (chatId: string) => {
+        if (!user)
             return;
         const appId = await getAppID(user);
-        const chatRef = doc(firestore, 'USERS', appId, 'CHATS', currentSelectedChat.id);
+        const chatRef = doc(firestore, 'USERS', appId, 'CHATS', chatId);
         const q = query(
             collection(chatRef, 'MESSAGES'),
             orderBy('timeSent', 'desc'),
@@ -308,7 +312,7 @@ const PDFChat: React.FC = () => {
             id: firstmessageDocRef.id,
             ...firstMessageDocData,
             timeSentStr: formatDate(firstMessageDocData.timeSent),
-            chatId: currentSelectedChat.id
+            chatId
         } as IChatMessage;
 
         setMessages(prev => ([...prev, messageDoc]));
@@ -364,7 +368,7 @@ const PDFChat: React.FC = () => {
                 }
             }
 
-            await retrieveLastMessageForChat();
+            await retrieveLastMessageForChat(currentSelectedChat.id);
             if (!!pdfChatMessage && pdfChatMessage > 0) {
                 dispatch({
                     type: 'SET_COMPLETED_PROCESSES',
@@ -420,6 +424,11 @@ const PDFChat: React.FC = () => {
             setInitialisingChat(false);
 
             setMessagePending(true);
+            setSummaryBeingGenerated(true);
+            setMessageWriting(true);
+            setMessageBeingWritten("");
+            setCaseIdentifierBeingWritten("");
+            setCaseIdentifierWritingInProgress(true);
 
             const body = {
                 fileUrl,
@@ -428,7 +437,7 @@ const PDFChat: React.FC = () => {
             } as any;
             const headers = new Headers();
             headers.append('Content-Type', 'application/json');
-            const response = await authorisedFetchRequest(body, 'http://localhost:80/chat/first/response', headers, 'POST');
+            const response = await authorisedFetchRequest(body, 'https://case-study-app-7dbed.ts.r.appspot.com/chat/first/response', headers, 'POST');
 
             if (!response.ok || !response.body) {
                 console.error('Failed to fetch:', response.statusText);
@@ -438,8 +447,7 @@ const PDFChat: React.FC = () => {
             const reader = response.body.getReader();
 
             setMessagePending(false);
-            setMessageWriting(true);
-            setMessageBeingWritten("");
+
             while (true) {
                 const { done, value } = await reader.read();
                 if (done)
@@ -449,26 +457,29 @@ const PDFChat: React.FC = () => {
                     const textValue = extractSSEData(unmodifiedTextValue);
                     if (!textValue)
                         continue;
-                    console.log('textValue: ', textValue);
-                    const jsonValue = JSON.parse(textValue);
-                    if ('caseIdentifierToken' in jsonValue) {
-                        console.log('caseIdentifierToken: ', jsonValue['caseIdentifierToken']);
-                        // setCurrentCaseIdentifier(prev => prev + jsonValue['caseIdentifierToken']);
-                    } else if ('summaryToken' in jsonValue) {
-                        console.log('summaryToken: ', jsonValue['summaryToken']);
-                        // setMessageBeingWritten(prev => prev + jsonValue['summaryToken']);
-                        // setTimeout(() => {
-                        //     scrollToBottomOfChat()
-                        // }, 100);
-                    } else {
-                        throw new Error('Unrecognised JSON document!')
+                    const multipleJSONValues = parseMultipleJSON(textValue);
+                    for (const jsonValue of multipleJSONValues) {
+                        if ('caseIdentifierToken' in jsonValue) {
+                            setCaseIdentifierBeingWritten(prev => prev + jsonValue['caseIdentifierToken'])
+                        } else if ('summaryToken' in jsonValue) {
+                            setMessageBeingWritten(prev => prev + jsonValue['summaryToken']);
+                            setTimeout(() => {
+                                scrollToBottomOfChat()
+                            }, 100);
+                        } else {
+                            throw new Error('Unrecognised JSON document!')
+                        }
                     }
                 } catch (parsingError: any) {
                     console.error(parsingError);
                 }
             }
+
+            setSummaryBeingGenerated(false);
             setMessageWriting(false);
             setMessageBeingWritten(null);
+            setCaseIdentifierBeingWritten(null);
+            setCaseIdentifierWritingInProgress(false);
 
             const chatDocRef = await getDoc(newDocRef);
             const chatDocData = chatDocRef.data()!;
@@ -480,10 +491,10 @@ const PDFChat: React.FC = () => {
 
             setChatHistory(prev => {
                 prev.pop();
-                return [newChatDoc, ...prev];
+                return [newChatDoc, ...prev]
             })
             setCurrentSelectedChat(newChatDoc);
-            await retrieveLastMessageForChat();
+            await retrieveLastMessageForChat(chatDocRef.id);
 
             setQueryParams({
                 'open': newDocRef.id
@@ -506,6 +517,9 @@ const PDFChat: React.FC = () => {
             setMessagePending(false);
             setMessageWriting(false);
             setMessageBeingWritten(null);
+            setCaseIdentifierBeingWritten(null);
+            setCaseIdentifierWritingInProgress(false);
+            setSummaryBeingGenerated(false);
         }
     }
 
@@ -537,6 +551,8 @@ const PDFChat: React.FC = () => {
             const retrievedChatHistory = [] as IChat[];
             for (const chatDoc of querySnapshot.docs) {
                 const docData = chatDoc.data();
+                if (!docData.fileUrl || !docData.title)
+                    continue;
                 const chatDocData = {
                     id: chatDoc.id,
                     title: docData.title,
@@ -625,7 +641,6 @@ const PDFChat: React.FC = () => {
     const setMessagesForChat = async (chat: IChat) => {
         if (!user)
             return;
-        console.log('chat inside setMessagesForChat: ', chat);
         const appId = await getAppID(user);
         const chatRef = doc(firestore, 'USERS', appId, 'CHATS', chat.id);
         const q = query(
@@ -738,7 +753,7 @@ const PDFChat: React.FC = () => {
                 }
             }
 
-            await retrieveLastMessageForChat();
+            await retrieveLastMessageForChat(currentSelectedChat.id);
             if (!!pdfChatMessage && pdfChatMessage > 0) {
                 dispatch({
                     type: 'SET_COMPLETED_PROCESSES',
@@ -845,7 +860,7 @@ const PDFChat: React.FC = () => {
                                                     <QuestionAnswerOutlined />
                                                 </ListItemIcon>
                                                 <ListItemText 
-                                                    primary={chat.title} 
+                                                    primary={caseIdentifierWritingInProgress ? <>{caseIdentifierBeingWritten || "Processing..."}<span style={{ backgroundColor: darkMode ? 'white' : 'black' }} className="cursor" /></> : chat.title} 
                                                     style={{
                                                         overflow: 'hidden',
                                                         textOverflow: 'ellipsis',
@@ -1236,7 +1251,8 @@ const PDFChat: React.FC = () => {
                                                                 display: 'flex'
                                                             }}
                                                         >
-                                                            <div style={{ paddingLeft: '20px', paddingRight: '20px', paddingTop: '10px', paddingBottom: '10px' }}>
+                                                            <div style={{ paddingLeft: '20px', paddingRight: '20px', paddingTop: '10px', paddingBottom: '10px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                                                                {summaryBeingGenerated && <div style={{ marginBottom: '5px' }}>Generating summary...<br /></div>}
                                                                 <div className="dot-flashing"></div>
                                                             </div>
                                                         </Box>
