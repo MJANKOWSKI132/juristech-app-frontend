@@ -36,6 +36,8 @@ import { retrieveChatbots } from '../actions/retrieve-chatbots.action';
 import { IChatbot } from '../models/chatbot';
 import authorisedFetchRequest from '../utils/authorisedFetchRequest';
 import '../index.css';
+import replaceLast from '../utils/replaceLast';
+import extractSSEData from '../utils/extractSSEData';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -220,6 +222,7 @@ const PDFChat: React.FC = () => {
                         }
                     });
 
+                    setMessages([]);
                     setChatHistory(prev => prev.filter(c => c.id !== chat.id))
                     setCurrentSelectedChatIndex(-1);
                     setCurrentSelectedChat(null);
@@ -348,7 +351,8 @@ const PDFChat: React.FC = () => {
                 if (done)
                     break;
                 try {
-                    const textValue = new TextDecoder().decode(value).replaceAll('data: ', '').replaceAll('\n\n', '')
+                    const unmodifiedTextValue = new TextDecoder().decode(value);
+                    const textValue = extractSSEData(unmodifiedTextValue);
                     if (!textValue)
                         continue;
                     setMessageBeingWritten(prev => prev + textValue);
@@ -404,24 +408,85 @@ const PDFChat: React.FC = () => {
             const uploadTask = await uploadBytes(storageRef, file);
             const fileUrl = await getDownloadURL(storageRef);
 
-            const { data: newChatResponse } = await authorisedRequest({
-                method: 'POST',
-                url: 'https://case-study-app-7dbed.ts.r.appspot.com/retrieveFirstChatResponse',
-                data: {
-                    fileUrl,
-                    chatId: newDocRef.id,
-                    appId
+            const toAppend = {
+                id: newDocRef.id,
+                title: '',
+                fileUrl
+            } as IChat;
+
+            setChatHistory(prev => [toAppend, ...prev]);
+            setCurrentSelectedChat(toAppend);
+            setCurrentSelectedChatIndex(0);
+            setInitialisingChat(false);
+
+            setMessagePending(true);
+
+            const body = {
+                fileUrl,
+                chatId: newDocRef.id,
+                appId
+            } as any;
+            const headers = new Headers();
+            headers.append('Content-Type', 'application/json');
+            const response = await authorisedFetchRequest(body, 'http://localhost:80/chat/first/response', headers, 'POST');
+
+            if (!response.ok || !response.body) {
+                console.error('Failed to fetch:', response.statusText);
+                return;
+            }
+
+            const reader = response.body.getReader();
+
+            setMessagePending(false);
+            setMessageWriting(true);
+            setMessageBeingWritten("");
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done)
+                    break;
+                try {
+                    const unmodifiedTextValue = new TextDecoder().decode(value);
+                    const textValue = extractSSEData(unmodifiedTextValue);
+                    if (!textValue)
+                        continue;
+                    console.log('textValue: ', textValue);
+                    const jsonValue = JSON.parse(textValue);
+                    if ('caseIdentifierToken' in jsonValue) {
+                        console.log('caseIdentifierToken: ', jsonValue['caseIdentifierToken']);
+                        // setCurrentCaseIdentifier(prev => prev + jsonValue['caseIdentifierToken']);
+                    } else if ('summaryToken' in jsonValue) {
+                        console.log('summaryToken: ', jsonValue['summaryToken']);
+                        // setMessageBeingWritten(prev => prev + jsonValue['summaryToken']);
+                        // setTimeout(() => {
+                        //     scrollToBottomOfChat()
+                        // }, 100);
+                    } else {
+                        throw new Error('Unrecognised JSON document!')
+                    }
+                } catch (parsingError: any) {
+                    console.error(parsingError);
                 }
-            });
+            }
+            setMessageWriting(false);
+            setMessageBeingWritten(null);
+
+            const chatDocRef = await getDoc(newDocRef);
+            const chatDocData = chatDocRef.data()!;
+            const newChatDoc = {
+                id: chatDocRef.id,
+                title: chatDocData.title,
+                fileUrl: chatDocData.fileUrl
+            } as IChat;
 
             setChatHistory(prev => {
-                return [newChatResponse as IChat, ...prev];
+                prev.pop();
+                return [newChatDoc, ...prev];
             })
-            setCurrentSelectedChat(newChatResponse as IChat)
-            await setMessagesForChat(newChatResponse as IChat);
-            setCurrentSelectedChatIndex(0)
+            setCurrentSelectedChat(newChatDoc);
+            await retrieveLastMessageForChat();
+
             setQueryParams({
-                'open': (newChatResponse as IChat).id
+                'open': newDocRef.id
             }, 'messageId')
             if (!!pdfChat && pdfChat > 0) {
                 dispatch({
@@ -438,6 +503,9 @@ const PDFChat: React.FC = () => {
             setQueryParams({}, 'open', 'messageId')
         } finally {
             setInitialisingChat(false);
+            setMessagePending(false);
+            setMessageWriting(false);
+            setMessageBeingWritten(null);
         }
     }
 
@@ -468,9 +536,11 @@ const PDFChat: React.FC = () => {
             const querySnapshot = await getDocs(q);
             const retrievedChatHistory = [] as IChat[];
             for (const chatDoc of querySnapshot.docs) {
+                const docData = chatDoc.data();
                 const chatDocData = {
                     id: chatDoc.id,
-                    ...chatDoc.data()
+                    title: docData.title,
+                    fileUrl: docData.fileUrl
                 } as IChat;
                 retrievedChatHistory.push(chatDocData);
             }
@@ -555,6 +625,7 @@ const PDFChat: React.FC = () => {
     const setMessagesForChat = async (chat: IChat) => {
         if (!user)
             return;
+        console.log('chat inside setMessagesForChat: ', chat);
         const appId = await getAppID(user);
         const chatRef = doc(firestore, 'USERS', appId, 'CHATS', chat.id);
         const q = query(
@@ -578,6 +649,7 @@ const PDFChat: React.FC = () => {
         if (!user || (currentSelectedChat && chat.id === currentSelectedChat.id))
             return;
         setCurrentSelectedChat(null);
+        setMessages([]);
         setCurrentPDFFile(null);
         if (removeQueryParams)
             setQueryParams({}, 'open', 'messageId')
@@ -585,7 +657,7 @@ const PDFChat: React.FC = () => {
         try {
             const response = await fetch(chat.fileUrl);
             const data = await response.blob();
-            const file = new File([data], chat.sourceId, {
+            const file = new File([data], chat.id, {
                 type: data.type,
             });
 
@@ -653,7 +725,8 @@ const PDFChat: React.FC = () => {
                 if (done)
                     break;
                 try {
-                    const textValue = new TextDecoder().decode(value).replaceAll('data: ', '').replaceAll('\n\n', '')
+                    const unmodifiedTextValue = new TextDecoder().decode(value);
+                    const textValue = extractSSEData(unmodifiedTextValue);
                     if (!textValue)
                         continue;
                     setMessageBeingWritten(prev => prev + textValue);
@@ -725,7 +798,7 @@ const PDFChat: React.FC = () => {
         )
     }
 
-    const messageBeingWrittenSplit = messageBeingWritten && messageBeingWritten.split('\n') || ([] as string[]);
+    const messageBeingWrittenSplit = (messageBeingWritten && messageBeingWritten.split('\n')) || ([] as string[]);
 
     return (
         <>
@@ -1174,7 +1247,7 @@ const PDFChat: React.FC = () => {
                                         </div>
                                         <Box marginLeft='10px' marginRight='10px'>
                                             <TextField 
-                                                disabled={pdfChatMessage === 0}
+                                                disabled={pdfChatMessage === 0 || messagePending || messageWriting}
                                                 onKeyDown={async e => {
                                                     if (e.keyCode === 13) {
                                                         e.preventDefault();
@@ -1198,7 +1271,15 @@ const PDFChat: React.FC = () => {
                                                     endAdornment:
                                                         <Tooltip title={pdfChatMessage === 0 ? 'PDF Chat Message limit reached' : 'Send'}>
                                                             <SendOutlined style={{cursor: pdfChatMessage === 0 ? 'default' : 'pointer'}} onClick={async e => {
-                                                                await sendMessage()
+                                                                if (pdfChatMessage === 0) {
+                                                                    showSnackbar('You have reached your PDF chat message limit for the month', 'error', false, 3000);
+                                                                    return;
+                                                                }
+                                                                if (messagePending || messageWriting) {
+                                                                    showSnackbar('Please wait for the chatbot to finish before sending another message', 'info', false, 3000);
+                                                                    return;
+                                                                }
+                                                                await sendMessage();
                                                             }} className={classes.sendIcon} />
                                                         </Tooltip>
                                                 }} 
