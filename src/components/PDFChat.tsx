@@ -1,7 +1,7 @@
 import { Avatar, Backdrop, Badge, Box, Button, CircularProgress, Grid, IconButton, LinearProgress, List, ListItem, ListItemIcon, ListItemText, TextField, Theme, Tooltip, Typography, createStyles, darken, fade, lighten, makeStyles } from '@material-ui/core';
 import React, { useState, useEffect, useRef } from 'react'
 import Upload from './Upload';
-import { AddOutlined, DeleteOutlineOutlined, EditOutlined, InfoOutlined, QuestionAnswerOutlined, RedoOutlined, RotateLeftOutlined, ScreenShareOutlined, SendOutlined } from '@material-ui/icons';
+import { AddOutlined, CachedOutlined, DeleteOutlineOutlined, EditOutlined, InfoOutlined, QuestionAnswerOutlined, RedoOutlined, RotateLeftOutlined, ScreenShareOutlined, SendOutlined } from '@material-ui/icons';
 import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
 import MenuCloseOutlinedIcon from '@material-ui/icons/MenuOpenOutlined';
@@ -39,6 +39,7 @@ import '../index.css';
 import replaceLast from '../utils/replaceLast';
 import extractSSEData from '../utils/extractSSEData';
 import parseMultipleJSON from '../utils/parseMultipleJSON';
+import { retrieveUserChatbots } from '../actions/retrieve-user-chatbots.action';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -135,6 +136,7 @@ const PDFChat: React.FC = () => {
     const [uploadScale, setUploadScale] = useState(false);
     const [messages, setMessages] = useState<IChatMessage[]>([]);
     const { darkMode } = useSelector((root: RootState) => root.theme);
+
     const { pdfChat, pdfChatMessage, plusExpiryDate } = useSelector((root: RootState) => root.completedProcesses);
     const dispatch = useDispatch();
     const { chatbots, loading: chatbotsLoading } = useSelector((state: RootState) => state.chatbot);
@@ -567,6 +569,10 @@ const PDFChat: React.FC = () => {
                     title: docData.title,
                     fileUrl: docData.fileUrl
                 } as IChat;
+                if (!!docData.chatbotUsedId && !!docData.chatbotType) {
+                    chatDocData.chatbotUsedId = docData.chatbotUsedId as string;
+                    chatDocData.chatbotType = docData.chatbotType as string;
+                }
                 retrievedChatHistory.push(chatDocData);
             }
             setChatHistory(retrievedChatHistory);
@@ -578,13 +584,46 @@ const PDFChat: React.FC = () => {
     }
 
     useEffect(() => {
-        retrieveChatHistory();
-        if (!chatbots && !!user)
-            dispatch<any>(retrieveChatbots(user));
+        if (!chatbots || !chatHistory || chatHistory.length === 0)
+            return;
+        const newChats = [] as IChat[];
+        for (const chat of chatHistory) {
+            if (!chat.chatbotType || !chat.chatbotUsedId) {
+                newChats.push(chat);
+                continue;
+            }
+            if (chat.chatbotType === "USER_CREATED") {
+                const matchingChatbot = chatbots.find(c => c.id === chat.chatbotUsedId);
+                if (matchingChatbot) {
+                    chat.chatbotName = matchingChatbot.name;
+                } else {
+                    console.error(`No matching USER_CREATED chatbot with chatbot ID: ${chat.chatbotUsedId}`)
+                }
+            } else if (chat.chatbotType === "ADMIN_CREATED") {
+                const matchingChatbot = chatbots.find(c => c.id === chat.chatbotUsedId);
+                if (matchingChatbot) {
+                    chat.chatbotName = matchingChatbot.name;
+                } else {
+                    console.error(`No matching ADMIN_CREATED chatbot with chatbot ID: ${chat.chatbotUsedId}`)
+                }
+            } else {
+                console.error(`chatbot type not recognised: ${chat.chatbotType}`)
+            }
+            newChats.push(chat);
+        }
+        setChatHistory(newChats);
+    }, [chatbots]);
+
+    useEffect(() => {
+        retrieveChatHistory()
+            .then(() => {
+                if (!chatbots && !!user)
+                    dispatch<any>(retrieveChatbots(user));
+            })
     }, [])
 
     useEffect(() => {
-        if (chatHistory) {
+        if (chatHistory && chatHistory.length > 0) {
             initOpenChat();
         }
     }, [chatHistory, location])
@@ -870,6 +909,7 @@ const PDFChat: React.FC = () => {
                                                 </ListItemIcon>
                                                 <ListItemText 
                                                     primary={(caseIdentifierWritingInProgress && index === currentSelectedChatIndex) ? <>{caseIdentifierBeingWritten || "Processing..."}<span style={{ backgroundColor: darkMode ? 'white' : 'black' }} className="cursor" /></> : chat.title} 
+                                                    secondary={`Chatbot: ${chat.chatbotName || "Default"}`}
                                                     style={{
                                                         overflow: 'hidden',
                                                         textOverflow: 'ellipsis',
@@ -1027,14 +1067,6 @@ const PDFChat: React.FC = () => {
                                                     />
                                                 </Box>
                                                 <Box display='flex' alignItems='center'>
-                                                    {
-                                                        pdfChatMessage !== 0 &&
-                                                        <Tooltip title="Regenerate last response" onClick={async () => await regenerateLastResponse()}>
-                                                            <IconButton style={{ marginRight: '-20px' }} disabled={!messages || messages.length < 2}>
-                                                                <RedoOutlined />
-                                                            </IconButton>
-                                                        </Tooltip>
-                                                    }
                                                     <Box width="8px"></Box> {/* This is to give some space between the buttons */}
                                                     <Tooltip title="Clear chat">
                                                         <IconButton onClick={initiateClearChat}>
@@ -1062,78 +1094,96 @@ const PDFChat: React.FC = () => {
                                                                     messageRefs.current[chatMessageIndex] = el
                                                                 }}
                                                             >
-                                                                <Box 
-                                                                    style={{
-                                                                        padding: '10px 15px',
-                                                                        backgroundColor: chatMessage.role !== 'assistant' ? (darkMode ? '#444654' : '#EBEBEB') : (darkMode ? '#343541' : '#dfdfdf'),
-                                                                        borderRadius: '18px',
-                                                                        borderBottomRightRadius: chatMessage.role !== 'assistant' ? '3px' : '18px',
-                                                                        borderBottomLeftRadius: chatMessage.role !== 'assistant' ? '18px' : '3px',
-                                                                        maxWidth: '80%',
-                                                                        wordWrap: 'break-word'
-                                                                    }}
-                                                                >
-                                                                    {
-                                                                        messageSplit.map((txt, idx) => {
-                                                                            txt = txt.trim();
-                                                                            if (chatMessage.role === 'assistant') {
-                                                                                if (txt.endsWith('?'))
-                                                                                    txt = txt.replaceAll(/\d+\./g, "");
-                                                                                
-                                                                                if (txt.endsWith('?')) {
-                                                                                    return (
-                                                                                        <React.Fragment key={idx}>
-                                                                                            <Box display='flex'>
-                                                                                                <Tooltip title={pdfChatMessage === 0 ? 'PDF Chat Message limit reached' : 'Ask question'}>
-                                                                                                    <SendOutlined style={{cursor: pdfChatMessage === 0 ? 'default' : 'pointer', marginRight: '10px' }} onClick={async e => {
-                                                                                                        await sendMessage(txt.replaceAll(/\d+\./g, ""))
-                                                                                                    }} className={classes.sendIcon} />
-                                                                                                </Tooltip>
+                                                                <>
+                                                                    <Box 
+                                                                        style={{
+                                                                            padding: '10px 15px',
+                                                                            backgroundColor: chatMessage.role !== 'assistant' ? (darkMode ? '#444654' : '#EBEBEB') : (darkMode ? '#343541' : '#dfdfdf'),
+                                                                            borderRadius: '18px',
+                                                                            borderBottomRightRadius: chatMessage.role !== 'assistant' ? '3px' : '18px',
+                                                                            borderBottomLeftRadius: chatMessage.role !== 'assistant' ? '18px' : '3px',
+                                                                            maxWidth: '80%',
+                                                                            wordWrap: 'break-word'
+                                                                        }}
+                                                                    >
+                                                                        {
+                                                                            messageSplit.map((txt, idx) => {
+                                                                                txt = txt.trim();
+                                                                                if (chatMessage.role === 'assistant') {
+                                                                                    if (txt.endsWith('?'))
+                                                                                        txt = txt.replaceAll(/\d+\./g, "");
+                                                                                    
+                                                                                    if (txt.endsWith('?')) {
+                                                                                        return (
+                                                                                            <React.Fragment key={idx}>
+                                                                                                <Box display='flex'>
+                                                                                                    <Tooltip title={pdfChatMessage === 0 ? 'PDF Chat Message limit reached' : 'Ask question'}>
+                                                                                                        <SendOutlined style={{cursor: pdfChatMessage === 0 ? 'default' : 'pointer', marginRight: '10px' }} onClick={async e => {
+                                                                                                            await sendMessage(txt.replaceAll(/\d+\./g, ""))
+                                                                                                        }} className={classes.sendIcon} />
+                                                                                                    </Tooltip>
+                                                                                                    <Typography style={{ whiteSpace: 'pre-wrap'}}>
+                                                                                                        {txt}
+                                                                                                        <br />
+                                                                                                        {idx !== messageSplit.length - 1 && <br />}
+                                                                                                    </Typography>
+                                                                                                </Box>
+                                                                                            </React.Fragment>
+                                                                                        )  
+                                                                                    } else {
+                                                                                        return (
+                                                                                            <React.Fragment key={idx}>
                                                                                                 <Typography style={{ whiteSpace: 'pre-wrap'}}>
                                                                                                     {txt}
                                                                                                     <br />
-                                                                                                    {idx !== messageSplit.length - 1 && <br />}
+                                                                                                    <br />
                                                                                                 </Typography>
-                                                                                            </Box>
-                                                                                        </React.Fragment>
-                                                                                    )  
-                                                                                } else {
+                                                                                            </React.Fragment>
+                                                                                        )  
+                                                                                    }
+                                                                                }
+                                                                                if (idx === messageSplit.length - 1) {
                                                                                     return (
                                                                                         <React.Fragment key={idx}>
-                                                                                            <Typography style={{ whiteSpace: 'pre-wrap'}}>
-                                                                                                {txt}
-                                                                                                <br />
-                                                                                                <br />
-                                                                                            </Typography>
+                                                                                            <Typography style={{ whiteSpace: 'pre-wrap'}}>{txt}</Typography>
                                                                                         </React.Fragment>
                                                                                     )  
                                                                                 }
-                                                                            }
-                                                                            if (idx === messageSplit.length - 1) {
                                                                                 return (
                                                                                     <React.Fragment key={idx}>
                                                                                         <Typography style={{ whiteSpace: 'pre-wrap'}}>{txt}</Typography>
+                                                                                        <br />
                                                                                     </React.Fragment>
-                                                                                )  
-                                                                            }
-                                                                            return (
-                                                                                <React.Fragment key={idx}>
-                                                                                    <Typography style={{ whiteSpace: 'pre-wrap'}}>{txt}</Typography>
-                                                                                    <br />
-                                                                                </React.Fragment>
-                                                                            )
-                                                                        })
-                                                                    }
-                                                                    {
-                                                                        chatMessage.pageNumbers && chatMessage.pageNumbers.length > 0 && 
-                                                                        <>
-                                                                            <Typography style={{ whiteSpace: 'pre-wrap'}}>Information sourced from: </Typography>
-                                                                            {
-                                                                                chatMessage.pageNumbers && [...new Set(chatMessage.pageNumbers)].sort((a, b) => a - b).map((pageNumber, pageNumberIdx) => {
-                                                                                    if (chatMessage.pageNumbers && (chatMessage.pageNumbers.length === 1 || pageNumberIdx !== chatMessage.pageNumbers?.length - 1)) {
+                                                                                )
+                                                                            })
+                                                                        }
+                                                                        {
+                                                                            chatMessage.pageNumbers && chatMessage.pageNumbers.length > 0 && 
+                                                                            <>
+                                                                                <Typography style={{ whiteSpace: 'pre-wrap'}}>Information sourced from: </Typography>
+                                                                                {
+                                                                                    chatMessage.pageNumbers && [...new Set(chatMessage.pageNumbers)].sort((a, b) => a - b).map((pageNumber, pageNumberIdx) => {
+                                                                                        if (chatMessage.pageNumbers && (chatMessage.pageNumbers.length === 1 || pageNumberIdx !== chatMessage.pageNumbers?.length - 1)) {
+                                                                                            return (
+                                                                                                <>
+                                                                                                    Page
+                                                                                                    <Tooltip key={`${pageNumber}-elem-with-page`} title={`Go to Page ${pageNumber}`}>
+                                                                                                        <Badge 
+                                                                                                            onClick={() => {
+                                                                                                                setGoToPage(pageNumber - 1);
+                                                                                                                setTimeout(() => setGoToPage(-1), 100);
+                                                                                                            }} 
+                                                                                                            className={classes.pageBadge} 
+                                                                                                            badgeContent={pageNumber}
+                                                                                                            color="primary" 
+                                                                                                        />
+                                                                                                    </Tooltip>
+                                                                                                </>
+                                                                                            )
+                                                                                        }
                                                                                         return (
                                                                                             <>
-                                                                                                Page
+                                                                                                and Page
                                                                                                 <Tooltip key={`${pageNumber}-elem-with-page`} title={`Go to Page ${pageNumber}`}>
                                                                                                     <Badge 
                                                                                                         onClick={() => {
@@ -1147,28 +1197,20 @@ const PDFChat: React.FC = () => {
                                                                                                 </Tooltip>
                                                                                             </>
                                                                                         )
-                                                                                    }
-                                                                                    return (
-                                                                                        <>
-                                                                                            and Page
-                                                                                            <Tooltip key={`${pageNumber}-elem-with-page`} title={`Go to Page ${pageNumber}`}>
-                                                                                                <Badge 
-                                                                                                    onClick={() => {
-                                                                                                        setGoToPage(pageNumber - 1);
-                                                                                                        setTimeout(() => setGoToPage(-1), 100);
-                                                                                                    }} 
-                                                                                                    className={classes.pageBadge} 
-                                                                                                    badgeContent={pageNumber}
-                                                                                                    color="primary" 
-                                                                                                />
-                                                                                            </Tooltip>
-                                                                                        </>
-                                                                                    )
-                                                                                })
-                                                                            }
-                                                                        </>
+                                                                                    })
+                                                                                }
+                                                                            </>
+                                                                        }
+                                                                    </Box>
+                                                                    {
+                                                                        pdfChatMessage !== 0 && !!messages && messages.length >= 2 && messages[messages.length - 1].role === "assistant" && chatMessageIndex === messages.length - 1 &&
+                                                                        <Tooltip title="Regenerate last response" onClick={async () => await regenerateLastResponse()}>
+                                                                            <IconButton>
+                                                                                <CachedOutlined />
+                                                                            </IconButton>
+                                                                        </Tooltip>
                                                                     }
-                                                                </Box>
+                                                                </>
                                                             </div>
                                                         )
                                                     })

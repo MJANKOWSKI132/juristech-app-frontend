@@ -34,6 +34,7 @@ import { Actions } from './types';
 import ChatbotView from './components/ChatbotView';
 import ChatbotList from './components/ChatbotList';
 import { retrieveCompletedProcesses } from './actions/retrieve-completed-processes.action';
+import { retrieveUserChatbots } from './actions/retrieve-user-chatbots.action';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -138,6 +139,7 @@ const App = () => {
     if (!user)
       return;
     dispatch<any>(retrieveCompletedProcesses(user));
+    dispatch<any>(retrieveUserChatbots(user, false));
   }, [user]);
 
   useEffect(() => {

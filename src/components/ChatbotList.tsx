@@ -349,7 +349,7 @@ const ChatbotList = () => {
                                             style={{ cursor: 'default' }}
                                             className={classes.chatbotListItem} 
                                         >
-                                            <ListItemText primaryTypographyProps={{ noWrap: true, style: { overflow: 'hidden', textOverflow: 'ellipsis' } }} primary={usage.title} secondary={`Created: ${formatDate(usage.timeCreated)} by ${!!usage.username ? usage.username : 'Anonymous user'}`} />
+                                            <ListItemText primaryTypographyProps={{ noWrap: true, style: { overflow: 'hidden', textOverflow: 'ellipsis' } }} primary={usage.title} secondary={`Created: ${!!usage.timeCreated ? formatDate(usage.timeCreated) : 'Unknown'} by ${!!usage.username ? usage.username : 'Anonymous user'}`} />
                                         </ListItem>
                                     )
                                 })
