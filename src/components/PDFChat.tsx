@@ -394,6 +394,13 @@ const PDFChat: React.FC = () => {
             showSnackbar("You've reached your PDF Chat Limit for the month", 'error', false, 3000);
             return;
         }
+
+        setMessages([]);
+        setCurrentSelectedChatIndex(-1);
+        setCurrentSelectedChat(null);
+        setCurrentPDFFile(null);
+        setQueryParams({}, 'open', 'messageId')
+
         setInitialisingChat(true);
         try {
             setCurrentPDFFile(file);
@@ -490,8 +497,8 @@ const PDFChat: React.FC = () => {
             } as IChat;
 
             setChatHistory(prev => {
-                prev.pop();
-                return [newChatDoc, ...prev]
+                prev.shift();
+                return [newChatDoc, ...prev];
             })
             setCurrentSelectedChat(newChatDoc);
             await retrieveLastMessageForChat(chatDocRef.id);
@@ -509,7 +516,8 @@ const PDFChat: React.FC = () => {
             console.error(error);
             showSnackbar('An error occurred whilst creating the new chat. Please try again later', 'error', false, 3000);
             setCurrentSelectedChatIndex(-1)
-            setCurrentSelectedChat(null)
+            setCurrentSelectedChat(null);
+            setMessages([]);
             setCurrentPDFFile(null);
             setQueryParams({}, 'open', 'messageId')
         } finally {
@@ -533,6 +541,7 @@ const PDFChat: React.FC = () => {
         }
         setCurrentSelectedChatIndex(-1)
         setCurrentSelectedChat(null)
+        setMessages([]);
         setCurrentPDFFile(null);
         setQueryParams({}, 'open', 'messageId')
     }
@@ -844,7 +853,7 @@ const PDFChat: React.FC = () => {
                             <Box overflow='auto' height='calc(100vh - 64px)' marginRight='5px'>
                                 <List style={{marginRight: '8px'}}>
                                     {
-                                        chatHistory.filter(chat => !!chat.fileUrl).map((chat, index) => {
+                                        chatHistory.map((chat, index) => {
                                         return (
                                             <ListItem 
                                                 onClick={async () => {
@@ -860,7 +869,7 @@ const PDFChat: React.FC = () => {
                                                     <QuestionAnswerOutlined />
                                                 </ListItemIcon>
                                                 <ListItemText 
-                                                    primary={caseIdentifierWritingInProgress ? <>{caseIdentifierBeingWritten || "Processing..."}<span style={{ backgroundColor: darkMode ? 'white' : 'black' }} className="cursor" /></> : chat.title} 
+                                                    primary={(caseIdentifierWritingInProgress && index === currentSelectedChatIndex) ? <>{caseIdentifierBeingWritten || "Processing..."}<span style={{ backgroundColor: darkMode ? 'white' : 'black' }} className="cursor" /></> : chat.title} 
                                                     style={{
                                                         overflow: 'hidden',
                                                         textOverflow: 'ellipsis',
