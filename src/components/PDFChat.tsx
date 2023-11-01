@@ -124,7 +124,7 @@ const PDFChat: React.FC = () => {
 
     const [loadingEntireSection, setLoadingEntireSection] = useState(true);
 
-    const { user, auth } = useAuth();
+    const { user } = useAuth();
 
     const history = useHistory();
     const location = useLocation();
@@ -143,6 +143,7 @@ const PDFChat: React.FC = () => {
     const [caseIdentifierBeingWritten, setCaseIdentifierBeingWritten] = useState<string | null>("");
     const [caseIdentifierWritingInProgress, setCaseIdentifierWritingInProgress] = useState(false);
     const [summaryBeingGenerated, setSummaryBeingGenerated] = useState(false);
+    const [hoverIndex, setHoverIndex] = useState(-1);
 
     const initiateEditChatTitle = async (chat: IChat) => {
         setFormDialogTitle('Edit');
@@ -931,10 +932,10 @@ const PDFChat: React.FC = () => {
                                                 className={classes.listItemHover}
                                                 key={chat.id}
                                                 onMouseEnter={e => {
-                                                    console.log("Entering")
+                                                    setHoverIndex(index)
                                                 }}
                                                 onMouseLeave={e => {
-                                                    console.log("Leaving!")
+                                                    setHoverIndex(-1);
                                                 }}
                                             >
                                                 <ListItemIcon>
@@ -950,7 +951,7 @@ const PDFChat: React.FC = () => {
                                                     }}
                                                 />
                                                 {
-                                                    index === currentSelectedChatIndex &&
+                                                    (index === currentSelectedChatIndex || index === hoverIndex) &&
                                                     <>
                                                         <Tooltip title="Edit" onClick={e => {
                                                             e.stopPropagation();
