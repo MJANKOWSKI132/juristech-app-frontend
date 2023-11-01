@@ -33,6 +33,15 @@ const chatbotReducer = (state = initialState, action: Actions): ChatbotState => 
                 chatbots: []
             }
         }
+        case 'DELETE_USERS_CHATBOT_SUCCESS': {
+            if (!state.chatbots)
+                return state;
+            const { id: chatbotId } = action;
+            return {
+                ...state,
+                chatbots: state.chatbots.filter(chatbot => chatbot.id !== chatbotId)
+            }
+        }
         default:
             return state;
     }

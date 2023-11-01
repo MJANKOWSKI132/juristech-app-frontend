@@ -16,6 +16,7 @@ import generateRandomId from '../utils/generate-random-id';
 import { IUserChatBot } from '../models/user-chatbot';
 import getAppID from '../utils/get-app-id';
 import { useAuth } from '../AuthProvider';
+import { retrieveChatbots } from '../actions/retrieve-chatbots.action';
 
 const useStyles = makeStyles((theme: Theme) => ({
     dropZone: {
@@ -246,6 +247,7 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                 }
             });
             dispatch<any>(retrieveUserChatbots(user, false));
+            dispatch<any>(retrieveChatbots(user));
             showSnackbar(`Successsfully created the chatbot: ${chatBotName}`, 'success', false, 3000);
             resetComponent();
         } catch (error: any) {
@@ -334,6 +336,7 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                 }
             });
             dispatch<any>(retrieveUserChatbots(user, false));
+            dispatch<any>(retrieveChatbots(user));
             resetComponent();
             showSnackbar(`Successsfully created the chatbot: ${chatBotName}`, 'success', false, 3000);
         } catch (error: any) {

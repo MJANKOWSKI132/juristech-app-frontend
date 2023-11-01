@@ -34,6 +34,7 @@ import { RetrieveUsersChatbotsInitiate } from "./retrieve-users-chatbots-initiat
 import { RetrieveUsersChatbotsFailure } from "./retrieve-users-chatbots-failure.type";
 import { DeleteUsersChatbotSuccess } from "./delete-users-chatbot-sucess.type";
 import { RetrieveUsersChatbotsSuccess } from "./retrieve-users-chatbots-sucess.type";
+import { DeleteUserChatbotSuccess } from "./delete-user-chatbot-success.type";
 
 export type Actions = StartExtractFileInformation
     | FinishExtractFileInformation
@@ -71,4 +72,5 @@ export type Actions = StartExtractFileInformation
     | RetrieveUsersChatbotsInitiate
     | RetrieveUsersChatbotsFailure
     | RetrieveUsersChatbotsSuccess
-    | DeleteUsersChatbotSuccess;
+    | DeleteUsersChatbotSuccess
+    | DeleteUserChatbotSuccess;

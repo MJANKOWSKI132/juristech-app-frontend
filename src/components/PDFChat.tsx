@@ -39,7 +39,6 @@ import '../index.css';
 import replaceLast from '../utils/replaceLast';
 import extractSSEData from '../utils/extractSSEData';
 import parseMultipleJSON from '../utils/parseMultipleJSON';
-import { retrieveUserChatbots } from '../actions/retrieve-user-chatbots.action';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -426,6 +425,12 @@ const PDFChat: React.FC = () => {
                 title: '',
                 fileUrl
             } as IChat;
+            if (!!selectedChatbot) {
+                toAppend.chatbotUsedId = selectedChatbot.id;
+                toAppend.chatbotType = selectedChatbot.type;
+                toAppend.chatbotName = selectedChatbot.name;
+            }
+
 
             setChatHistory(prev => [toAppend, ...prev]);
             setCurrentSelectedChat(toAppend);
@@ -497,6 +502,11 @@ const PDFChat: React.FC = () => {
                 title: chatDocData.title,
                 fileUrl: chatDocData.fileUrl
             } as IChat;
+            if (!!selectedChatbot) {
+                newChatDoc.chatbotUsedId = selectedChatbot.id;
+                newChatDoc.chatbotType = selectedChatbot.type;
+                newChatDoc.chatbotName = selectedChatbot.name;
+            }
 
             setChatHistory(prev => {
                 prev.shift();
@@ -569,9 +579,26 @@ const PDFChat: React.FC = () => {
                     title: docData.title,
                     fileUrl: docData.fileUrl
                 } as IChat;
-                if (!!docData.chatbotUsedId && !!docData.chatbotType) {
+                if (!!docData.chatbotUsedId && !!docData.chatbotType && !!chatbots) {
                     chatDocData.chatbotUsedId = docData.chatbotUsedId as string;
                     chatDocData.chatbotType = docData.chatbotType as string;
+                    if (docData.chatbotType === "USER_CREATED") {
+                        const matchingChatbot = chatbots.find(c => c.id === docData.chatbotUsedId);
+                        if (matchingChatbot) {
+                            chatDocData.chatbotName = matchingChatbot.name;
+                        } else {
+                            console.error(`No matching USER_CREATED chatbot with chatbot ID: ${docData.chatbotUsedId}`)
+                        }
+                    } else if (docData.chatbotType === "ADMIN_CREATED") {
+                        const matchingChatbot = chatbots.find(c => c.id === docData.chatbotUsedId);
+                        if (matchingChatbot) {
+                            chatDocData.chatbotName = matchingChatbot.name;
+                        } else {
+                            console.error(`No matching ADMIN_CREATED chatbot with chatbot ID: ${docData.chatbotUsedId}`)
+                        }
+                    } else {
+                        console.error(`chatbot type not recognised: ${docData.chatbotType}`)
+                    }
                 }
                 retrievedChatHistory.push(chatDocData);
             }
@@ -903,6 +930,12 @@ const PDFChat: React.FC = () => {
                                                 selected={index === currentSelectedChatIndex}
                                                 className={classes.listItemHover}
                                                 key={chat.id}
+                                                onMouseEnter={e => {
+                                                    console.log("Entering")
+                                                }}
+                                                onMouseLeave={e => {
+                                                    console.log("Leaving!")
+                                                }}
                                             >
                                                 <ListItemIcon>
                                                     <QuestionAnswerOutlined />
