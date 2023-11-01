@@ -39,6 +39,8 @@ import '../index.css';
 import replaceLast from '../utils/replaceLast';
 import extractSSEData from '../utils/extractSSEData';
 import parseMultipleJSON from '../utils/parseMultipleJSON';
+import { retrieveUserChatbots } from '../actions/retrieve-user-chatbots.action';
+import ArrowDownwardOutlinedIcon from '@material-ui/icons/ArrowDownwardOutlined';
 
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
@@ -82,6 +84,13 @@ const useStyles = makeStyles((theme: Theme) =>
         },
         marginLeft: '15px',
         marginRight: '15px'
+    },
+    scrollToBottomButton: {
+        position: 'fixed',
+        right: 15, 
+        bottom: 70,
+        backgroundColor: theme.palette.type === 'dark' ?  `${darken(theme.palette.background.default, 0.5)}` : `${theme.palette.action.selected}`,
+        opacity: 0.7
     }
   }),
 );
@@ -144,6 +153,7 @@ const PDFChat: React.FC = () => {
     const [caseIdentifierWritingInProgress, setCaseIdentifierWritingInProgress] = useState(false);
     const [summaryBeingGenerated, setSummaryBeingGenerated] = useState(false);
     const [hoverIndex, setHoverIndex] = useState(-1);
+    const [showScrollToBottom, setShowScrollToBottom] = useState(false);
 
     const initiateEditChatTitle = async (chat: IChat) => {
         setFormDialogTitle('Edit');
@@ -214,6 +224,8 @@ const PDFChat: React.FC = () => {
         })
         setOnConfirmationModalProceed(_ => {
             return async () => {
+                if (!user)
+                    return;
                 try {
                     setConfirmationModalOpen(false);
                     setLoading(true);
@@ -235,6 +247,7 @@ const PDFChat: React.FC = () => {
                     setCurrentPDFFile(null);
                     setQueryParams({}, 'open', 'messageId')
                     showSnackbar('Successfully deleted chat!', 'success', false, 2000);
+                    dispatch<any>(retrieveUserChatbots(user, false));
                 } catch (error: any) {
                     console.error(error);
                     showSnackbar('An error occurred whilst deleting the selected chat. Please try again later', 'error', false, 3000);
@@ -525,6 +538,7 @@ const PDFChat: React.FC = () => {
                   pdfChat: pdfChat - 1
                 } as Actions)
             }
+            dispatch<any>(retrieveUserChatbots(user, false));
         } catch (error: any) {
             console.error(error);
             showSnackbar('An error occurred whilst creating the new chat. Please try again later', 'error', false, 3000);
@@ -645,8 +659,10 @@ const PDFChat: React.FC = () => {
     useEffect(() => {
         retrieveChatHistory()
             .then(() => {
-                if (!chatbots && !!user)
+                if (!chatbots && !!user) {
                     dispatch<any>(retrieveChatbots(user));
+                    dispatch<any>(retrieveUserChatbots(user, false));
+                }
             })
     }, [])
 
@@ -867,11 +883,22 @@ const PDFChat: React.FC = () => {
                 behavior: 'smooth'
             });
         } else {
-            chatContainerRef.current.scrollTo({
-                top: chatContainerRef.current.scrollHeight,
-                behavior: 'smooth'
-            });
+            scrollToBottomOfChat();
         }
+
+        const handleScroll = () => {
+          const element = chatContainerRef.current;
+          if (!element)
+            return;
+          const isScrolledToBottom = element.scrollHeight - Math.ceil(element.scrollTop) <= element.clientHeight + 1;
+    
+          setShowScrollToBottom(!isScrolledToBottom)
+        };
+    
+        const element = chatContainerRef.current;
+        element?.addEventListener('scroll', handleScroll);
+    
+        return () => element?.removeEventListener('scroll', handleScroll);
     }, [initialisingChat, currentPDFFile])
 
     if (loadingEntireSection || pdfChat === null || pdfChatMessage === null || chatbotsLoading) {
@@ -970,7 +997,7 @@ const PDFChat: React.FC = () => {
                                                             <IconButton edge="end" aria-label="delete" onClick={async e => {
                                                                 e.stopPropagation();
                                                                 e.preventDefault();
-                                                                await initiateDeleteChat(chat)
+                                                                initiateDeleteChat(chat)
                                                             }}>
                                                                 <DeleteOutlineOutlined />
                                                             </IconButton>
@@ -1342,6 +1369,14 @@ const PDFChat: React.FC = () => {
                                                             </div>
                                                         </Box>
                                                     </Box>
+                                                }
+                                                {
+                                                    showScrollToBottom &&
+                                                    <Tooltip title="Scroll to bottom of chat" onClick={scrollToBottomOfChat}>
+                                                        <IconButton className={classes.scrollToBottomButton}>
+                                                            <ArrowDownwardOutlinedIcon />
+                                                        </IconButton>
+                                                    </Tooltip>
                                                 }
                                                 <div ref={bottomChatRef}></div>
                                             </div>
