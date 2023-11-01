@@ -6,4 +6,5 @@ export interface IChatMessage {
     role: "assistant" | "user";
     chatId: string;
     pageNumbers?: number[];
+    nextQuestions?: string[];
 }
