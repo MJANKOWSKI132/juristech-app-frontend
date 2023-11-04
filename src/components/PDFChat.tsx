@@ -1277,7 +1277,7 @@ const PDFChat: React.FC = () => {
                                                                         }
                                                                     </>
                                                                 </div>
-                                                                <Box display='flex' flexDirection='column' alignItems='center'>
+                                                                <Box display='flex' flexDirection='column'>
                                                                     {
                                                                         chatMessage?.nextQuestions?.map((nextQuestion, nextQuestionIndex) => {
                                                                             return (
@@ -1289,7 +1289,11 @@ const PDFChat: React.FC = () => {
                                                                                         marginTop: '5px',
                                                                                         fontSize: 11,
                                                                                         marginBottom: '5px',
-                                                                                        textTransform: 'none'
+                                                                                        textTransform: 'none',
+                                                                                        justifyContent: 'flex-start',
+                                                                                        alignItems: 'center',
+                                                                                        width: 'fit-content',
+                                                                                        padding: '6px 12px',
                                                                                     }}
                                                                                 >
                                                                                     {nextQuestion}
