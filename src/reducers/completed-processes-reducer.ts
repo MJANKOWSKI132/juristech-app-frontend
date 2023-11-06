@@ -4,6 +4,7 @@ interface ICompletedProcessesState {
     caseStudyAnalysis: number | null;
     pdfChat: number | null;
     pdfChatMessage: number | null;
+    chatbots: number | null;
     loading: boolean;
     isPlusUser: boolean;
     plusExpiryDate?: string;
@@ -13,6 +14,7 @@ const initialState = {
     caseStudyAnalysis: null,
     pdfChat: null,
     pdfChatMessage: null,
+    chatbots: null,
     loading: false,
     isPlusUser: false
 } as ICompletedProcessesState;
@@ -25,6 +27,7 @@ const completedProcessReducer = (state = initialState, action: Actions): IComple
                 caseStudyAnalysis: action.caseStudyAnalysis,
                 pdfChat: action.pdfChat,
                 pdfChatMessage: action.pdfChatMessage,
+                chatbots: action.chatbots,
                 loading: false,
                 isPlusUser: action.plusUser
             };

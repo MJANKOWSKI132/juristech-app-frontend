@@ -125,6 +125,7 @@ const Pricing: React.FC = () => {
             newFreePlansDetailList.push(`${freePlanDocData.case_study_analysis === -1 ? 'Unlimited' : freePlanDocData.case_study_analysis} Case Study Analyses per month`);
             newFreePlansDetailList.push(`${freePlanDocData.pdf_chat === -1 ? 'Unlimited' : freePlanDocData.pdf_chat} PDF Chats per month`);
             newFreePlansDetailList.push(`${freePlanDocData.pdf_chat_message === -1 ? 'Unlimited' : freePlanDocData.pdf_chat_message} PDF Chat Messages per month`)
+            newFreePlansDetailList.push(`${freePlanDocData.chatbots === -1 ? 'No limit to number of Custom Chatbots created' : `${freePlanDocData.chatbots} Custom Chatbots`}`)
             setFreePlansDetailList(newFreePlansDetailList);
         } catch (error: any) {
             console.error(error);

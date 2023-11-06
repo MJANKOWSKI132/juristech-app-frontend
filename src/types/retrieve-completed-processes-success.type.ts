@@ -3,6 +3,7 @@ export interface RetrieveCompletedProcessesSuccess {
     caseStudyAnalysis: number;
     pdfChat: number;
     pdfChatMessage: number;
+    chatbots: number;
     plusUser: boolean;
     plusExpiryDate?: Date;
 }

@@ -21,6 +21,7 @@ import Lottie from 'react-lottie';
 import { defaultOptions } from '../utils/default-lottie-options';
 import chatbotAnimationData from '../lottie/chatbot-animation.json';
 import getAppID from '../utils/get-app-id';
+import InfoText from './InfoText';
 
 const useStyles = makeStyles((theme: Theme) => createStyles({
     chatbotListItem: {
@@ -46,6 +47,7 @@ const useStyles = makeStyles((theme: Theme) => createStyles({
 const ChatbotList = () => {
     const classes = useStyles();
     const { chatbots, loading: chatbotsLoading } = useSelector((state: RootState) => state.usersChatbots);
+    const { chatbots: numberOfChatbotsLeft } = useSelector((state: RootState) => state.completedProcesses);
     const { darkMode } = useSelector((state: RootState) => state.theme);
 
     const [loading, setLoading] = useState(false);
@@ -323,6 +325,10 @@ const ChatbotList = () => {
                         </React.Fragment>
                     ))}
                 </List>
+                <InfoText 
+                    isError={numberOfChatbotsLeft === 0} 
+                    message={(numberOfChatbotsLeft && numberOfChatbotsLeft > 0) ? `${numberOfChatbotsLeft} Custom Chatbot creation${numberOfChatbotsLeft > 1 ? 's' : ''} remaining` : (numberOfChatbotsLeft === 0 ? "You've reached your Custom Chatbot limit" : (numberOfChatbotsLeft === 0 ? "You have reached your Custom Chatbot limit" : `Unlimited Custom Chatbot creations remaining`))} 
+                />
             </Box>
             {
                 !listChatMode && !!currentSelectedChatbot &&

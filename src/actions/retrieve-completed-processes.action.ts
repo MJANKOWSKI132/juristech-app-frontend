@@ -53,6 +53,7 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
                 caseStudyAnalysis: -1,
                 pdfChat: -1,
                 pdfChatMessage: -1,
+                chatbots: -1,
                 plusUser: true
             } as Actions)
             return;
@@ -102,6 +103,7 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
                     caseStudyAnalysis: -1,
                     pdfChat: -1,
                     pdfChatMessage: -1,
+                    chatbots: -1,
                     plusUser: false,
                     plusExpiryDate: newPlusDateExpiry
                 } as Actions)
@@ -129,6 +131,7 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
         let caseStudyAnalysis = userLimitDoc.case_study_analysis;
         let pdfChat = userLimitDoc.pdf_chat;
         let pdfChatMessage = userLimitDoc.pdf_chat_message;
+        let chatbots = userLimitDoc.chatbots;
 
         for (const doc of querySnapshot.docs) {
             const docData = doc.data();
@@ -141,11 +144,21 @@ export const retrieveCompletedProcesses = (user: User) => async (dispatch: Dispa
             }
         }
 
+        if (chatbots !== -1) {
+            const userCreatedChatbotsQuery = query(
+                collection(firestore, 'USERS', appId, 'CREATED_CHATBOTS'),
+                where('status', '==', 'COMPLETED')
+            );
+            const userCreatedChatbotsSnapshot = await getDocs(userCreatedChatbotsQuery);
+            chatbots -= userCreatedChatbotsSnapshot.size;
+        }
+
         dispatch({
             type: "RETRIEVE_COMPLETED_PROCESSES_SUCCESS",
             caseStudyAnalysis,
             pdfChat,
             pdfChatMessage,
+            chatbots,
             plusUser: false
         } as Actions)
     } catch (error: any) {
