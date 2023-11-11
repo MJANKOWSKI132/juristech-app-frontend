@@ -408,7 +408,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
     dispatch({
       type: 'FINISH_CASE_STUDY_ANALYSIS'
     } as Actions)
-    if (!!caseStudyAnalysis && caseStudyAnalysis > 0) {
+    if (caseStudyAnalysis !== null && caseStudyAnalysis > 0) {
       dispatch({
         type: 'SET_COMPLETED_PROCESSES',
         caseStudyAnalysis: caseStudyAnalysis - 1
@@ -505,7 +505,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode, sidebarOpen, 
           dispatch({
             type: 'FINISH_CASE_STUDY_ANALYSIS'
           } as Actions)
-          if (!!caseStudyAnalysis && caseStudyAnalysis > 0) {
+          if (caseStudyAnalysis !== null && caseStudyAnalysis > 0) {
             dispatch({
               type: 'SET_COMPLETED_PROCESSES',
               caseStudyAnalysis: caseStudyAnalysis - 1

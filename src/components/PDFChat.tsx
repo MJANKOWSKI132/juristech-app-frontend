@@ -387,7 +387,7 @@ const PDFChat: React.FC = () => {
             }
 
             await retrieveLastMessageForChat(currentSelectedChat.id);
-            if (!!pdfChatMessage && pdfChatMessage > 0) {
+            if (pdfChatMessage !== null && pdfChatMessage > 0) {
                 dispatch({
                     type: 'SET_COMPLETED_PROCESSES',
                     pdfChatMessage: pdfChatMessage - 1
@@ -535,7 +535,7 @@ const PDFChat: React.FC = () => {
             setQueryParams({
                 'open': newDocRef.id
             }, 'messageId')
-            if (!!pdfChat && pdfChat > 0) {
+            if (pdfChat !== null && pdfChat > 0) {
                 dispatch({
                   type: 'SET_COMPLETED_PROCESSES',
                   pdfChat: pdfChat - 1
@@ -849,7 +849,7 @@ const PDFChat: React.FC = () => {
             }
 
             await retrieveLastMessageForChat(currentSelectedChat.id);
-            if (!!pdfChatMessage && pdfChatMessage > 0) {
+            if (pdfChatMessage !== null && pdfChatMessage > 0) {
                 dispatch({
                     type: 'SET_COMPLETED_PROCESSES',
                     pdfChatMessage: pdfChatMessage - 1

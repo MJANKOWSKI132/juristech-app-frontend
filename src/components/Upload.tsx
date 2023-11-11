@@ -47,7 +47,7 @@ const Upload: React.FC<UploadProps> = ({ setFile, dropFileText, paddingHorizonta
                 <DropzoneArea
                     dropzoneText={dropFileText}
                     dropzoneProps={{
-                        disabled,
+                        disabled
                     }}
                     classes={{
                         root: `${classes.root} ${disabled ? classes.disabled : ''} ${scale ? classes.scaleAnimation : ''}`

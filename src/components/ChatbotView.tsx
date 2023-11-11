@@ -17,6 +17,8 @@ import { IUserChatBot } from '../models/user-chatbot';
 import getAppID from '../utils/get-app-id';
 import { useAuth } from '../AuthProvider';
 import { retrieveChatbots } from '../actions/retrieve-chatbots.action';
+import { Actions } from '../types';
+import InfoText from './InfoText';
 
 const useStyles = makeStyles((theme: Theme) => ({
     dropZone: {
@@ -36,6 +38,29 @@ const useStyles = makeStyles((theme: Theme) => ({
           opacity: 0.6,
           transition: '0.4s'
         },
+    },
+    uploadRoot: {
+        borderRadius: theme.spacing(2)
+    },
+    uploadDisabled: {
+        opacity: 0.5,
+        pointerEvents: 'none',
+        border: '2px dashed red',
+        color: 'red'
+    },
+    uploadScaleAnimation: {
+        animation: '$scaleEffect 0.5s ease-in-out',
+    },
+    '@keyframes scaleEffect': {
+        '0%': {
+            transform: 'scale(1)', // start from the original size
+        },
+        '50%': {
+            transform: 'scale(1.1)', // scale up at the mid-point
+        },
+        '100%': {
+            transform: 'scale(1)', // return to the original size
+        },
     }
 }));
 
@@ -52,6 +77,8 @@ interface IFileWithMetadata extends File {
 
 const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
     const { darkMode } = useSelector((state: RootState) => state.theme);
+    const { loading: chatbotsLoading } = useSelector((state: RootState) => state.usersChatbots);
+    const { chatbots: numberOfChatbotsLeft } = useSelector((state: RootState) => state.completedProcesses);
     const classes = useStyles({ darkMode });
     const [chatBotName, setChatBotName] = useState("");
     const [calibrationMessage, setCalibrationMessage] = useState("");
@@ -59,6 +86,7 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
     const [creationInProgress, setCreationInProgress] = useState(false);
     const [creationProgressValue, setCreationProgressValue] = useState(0);
     const [loading, setLoading] = useState(false);
+    const [uploadScale, setUploadScale] = useState(false);
     const [initialFiles, setInitialFiles] = useState<IFileWithMetadata[]>([]);
     const { user } = useAuth();
 
@@ -275,6 +303,13 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
             showSnackbar(`There already exists a chatbot with the name: ${chatBotName}`, 'error', false, 3000);
             return;
         }
+        if (files.length === 0) {
+            setUploadScale(true);
+            setTimeout(() => {
+                setUploadScale(false);
+            }, 500);
+            return;
+        }
         showSnackbar(`Starting creation of chatbot: ${chatBotName}. Please do not navigate away from this page`, 'info', false, 3000);
         setCreationInProgress(true);
         setCreationProgressValue(0);
@@ -339,10 +374,34 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
             dispatch<any>(retrieveChatbots(user));
             resetComponent();
             showSnackbar(`Successsfully created the chatbot: ${chatBotName}`, 'success', false, 3000);
+            if (numberOfChatbotsLeft !== null && numberOfChatbotsLeft > 0) {
+                console.log('Now dispatcing SET_COMPLETED_PROCESSES actions, numberOfChatbotsLeft: ', numberOfChatbotsLeft);
+                dispatch({
+                    type: 'SET_COMPLETED_PROCESSES',
+                    chatbots: numberOfChatbotsLeft - 1
+                } as Actions)
+            } else {
+                console.log("Not dispatching SET_COMPLETED_PROCESSES action")
+            }
         } catch (error: any) {
             console.error(error);
             showSnackbar(`An error occurred whilst creating the chatbot: ${chatBotName}. `, 'error', false, 3000);
         }
+    }
+
+    if (chatbotsLoading || numberOfChatbotsLeft === null) {
+        return (
+            <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
+                <Box display='flex' flexDirection='column' alignItems='center'>
+                    <div style={{ display: 'inline-block', textAlign: 'center' }}>
+                        <Typography variant="h4">
+                            Loading...
+                        </Typography>
+                        <LinearProgress style={{ width: '100%' }} />
+                    </div>
+                </Box>
+            </Box>
+        )
     }
 
     return (
@@ -371,6 +430,7 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                                 e.stopPropagation();
                             }
                         }}
+                        disabled={numberOfChatbotsLeft === null || numberOfChatbotsLeft <= 0}
                         autoFocus
                         variant='outlined'
                         value={chatBotName} 
@@ -402,6 +462,7 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                                 e.stopPropagation();
                             }
                         }}
+                        disabled={numberOfChatbotsLeft === null || numberOfChatbotsLeft <= 0}
                         InputProps={{
                             style: {
                                 fontSize: 12
@@ -428,7 +489,10 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                                 dropzoneText='Click or drag and drop the PDF files you want this chatbot to have access to'
                                 acceptedFiles={['.pdf']}
                                 classes={{
-                                    root: classes.dropZone
+                                    root: `${classes.uploadRoot} ${numberOfChatbotsLeft === null || numberOfChatbotsLeft <= 0 ? classes.uploadDisabled : ''} ${uploadScale ? classes.uploadScaleAnimation : ''}`
+                                }}
+                                dropzoneProps={{
+                                    disabled: numberOfChatbotsLeft === null || numberOfChatbotsLeft <= 0
                                 }}
                                 initialFiles={initialFiles}
                                 filesLimit={20}
@@ -450,6 +514,10 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                                     const mappedFile = deletedFile as IFileWithMetadata;
                                     setFiles(prev => prev.filter(f => f.metadata.uniqueId !== mappedFile.metadata.uniqueId))
                                 }}
+                            />
+                            <InfoText 
+                                isError={numberOfChatbotsLeft <= 0} 
+                                message={(numberOfChatbotsLeft !== null && numberOfChatbotsLeft > 0) ? `${numberOfChatbotsLeft} Custom Chatbot creation${numberOfChatbotsLeft > 1 ? 's' : ''} remaining` : (numberOfChatbotsLeft === 0 ? "You've reached your Custom Chatbot limit" : (numberOfChatbotsLeft === 0 ? "You have reached your Custom Chatbot limit" : `Unlimited Custom Chatbot creations remaining`))} 
                             />
                             {
                                 creationInProgress &&
@@ -479,7 +547,7 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                         }}
                         startIcon={<PlayCircleFilledOutlined />}
                         color="primary"
-                        disabled={creationInProgress}
+                        disabled={creationInProgress || numberOfChatbotsLeft === null || numberOfChatbotsLeft <= 0}
                     >
                         Initiate {!!chatbot ? 'Edit' : 'Creation'}
                     </Button>
@@ -489,7 +557,7 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
                         style={{marginLeft: '5px', width: '300px', fontSize: 12, fontWeight: 100 }}
                         onClick={resetComponent}
                         startIcon={<RotateLeftOutlined />}
-                        disabled={creationInProgress}
+                        disabled={creationInProgress || numberOfChatbotsLeft === null || numberOfChatbotsLeft <= 0}
                     >
                         Reset
                     </Button>

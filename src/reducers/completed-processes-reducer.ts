@@ -54,12 +54,14 @@ const completedProcessReducer = (state = initialState, action: Actions): IComple
         }
         case 'SET_COMPLETED_PROCESSES': {
             const newState = { ...state };
-            if (action.caseStudyAnalysis && newState.caseStudyAnalysis !== -1)
+            if (action.caseStudyAnalysis !== undefined && newState.caseStudyAnalysis !== -1)
                 newState.caseStudyAnalysis = action.caseStudyAnalysis;
-            if (action.pdfChat && newState.pdfChat !== -1)
+            if (action.pdfChat !== undefined && newState.pdfChat !== -1)
                 newState.pdfChat = action.pdfChat;
-            if (action.pdfChatMessage && newState.pdfChatMessage !== -1)
+            if (action.pdfChatMessage !== undefined && newState.pdfChatMessage !== -1)
                 newState.pdfChatMessage = action.pdfChatMessage;
+            if (action.chatbots !== undefined && action.chatbots !== -1)
+                newState.chatbots = action.chatbots;
             return newState;
         }
         default:

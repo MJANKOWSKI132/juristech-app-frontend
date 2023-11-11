@@ -113,7 +113,7 @@ const ChatbotList = () => {
         setShowDetails(new Array(chatbots.length).fill(false));
     }, [chatbots])
 
-    if (chatbotsLoading) {
+    if (chatbotsLoading || numberOfChatbotsLeft === null) {
         return (
             <Box display='flex' width='100%' height='calc(100vh - 64px)' alignItems='center' justifyContent='center' flexDirection='column'>
                 <Box display='flex' flexDirection='column' alignItems='center'>
@@ -186,6 +186,10 @@ const ChatbotList = () => {
             dispatch({
                 type: 'DELETE_USERS_CHATBOT_SUCCESS',
                 id: chatbot.id
+            } as Actions);
+            dispatch({
+                type: 'SET_COMPLETED_PROCESSES',
+                chatbots: numberOfChatbotsLeft + 1
             } as Actions)
         } catch (error: any) {
             console.error(error);
@@ -326,8 +330,8 @@ const ChatbotList = () => {
                     ))}
                 </List>
                 <InfoText 
-                    isError={numberOfChatbotsLeft === 0} 
-                    message={(numberOfChatbotsLeft && numberOfChatbotsLeft > 0) ? `${numberOfChatbotsLeft} Custom Chatbot creation${numberOfChatbotsLeft > 1 ? 's' : ''} remaining` : (numberOfChatbotsLeft === 0 ? "You've reached your Custom Chatbot limit" : (numberOfChatbotsLeft === 0 ? "You have reached your Custom Chatbot limit" : `Unlimited Custom Chatbot creations remaining`))} 
+                    isError={numberOfChatbotsLeft <= 0} 
+                    message={(numberOfChatbotsLeft !== null && numberOfChatbotsLeft > 0) ? `${numberOfChatbotsLeft} Custom Chatbot creation${numberOfChatbotsLeft > 1 ? 's' : ''} remaining` : (numberOfChatbotsLeft === 0 ? "You've reached your Custom Chatbot limit" : (numberOfChatbotsLeft === 0 ? "You have reached your Custom Chatbot limit" : `Unlimited Custom Chatbot creations remaining`))} 
                 />
             </Box>
             {

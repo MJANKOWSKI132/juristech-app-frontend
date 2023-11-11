@@ -3,4 +3,5 @@ export interface SetCompletedProcesses {
     caseStudyAnalysis?: number;
     pdfChat?: number;
     pdfChatMessage?: number;
+    chatbots?: number;
 }

@@ -322,7 +322,7 @@ const InitialStepper = () => {
         type: 'START_CASE_STUDY_ANALYSIS',
         caseIdentifier: 'case'
       } as Actions)
-      if (!!caseStudyAnalysisLeft && caseStudyAnalysisLeft > 0) {
+      if (caseStudyAnalysisLeft !== null && caseStudyAnalysisLeft > 0) {
         dispatch({
           type: 'SET_COMPLETED_PROCESSES',
           caseStudyAnalysis: caseStudyAnalysisLeft - 1
