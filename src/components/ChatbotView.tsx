@@ -286,7 +286,9 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
             resetComponent();
         } catch (error: any) {
             console.error(error);
-            showSnackbar(`An error occurred whilst creating the chatbot: ${chatBotName}. `, 'error', false, 3000);
+            showSnackbar(`An error occurred whilst editing the chatbot: ${chatBotName}. `, 'error', false, 3000);
+            setCreationInProgress(false);
+            setCreationProgressValue(0);
         }
     }
 
@@ -369,6 +371,8 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
         } catch (error: any) {
             console.error(error);
             showSnackbar(`An error occurred whilst creating the chatbot: ${chatBotName}. `, 'error', false, 3000);
+            setCreationInProgress(false);
+            setCreationProgressValue(0);
         }
     }
     const createChatBot = async () => {
