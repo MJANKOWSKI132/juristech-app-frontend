@@ -631,6 +631,19 @@ const InitialStepper = () => {
           } 
           setFile={setFile} dropFileText='Drag and drop case to start process' 
           paddingHorizontal='20vw' 
+          onDropRejected={rejectedFiles => {
+              if (rejectedFiles.length === 0)
+                  return;
+              if (rejectedFiles.length === 1) {
+                  showSnackbar(`Case study analysis currently only supports PDF Files. The following file was rejected: ${rejectedFiles[0].name}`, 'error', false, 3000);
+              } else {
+                  let nonAccepetedDroppedFilesStr = rejectedFiles.map((f, i) => i === rejectedFiles.length - 1 ? '' : f.name).join(", ");
+                  nonAccepetedDroppedFilesStr = nonAccepetedDroppedFilesStr.substring(0, nonAccepetedDroppedFilesStr.length - 1);
+                  nonAccepetedDroppedFilesStr += ` and ${rejectedFiles[rejectedFiles.length - 1].name}`;
+                  showSnackbar(`Case study analysis currently only supports PDF Files. The following file was rejected: ${nonAccepetedDroppedFilesStr}`, 'error', false, 3000);
+              }
+          }}
+          acceptedFiles={['.pdf']}
         />
       }
       {

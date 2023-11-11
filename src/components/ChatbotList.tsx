@@ -330,7 +330,7 @@ const ChatbotList = () => {
                     ))}
                 </List>
                 <InfoText 
-                    isError={numberOfChatbotsLeft <= 0} 
+                    isError={numberOfChatbotsLeft === 0} 
                     message={(numberOfChatbotsLeft !== null && numberOfChatbotsLeft > 0) ? `${numberOfChatbotsLeft} Custom Chatbot creation${numberOfChatbotsLeft > 1 ? 's' : ''} remaining` : (numberOfChatbotsLeft === 0 ? "You've reached your Custom Chatbot limit" : (numberOfChatbotsLeft === 0 ? "You have reached your Custom Chatbot limit" : `Unlimited Custom Chatbot creations remaining`))} 
                 />
             </Box>

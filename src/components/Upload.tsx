@@ -1,5 +1,5 @@
 import React, { ReactNode } from 'react'
-import { DropzoneArea } from 'material-ui-dropzone';
+import { DropzoneArea, DropzoneAreaProps } from 'material-ui-dropzone';
 import { Theme, makeStyles } from '@material-ui/core';
 
 interface UploadProps {
@@ -37,7 +37,7 @@ const useStyles = makeStyles((theme: Theme) => ({
     }
 }));
 
-const Upload: React.FC<UploadProps> = ({ setFile, dropFileText, paddingHorizontal, infoNode, disabled, scale }) => {
+const Upload: React.FC<UploadProps & DropzoneAreaProps> = ({ setFile, dropFileText, paddingHorizontal, infoNode, disabled, scale, ...rest }) => {
     const classes = useStyles();
     const onProceed = (files: File[]) => setFile(files[0]);
     
@@ -57,6 +57,7 @@ const Upload: React.FC<UploadProps> = ({ setFile, dropFileText, paddingHorizonta
                     filesLimit={1}
                     onDrop={onProceed}
                     maxFileSize={100000000000}
+                    {...rest}
                 />
                 {infoNode}
             </div>
