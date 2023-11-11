@@ -19,6 +19,8 @@ import { useAuth } from '../AuthProvider';
 import { retrieveChatbots } from '../actions/retrieve-chatbots.action';
 import { Actions } from '../types';
 import InfoText from './InfoText';
+import CustomDialog from './CustomDialog';
+import ICustomDialogState, { emptyCustomDialogState } from '../models/custom-dialog-state';
 
 const useStyles = makeStyles((theme: Theme) => ({
     dropZone: {
@@ -88,6 +90,10 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
     const [loading, setLoading] = useState(false);
     const [uploadScale, setUploadScale] = useState(false);
     const [initialFiles, setInitialFiles] = useState<IFileWithMetadata[]>([]);
+
+
+    const [customDialogState, setCustomDialogState] = useState<ICustomDialogState>(emptyCustomDialogState);
+
     const { user } = useAuth();
 
     const dispatch = useDispatch();
@@ -284,32 +290,9 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
         }
     }
 
-    const createChatBot = async () => {
+    const createChatbotHelper = async (appId: string) => {
         if (!user)
             return;
-        const appId = await getAppID(user);
-        if (chatBotName.trim() === "") {
-            showSnackbar('Please enter a chatbot name', 'info', false, 3000);
-            return;
-        }
-        const q = query(
-            collection(firestore, 'USERS', appId, 'CREATED_CHATBOTS'),
-            where('name', '==', chatBotName),
-            where('status', '==', 'COMPLETED')
-        )
-        const chatbotsWithSameNameDocRefs = await getDocs(q);
-        const chatbotsWithSameNameDocs = chatbotsWithSameNameDocRefs.docs.map(doc => doc.data())
-        if (chatbotsWithSameNameDocs.some(bot => bot.name === chatBotName)) {
-            showSnackbar(`There already exists a chatbot with the name: ${chatBotName}`, 'error', false, 3000);
-            return;
-        }
-        if (files.length === 0) {
-            setUploadScale(true);
-            setTimeout(() => {
-                setUploadScale(false);
-            }, 500);
-            return;
-        }
         showSnackbar(`Starting creation of chatbot: ${chatBotName}. Please do not navigate away from this page`, 'info', false, 3000);
         setCreationInProgress(true);
         setCreationProgressValue(0);
@@ -386,6 +369,44 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
         } catch (error: any) {
             console.error(error);
             showSnackbar(`An error occurred whilst creating the chatbot: ${chatBotName}. `, 'error', false, 3000);
+        }
+    }
+    const createChatBot = async () => {
+        if (!user)
+            return;
+        const appId = await getAppID(user);
+        if (chatBotName.trim() === "") {
+            showSnackbar('Please enter a chatbot name', 'info', false, 3000);
+            return;
+        }
+        const q = query(
+            collection(firestore, 'USERS', appId, 'CREATED_CHATBOTS'),
+            where('name', '==', chatBotName),
+            where('status', '==', 'COMPLETED')
+        )
+        const chatbotsWithSameNameDocRefs = await getDocs(q);
+        const chatbotsWithSameNameDocs = chatbotsWithSameNameDocRefs.docs.map(doc => doc.data())
+        if (chatbotsWithSameNameDocs.some(bot => bot.name === chatBotName)) {
+            showSnackbar(`There already exists a chatbot with the name: ${chatBotName}`, 'error', false, 3000);
+            return;
+        }
+        if (files.length === 0) {
+            setUploadScale(true);
+            setTimeout(() => {
+                setUploadScale(false);
+                setCustomDialogState({
+                    open: true,
+                    content: 'Are you sure you want to create this chatbot with no knowledge?',
+                    title: 'Confirmation required',
+                    proceedText: 'Proceed',
+                    onCancel: () => setCustomDialogState(emptyCustomDialogState),
+                    onProceed: async () => {
+                        setCustomDialogState(emptyCustomDialogState)
+                        await createChatbotHelper(appId);
+                    }
+                })
+            }, 500);
+            return;
         }
     }
 
@@ -566,6 +587,18 @@ const ChatbotView: React.FC<ChatbotViewProps> = ({ chatbot, onClose }) => {
             <Backdrop className={classes.backdrop} open={loading}>
                 <CircularProgress color="inherit" />
             </Backdrop>
+            {
+                customDialogState.open &&
+                <CustomDialog 
+                    open={customDialogState.open} 
+                    content={customDialogState.content} 
+                    title={customDialogState.title} 
+                    setOpen={open => setCustomDialogState(prev => ({ ...prev, open }))}
+                    onCancel={customDialogState.onCancel}
+                    proceedText={customDialogState.proceedText}
+                    onProceed={customDialogState.onProceed}
+                />
+            }
         </Box>
     )
 }
