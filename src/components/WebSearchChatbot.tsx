@@ -48,23 +48,22 @@ const WebSearchChatbot = () => {
               }
             }}
             multiline
-            minRows={3}
+            minRows={5}
+            variant='outlined'
             value={webSearchQuery}
             onChange={(e) => setWebSearchQuery(e.target.value)}
             placeholder="Ask something law related..."
             style={{
-              marginBottom: "10px",
-              width: "100%",
-              borderRadius: "20px",
-              backgroundColor: darkMode ? "#40414F" : "#EBEBEB",
-              padding: "10px",
-              boxShadow:
-                "0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08)",
+                width: '100%',
+                boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08)',
+                fontSize: 15,
+                marginBottom: "10px",
+                backgroundColor: darkMode ? "#40414F" : "#EBEBEB"
             }}
             InputProps={{
               endAdornment: (
                 <Tooltip
-                  title='Send message'
+                  title='Send query'
                 >
                   <SendOutlined
                     style={{

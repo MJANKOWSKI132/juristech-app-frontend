@@ -468,7 +468,7 @@ const PDFChat: React.FC = () => {
             } as any;
             const headers = new Headers();
             headers.append('Content-Type', 'application/json');
-            const response = await authorisedFetchRequest(body, 'http://localhost:80/chat/first/response', headers, 'POST');
+            const response = await authorisedFetchRequest(body, 'https://case-study-app-7dbed.ts.r.appspot.com/chat/first/response', headers, 'POST');
 
             if (!response.ok || !response.body) {
                 console.error('Failed to fetch:', response.statusText);
@@ -821,7 +821,7 @@ const PDFChat: React.FC = () => {
             } as any;
             const headers = new Headers();
             headers.append('Content-Type', 'application/json');
-            const response = await authorisedFetchRequest(body, 'http://localhost:80/chat/message/send', headers, 'POST');
+            const response = await authorisedFetchRequest(body, 'https://case-study-app-7dbed.ts.r.appspot.com/chat/message/send', headers, 'POST');
 
             if (!response.ok || !response.body) {
                 console.error('Failed to fetch:', response.statusText);
