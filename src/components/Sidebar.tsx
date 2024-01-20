@@ -24,6 +24,7 @@ import getAppID from '../utils/get-app-id';
 import formatDate from '../utils/format-date';
 import { useSelector } from 'react-redux';
 import { RootState } from '../reducers';
+import FindInPageOutlinedIcon from '@material-ui/icons/FindInPageOutlined';
 
 const drawerWidth = 230;
 
@@ -212,6 +213,14 @@ const Sidebar: React.FC<SidebarProps> = ({ darkMode, sidebarOpen, setSidebarOpen
                     <ListOutlined />
                   </ListItemIcon>
                   <ListItemText classes={{primary: classes.listItemText}} primary="Chatbot List" />
+                </ListItem>
+              </ConditionalTooltip>
+              <ConditionalTooltip placement="right" title='Web bot' condition={sidebarManuallySet && !sidebarOpen}>
+                <ListItem style={{borderLeft: isTabSelected("/app/chatbot/web") && sidebarOpen ? `2px solid ${darkMode ? 'white' : 'black'}` : ''}} selected={isTabSelected("/app/chatbot/web")} className={classes.sidebarTab} button component={Link} to="/app/chatbot/web">
+                  <ListItemIcon classes={{root: classes.listItemText}}>
+                    <FindInPageOutlinedIcon />
+                  </ListItemIcon>
+                  <ListItemText classes={{primary: classes.listItemText}} primary="Web bot" />
                 </ListItem>
               </ConditionalTooltip>
             </List>

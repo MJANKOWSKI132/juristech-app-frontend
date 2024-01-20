@@ -468,7 +468,7 @@ const PDFChat: React.FC = () => {
             } as any;
             const headers = new Headers();
             headers.append('Content-Type', 'application/json');
-            const response = await authorisedFetchRequest(body, 'https://case-study-app-7dbed.ts.r.appspot.com/chat/first/response', headers, 'POST');
+            const response = await authorisedFetchRequest(body, 'http://localhost:80/chat/first/response', headers, 'POST');
 
             if (!response.ok || !response.body) {
                 console.error('Failed to fetch:', response.statusText);
@@ -550,6 +550,11 @@ const PDFChat: React.FC = () => {
             setMessages([]);
             setCurrentPDFFile(null);
             setQueryParams({}, 'open', 'messageId')
+            setChatHistory(prev => {
+                const newChatHistory = [...prev];
+                newChatHistory.shift();
+                return newChatHistory;
+            })
         } finally {
             setInitialisingChat(false);
             setMessagePending(false);
@@ -816,7 +821,7 @@ const PDFChat: React.FC = () => {
             } as any;
             const headers = new Headers();
             headers.append('Content-Type', 'application/json');
-            const response = await authorisedFetchRequest(body, 'https://case-study-app-7dbed.ts.r.appspot.com/chat/message/send', headers, 'POST');
+            const response = await authorisedFetchRequest(body, 'http://localhost:80/chat/message/send', headers, 'POST');
 
             if (!response.ok || !response.body) {
                 console.error('Failed to fetch:', response.statusText);
@@ -1442,9 +1447,12 @@ const PDFChat: React.FC = () => {
                                                     marginBottom: '10px',
                                                     width: '100%',
                                                     borderRadius: '20px',
-                                                    backgroundColor: darkMode ? '#40414F' : '#EBEBEB',
+                                                    backgroundColor: '#EBEBEB',
                                                     padding: '10px',
-                                                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08)'
+                                                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08)',
+                                                    border: '1px solid #ccc',
+                                                    resize: 'vertical',
+                                                    minHeight: '100px', // Adjust the minimum height as needed
                                                 }}
                                                 InputProps={{
                                                     endAdornment:

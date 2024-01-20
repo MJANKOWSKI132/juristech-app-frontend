@@ -36,6 +36,7 @@ import ChatbotList from './components/ChatbotList';
 import { retrieveCompletedProcesses } from './actions/retrieve-completed-processes.action';
 import { retrieveUserChatbots } from './actions/retrieve-user-chatbots.action';
 import { retrieveChatbots } from './actions/retrieve-chatbots.action';
+import WebSearchChatbot from './components/WebSearchChatbot';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
 
@@ -300,6 +301,9 @@ const App = () => {
                     </Route>
                     <Route path="/app/chatbot/list">
                       <ChatbotList />
+                    </Route>
+                    <Route path="/app/chatbot/web">
+                      <WebSearchChatbot />
                     </Route>
                     <RegisteredUserRoute path="/app/pricing">
                       <Pricing />
